@@ -106,10 +106,42 @@ SIGTERM 직후부터 새 작업을 집지 않는다.
   시도 횟수가 남은 파일만 선점 만료(10분) 뒤 다음 실행이 다시 집는다. 마지막 시도 중에 중단된 파일은
   `delete_attempts`가 `maxAttempts`에 닿아 다시 선점되지 않고, S3 실패로 재시도를 소진한 파일처럼
   `file.cleanup.delete.exhausted` 지표로만 드러난다([ADR-0061](0061-clean-up-orphan-files-with-mark-and-sweep.md)).
-  소진된 파일을 되살리는 절차는 지금 없다.
+  확인과 복구는 아래 "시도 횟수를 다 쓴 파일 확인과 복구"를 따른다.
 - 웹 푸시 대기값이나 Tomcat 기본값이 바뀌면 이 계산을 다시 해야 한다.
 - 리마인더 워커는 여전히 종료 신호를 보지 않는다. 종료 중에도 남은 리마인더 후보를 계속 처리하고,
   막히면 기본 스케줄러 단계(15초)까지 기다린 뒤 중단된다. 종료 시간 상한은 지키지만 종료 중 새 작업을 집는 한계는 남는다.
+
+### 시도 횟수를 다 쓴 파일 확인과 복구
+
+코드로 막지 않고 운영 절차로 다룬다. 마지막 시도 중에 종료되고 S3가 15초 넘게 응답하지 않을 때만 생겨 드물다.
+시도 횟수를 선점 때 올리는 방식은 ADR-0061의 설계라 이번에 바꾸지 않는다.
+
+1. `file.cleanup.delete.exhausted` 지표가 0보다 크면 대상 행을 확인한다. `maxAttempts`는 `FILE_CLEANUP_MAX_ATTEMPTS`(기본 5)다.
+
+   ```sql
+   SELECT id, object_key, delete_attempts, delete_claimed_at, updated_at
+   FROM file_metadata
+   WHERE status = 'DELETE_PENDING'
+     AND delete_attempts >= 5
+   ORDER BY id;
+   ```
+
+2. 원인을 나눈다. 같은 `file_id`로 `file_cleanup_delete_failed` 로그가 있으면 S3가 삭제를 거부한 것이다.
+   `error_code`(예: `AccessDenied`)의 원인을 먼저 고친다. 로그 없이 `delete_claimed_at`이 앱 종료 시각 근처면
+   종료로 끊긴 시도다.
+3. 원인을 고쳤거나 종료로 끊긴 시도면 시도 횟수와 선점을 되돌린다. 다음 정리 실행이 다시 선점해 삭제한다.
+
+   ```sql
+   UPDATE file_metadata
+   SET delete_attempts = 0,
+       delete_claimed_at = NULL,
+       updated_at = now()
+   WHERE status = 'DELETE_PENDING'
+     AND delete_attempts >= 5
+     AND id IN (/* 2번에서 확인한 id */);
+   ```
+
+4. 다음 실행 뒤 지표와 1번 쿼리로 행이 사라졌는지 확인한다. 같은 원인으로 다시 소진되면 원인부터 다시 본다.
 
 ## 미확정 사항
 
