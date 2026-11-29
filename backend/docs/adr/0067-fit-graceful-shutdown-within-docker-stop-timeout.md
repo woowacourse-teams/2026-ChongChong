@@ -55,6 +55,21 @@ SIGTERM 직후부터 새 작업을 집지 않는다.
 실행기 종료 단계에서 하던 작업을 기다린다. 같은 단계의 빈은 동시에 기다리므로 회차 생성과 파일 정리가 함께 막혀도 15초로 끝난다.
 빈 정리 시 따로 기다리면 그 시간이 종료 시간에 그대로 더해진다.
 
+`FileCleanupSchedulerShutdownTest`로 이 동작을 고정했다. 단계 제한 안에 끝나는 배치는 종료가 시작돼도 끊기지 않고 끝나고,
+제한을 넘는 배치는 제한에서 끊긴다.
+
+### `waitForTasksToCompleteOnShutdown`을 켜지 않은 이유
+
+이름과 달리 켜면 하던 배치를 기다리지 않는다. Spring 7.0.8 `ExecutorConfigurationSupport` 기준이다.
+
+- 켜면 `ContextClosedEvent`에서 `lateShutdown`이 되어 `stop(callback)`이 바로 callback을 부른다. 종료 단계에서 하던 작업을 기다리지 않는다.
+- 빈 정리 때 `shutdown()`은 인터럽트 없이 `executor.shutdown()`만 부르고, `awaitTermination`이 0이면 기다리지 않는다.
+- 그래서 배치가 도는 동안 컨테이너가 DataSource 등을 먼저 닫고, 배치는 중간에 깨지거나 JVM 종료 때 잘린다.
+  기다리게 하려면 `awaitTermination`을 따로 줘야 하고 그 시간이 종료 상한 합에 더해진다.
+
+같은 테스트를 켠 상태로 돌리면 0.5초 배치에서 `close()`가 0.1초 만에 배치를 마치지 않은 채 돌아왔고,
+10초 배치는 `close()` 뒤에도 인터럽트 없이 계속 돌았다.
+
 ### 단계 제한 15초
 
 1번과 3번 단계가 같은 값을 쓰므로 둘의 합과 고정값(Tomcat 5초, 웹 푸시 16초)이 60초 안에 들어와야 한다.
