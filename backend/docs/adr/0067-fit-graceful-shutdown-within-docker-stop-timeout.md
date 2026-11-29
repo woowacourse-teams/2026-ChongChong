@@ -131,7 +131,8 @@ SIGTERM 직후부터 새 작업을 집지 않는다.
 코드로 막지 않고 운영 절차로 다룬다. 마지막 시도 중에 종료되고 S3가 15초 넘게 응답하지 않을 때만 생겨 드물다.
 시도 횟수를 선점 때 올리는 방식은 ADR-0061의 설계라 이번에 바꾸지 않는다.
 
-1. `file.cleanup.delete.exhausted` 지표가 0보다 크면 대상 행을 확인한다. `maxAttempts`는 `FILE_CLEANUP_MAX_ATTEMPTS`(기본 5)다.
+1. `file.cleanup.delete.exhausted` 지표가 0보다 크면 대상 행을 확인한다. 아래 쿼리의 `5`는 기본값이므로
+   운영의 `FILE_CLEANUP_MAX_ATTEMPTS` 값으로 바꿔 쓴다. 3번 쿼리도 같다.
 
    ```sql
    SELECT id, object_key, delete_attempts, delete_claimed_at, updated_at
@@ -141,9 +142,11 @@ SIGTERM 직후부터 새 작업을 집지 않는다.
    ORDER BY id;
    ```
 
-2. 원인을 나눈다. 같은 `file_id`로 `file_cleanup_delete_failed` 로그가 있으면 S3가 삭제를 거부한 것이다.
-   `error_code`(예: `AccessDenied`)의 원인을 먼저 고친다. 로그 없이 `delete_claimed_at`이 앱 종료 시각 근처면
-   종료로 끊긴 시도다.
+2. 원인을 나눈다. 로그의 `attempts`는 그 시도에서 선점할 때 올린 `delete_attempts` 값이라 시도 번호와 같다.
+   같은 `file_id`이고 `attempts`가 1번 쿼리의 `delete_attempts`와 같은 `file_cleanup_delete_failed` 로그가 있으면
+   마지막 시도를 S3가 거부한 것이다. `error_code`(예: `AccessDenied`)의 원인을 먼저 고친다.
+   `attempts`가 더 작은 로그는 이전 시도의 실패라 마지막 시도의 원인으로 보지 않는다.
+   마지막 시도의 로그가 없고 `delete_claimed_at`이 앱 종료 시각 근처면 종료로 끊긴 시도다.
 3. 원인을 고쳤거나 종료로 끊긴 시도면 시도 횟수와 선점을 되돌린다. 다음 정리 실행이 다시 선점해 삭제한다.
 
    ```sql
