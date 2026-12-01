@@ -6,7 +6,7 @@ import {
 } from './api';
 import { clearLocalPushSubscription, getOrCreateInstallationId } from './localPush';
 
-export async function enablePush() {
+export async function requestPushPermission(): Promise<boolean> {
   if (
     !('Notification' in window) ||
     !('serviceWorker' in navigator) ||
@@ -24,8 +24,10 @@ export async function enablePush() {
   const permission =
     Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
 
-  if (permission !== 'granted') return false;
+  return permission === 'granted';
+}
 
+export async function enablePush() {
   const scope = new URL('/push/', window.location.origin).href;
   const sw = await navigator.serviceWorker.getRegistration(scope);
 
