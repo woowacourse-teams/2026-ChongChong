@@ -1,5 +1,4 @@
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
-import Spinner from '../../../shared/ui/Spinner';
 import { CSSProperties } from 'react';
 import AssignmentList from './AssignmentList';
 import { tokens } from '../../../styles/global';
@@ -11,9 +10,8 @@ import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import assignmentQueries from '../queries';
 import Badge from '../../../shared/ui/Badge';
 import useInfiniteScroll from '../../../shared/hooks/useInfiniteScroll';
-import type { LeaderAssignmentSummary } from '../types';
-// import clock from '../../../shared/assets/clock.svg';
-// import { formatReminder } from '../../../shared/utils/formatDate';
+import type { Assignment, LeaderAssignmentSummary } from '../types';
+import InfiniteScrollArea from '../../../shared/widgets/InfiniteScrollArea';
 
 interface Props {
   studyId: number;
@@ -26,13 +24,22 @@ const sectionStyle = {
   paddingBottom: tokens.spacing[20],
 } satisfies CSSProperties;
 
+function isLeaderAssignmentSummary(assignment: Assignment): assignment is LeaderAssignmentSummary {
+  return 'isComplete' in assignment;
+}
+
 export default function LeaderAssignmentListContent({ studyId }: Props) {
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(
-    assignmentQueries.list(studyId),
-  );
-  const assignments = data.pages
-    .flatMap((page) => page.assignments)
-    .filter((assignment): assignment is LeaderAssignmentSummary => 'isComplete' in assignment);
+  const {
+    data: assignments,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useSuspenseInfiniteQuery({
+    ...assignmentQueries.list(studyId),
+    select: (data) =>
+      data.pages.flatMap((page) => page.assignments).filter(isLeaderAssignmentSummary),
+  });
+
   const loadMoreRef = useInfiniteScroll({
     hasNextPage,
     isFetchingNextPage,
@@ -44,7 +51,7 @@ export default function LeaderAssignmentListContent({ studyId }: Props) {
       {assignments.length === 0 ? (
         <EmptyContent message="아직 과제가 없어요" />
       ) : (
-        <>
+        <InfiniteScrollArea callbackRef={loadMoreRef} isFetchingNextPage={isFetchingNextPage}>
           <AssignmentList assignments={assignments} studyId={studyId}>
             {(assignment) => (
               <>
@@ -57,19 +64,10 @@ export default function LeaderAssignmentListContent({ studyId }: Props) {
                     {assignment.completeCount}/{assignment.memberCount} 제출
                   </Badge>
                 )}
-                {/* 당장 필요하지 않은 리마인드 정보 주석 처리 */}
-                {/* {assignment.remindAt && (
-                  <Badge variant="neutralSolid" size="small">
-                    <img src={clock} alt="리마인드 시각" width={12} height={12} />
-                    {formatReminder(assignment.remindAt) + ' 리마인드'}
-                  </Badge>
-                )} */}
               </>
             )}
           </AssignmentList>
-          <div ref={loadMoreRef} css={{ minHeight: '1px' }} aria-hidden="true" />
-          {isFetchingNextPage && <Spinner size={24} ariaLabel="과제를 더 불러오는 중" />}
-        </>
+        </InfiniteScrollArea>
       )}
       <FloatingMenu
         aria-label="과제 메뉴"

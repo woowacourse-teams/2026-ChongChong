@@ -4,9 +4,9 @@ import EmptyContent from '../../../shared/ui/EmptyContent';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import assignmentQueries from '../queries';
 import Badge from '../../../shared/ui/Badge';
-import Spinner from '../../../shared/ui/Spinner';
 import useInfiniteScroll from '../../../shared/hooks/useInfiniteScroll';
-import type { MemberAssignmentSummary } from '../types';
+import InfiniteScrollArea from '../../../shared/widgets/InfiniteScrollArea';
+import type { Assignment, MemberAssignmentSummary } from '../types';
 import { submissionStatusBadge } from '../constants';
 
 interface Props {
@@ -19,13 +19,22 @@ const sectionStyle = {
   flexDirection: 'column',
 } satisfies CSSProperties;
 
+function isMemberAssignmentSummary(assignment: Assignment): assignment is MemberAssignmentSummary {
+  return !('isComplete' in assignment);
+}
+
 export default function MemberAssignmentListContent({ studyId }: Props) {
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(
-    assignmentQueries.list(studyId),
-  );
-  const assignments = data.pages
-    .flatMap((page) => page.assignments)
-    .filter((assignment): assignment is MemberAssignmentSummary => !('isComplete' in assignment));
+  const {
+    data: assignments,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useSuspenseInfiniteQuery({
+    ...assignmentQueries.list(studyId),
+    select: (data) =>
+      data.pages.flatMap((page) => page.assignments).filter(isMemberAssignmentSummary),
+  });
+
   const loadMoreRef = useInfiniteScroll({
     hasNextPage,
     isFetchingNextPage,
@@ -37,7 +46,7 @@ export default function MemberAssignmentListContent({ studyId }: Props) {
       {assignments.length === 0 ? (
         <EmptyContent message="아직 과제가 없어요" />
       ) : (
-        <>
+        <InfiniteScrollArea callbackRef={loadMoreRef} isFetchingNextPage={isFetchingNextPage}>
           <AssignmentList assignments={assignments} studyId={studyId}>
             {(assignment) => {
               const badge = submissionStatusBadge[assignment.submissionStatus];
@@ -49,9 +58,7 @@ export default function MemberAssignmentListContent({ studyId }: Props) {
               );
             }}
           </AssignmentList>
-          <div ref={loadMoreRef} css={{ minHeight: '1px' }} aria-hidden="true" />
-          {isFetchingNextPage && <Spinner size={24} ariaLabel="과제를 더 불러오는 중" />}
-        </>
+        </InfiniteScrollArea>
       )}
     </section>
   );
