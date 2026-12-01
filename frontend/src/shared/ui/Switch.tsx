@@ -38,10 +38,6 @@ const inputStyle = {
   '&:disabled': {
     cursor: 'default',
   },
-
-  '&:disabled + span': {
-    opacity: 0.5,
-  },
 } satisfies CSSObject;
 
 const trackStyle = {
