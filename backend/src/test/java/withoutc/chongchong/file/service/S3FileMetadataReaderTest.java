@@ -7,6 +7,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.net.SocketTimeoutException;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,6 +16,8 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.test.util.ReflectionTestUtils;
+import software.amazon.awssdk.core.exception.ApiCallAttemptTimeoutException;
+import software.amazon.awssdk.core.exception.ApiCallTimeoutException;
 import software.amazon.awssdk.core.exception.SdkClientException;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest;
@@ -83,5 +86,25 @@ class S3FileMetadataReaderTest {
                 S3Exception.builder().statusCode(403).build(),
                 S3Exception.builder().statusCode(500).build(),
                 SdkClientException.create("Connection failed"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("timeouts")
+    @DisplayName("S3 호출 시간 초과는 원인을 보존한 저장소 시간 초과 예외로 전달한다")
+    void wrapsTimeout(RuntimeException cause) {
+        when(s3Client.headObject(any(HeadObjectRequest.class))).thenThrow(cause);
+
+        FileException exception = catchThrowableOfType(
+                FileException.class, () -> reader.findSize("uploads/file"));
+
+        assertThat(exception.getErrorCode()).isEqualTo(FileErrorCode.FILE_STORAGE_TIMEOUT);
+        assertThat(exception).hasCause(cause);
+    }
+
+    private static Stream<RuntimeException> timeouts() {
+        return Stream.of(
+                ApiCallTimeoutException.create(5000),
+                ApiCallAttemptTimeoutException.create(2000),
+                SdkClientException.create("Read timed out", new SocketTimeoutException("Read timed out")));
     }
 }
