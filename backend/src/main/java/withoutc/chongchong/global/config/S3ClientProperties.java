@@ -27,8 +27,9 @@ public record S3ClientProperties(
     }
 
     private static void requirePositive(Duration duration, String name) {
-        if (duration == null || duration.isZero() || duration.isNegative()) {
-            throw new IllegalArgumentException(name + "은 0보다 커야 합니다.");
+        // SDK는 시간 제한을 밀리초로 바꿔 쓰고 0이면 제한을 걸지 않으므로 1밀리초 미만은 거부한다.
+        if (duration == null || duration.toMillis() < 1) {
+            throw new IllegalArgumentException(name + "은 1밀리초 이상이어야 합니다.");
         }
     }
 }

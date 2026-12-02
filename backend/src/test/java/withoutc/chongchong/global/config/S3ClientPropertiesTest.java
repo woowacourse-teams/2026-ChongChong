@@ -54,6 +54,16 @@ class S3ClientPropertiesTest {
     }
 
     @Test
+    @DisplayName("밀리초로 바꾸면 0이 되는 1밀리초 미만의 시간 제한은 거부한다")
+    void rejectsDurationBelowOneMillisecond() {
+        Duration belowOneMillisecond = Duration.ofNanos(500_000);
+
+        assertThatThrownBy(() -> new S3ClientProperties(
+                belowOneMillisecond, belowOneMillisecond, belowOneMillisecond, belowOneMillisecond, 3))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
     @DisplayName("호출 1회 제한이 전체 제한보다 길면 거부한다")
     void rejectsAttemptTimeoutLongerThanApiCallTimeout() {
         assertThatThrownBy(() -> new S3ClientProperties(
