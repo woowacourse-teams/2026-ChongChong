@@ -30,14 +30,24 @@ edge_initialize() {
     [[ -r "$SSH_KEY" && -r "$SSH_KNOWN_HOSTS" ]]
 }
 
+upstream_config() {
+    # 쉬는 백엔드 연결은 Tomcat keep-alive 60초보다 먼저 Nginx가 닫는다.
+    printf 'upstream chongchong_backend { server %s:8080; keepalive 32; keepalive_timeout 50s; }\n' "$1"
+}
+
 upstream_host() {
-    local content
+    local content host
     content="$(cat "$1")"
-    case "$content" in
-        "upstream chongchong_backend { server $BACKEND_A_HOST:8080; }") printf '%s\n' "$BACKEND_A_HOST" ;;
-        "upstream chongchong_backend { server $BACKEND_B_HOST:8080; }") printf '%s\n' "$BACKEND_B_HOST" ;;
-        *) echo 'Unknown upstream configuration; refusing to deploy' >&2; return 1 ;;
-    esac
+    for host in "$BACKEND_A_HOST" "$BACKEND_B_HOST"; do
+        # keepalive 적용 전 형식도 인정해 기존 upstream·롤백 기록을 그대로 읽는다.
+        if [[ "$content" == "upstream chongchong_backend { server $host:8080; }" ||
+              "$content" == "$(upstream_config "$host")" ]]; then
+            printf '%s\n' "$host"
+            return 0
+        fi
+    done
+    echo 'Unknown upstream configuration; refusing to deploy' >&2
+    return 1
 }
 
 ready() {

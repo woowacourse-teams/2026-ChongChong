@@ -14,7 +14,7 @@ target="$(upstream_host "$previous")"
 work="$(mktemp -d "$STATE/rollback.XXXXXX")"
 ready "$target" "$work/readiness.json" || { echo 'Previous backend not ready; routing unchanged' >&2; exit 1; }
 # 복구 도중에도 pending을 유지하며, 실제 HTTPS 검증 성공 후에만 해제한다.
-cp "$previous" "$work/restore.conf"
+upstream_config "$target" > "$work/restore.conf"
 cp "$work/restore.conf" "$STATE/pending-upstream.conf"
 replace_upstream "$work/restore.conf"
 for attempt in {1..10}; do
