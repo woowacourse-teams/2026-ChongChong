@@ -18,6 +18,11 @@ from edge_state import ControlError, Identity, atomic_write
 FILES = ("backend.env", "image.env", "docker-compose.yml", "docker-compose.backend.yml")
 
 
+def upstream_config(host: str) -> str:
+    """쉬는 백엔드 연결은 Tomcat keep-alive 60초보다 먼저 Nginx가 닫는다."""
+    return "upstream chongchong_backend { server " + host + ":8080; keepalive 32; keepalive_timeout 50s; }"
+
+
 def fingerprint(bundle: Path) -> str:
     digest = hashlib.sha256()
     for name in FILES:
@@ -110,13 +115,14 @@ class Operations:
     def routed_slot(self) -> str:
         content = self.upstream.read_text().strip()
         for slot, host in self.config.hosts.items():
-            if content == "upstream chongchong_backend { server " + host + ":8080; }":
+            # keepalive 적용 전 형식도 인정해 기존 upstream을 그대로 읽는다.
+            if content in ("upstream chongchong_backend { server " + host + ":8080; }", upstream_config(host)):
                 return slot
         raise ControlError("알 수 없는 upstream 설정입니다")
 
     def replace(self, slot: str) -> None:
         previous = self.upstream.read_text()
-        atomic_write(self.upstream, "upstream chongchong_backend { server " + self.config.hosts[slot] + ":8080; }\n")
+        atomic_write(self.upstream, upstream_config(self.config.hosts[slot]) + "\n")
         try:
             command(["docker", "exec", "chongchong-nginx", "nginx", "-t"])
             command(["docker", "exec", "chongchong-nginx", "nginx", "-s", "reload"])
