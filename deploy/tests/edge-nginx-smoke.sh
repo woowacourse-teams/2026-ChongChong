@@ -3,6 +3,7 @@ set -Eeuo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 TEMP="$(mktemp -d)"
 NAME="chongchong-edge-check-$$"
+source "$ROOT/scripts/edge/edge-runtime.sh"
 cleanup() {
     docker rm -f "$NAME" "$NAME-a" "$NAME-b" >/dev/null 2>&1 || true
     docker network rm "$NAME" >/dev/null 2>&1 || true
@@ -34,6 +35,7 @@ ThreadingHTTPServer(("0.0.0.0",8080),Handler).serve_forever()' >/dev/null
 done
 address_a="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$NAME-a")"
 address_b="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$NAME-b")"
+# keepalive 적용 전 형식으로 시작해 기존 edge에서 새 형식으로 전환되는 경로를 확인한다.
 printf 'upstream chongchong_backend { server %s:8080; }\n' "$address_a" > "$TEMP/edge-routing/upstream.conf"
 docker run -d --name "$NAME" --network "$NAME" -p 127.0.0.1::443 \
     --ulimit nofile=8192:8192 \
@@ -117,13 +119,13 @@ PY
 requests_pid=$!
 sleep 0.3
 kill -0 "$slow_pid"
-printf 'upstream chongchong_backend { server %s:8080; }\n' "$address_b" > "$TEMP/candidate-upstream.conf"
+upstream_config "$address_b" > "$TEMP/candidate-upstream.conf"
 replace_test_upstream "$TEMP/candidate-upstream.conf"
 verify "$address_b"
 wait "$slow_pid"
 python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["slot"] == "a"' "$TEMP/slow-body"
 wait "$requests_pid"
-printf 'upstream chongchong_backend { server %s:8080; }\n' "$address_a" > "$TEMP/candidate-upstream.conf"
+upstream_config "$address_a" > "$TEMP/candidate-upstream.conf"
 replace_test_upstream "$TEMP/candidate-upstream.conf"
 verify "$address_a"
 cat "$TEMP/requests.txt"

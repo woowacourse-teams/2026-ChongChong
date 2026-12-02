@@ -9,6 +9,12 @@ import tempfile
 import unittest
 
 DEPLOY = pathlib.Path(__file__).resolve().parents[1]
+
+
+def upstream(host, legacy=False):
+    if legacy:
+        return f'upstream chongchong_backend {{ server {host}:8080; }}\n'
+    return f'upstream chongchong_backend {{ server {host}:8080; keepalive 32; keepalive_timeout 50s; }}\n'
 FAKE = r'''#!/usr/bin/env python3
 import json, os, pathlib, sys
 name, args = pathlib.Path(sys.argv[0]).name, sys.argv[1:]
@@ -60,7 +66,7 @@ elif name == 'curl':
 
 class EdgeDeployTest(unittest.TestCase):
     def exercise(self, failure='', active='10.0.0.1', rollback=False, pending=False,
-                 prepare=None, inspect_state=None):
+                 prepare=None, inspect_state=None, legacy=False):
         with tempfile.TemporaryDirectory() as directory:
             root = pathlib.Path(directory)
             shutil.copytree(DEPLOY, root / 'deploy')
@@ -74,12 +80,12 @@ class EdgeDeployTest(unittest.TestCase):
                 f'BACKEND_A_HOST=10.0.0.1\nBACKEND_B_HOST=10.0.0.2\nSSH_USER=ubuntu\n'
                 f'SSH_KEY={root}/key\nSSH_KNOWN_HOSTS={root}/known_hosts\nSERVER_NAME=dev.example.com\n')
             (root / 'edge-routing').mkdir()
-            original = f'upstream chongchong_backend {{ server {active}:8080; }}\n'
+            original = upstream(active, legacy)
             (root / 'edge-routing/upstream.conf').write_text(original)
             (root / 'edge-state').mkdir()
             if rollback or pending:
                 name = 'pending-upstream.conf' if pending else 'previous-upstream.conf'
-                (root / 'edge-state' / name).write_text('upstream chongchong_backend { server 10.0.0.2:8080; }\n')
+                (root / 'edge-state' / name).write_text(upstream('10.0.0.2', legacy))
             if prepare:
                 prepare(root)
             binary = root / 'bin'
@@ -219,7 +225,7 @@ class EdgeDeployTest(unittest.TestCase):
             with self.subTest(active=active):
                 result, calls, routing, _, pending = self.exercise(active=active)
                 self.assertEqual(result.returncode, 0, result.stderr)
-                self.assertIn(target, routing)
+                self.assertEqual(routing, upstream(target))
                 ssh = [call for call in calls if call[0] == 'ssh']
                 self.assertTrue(ssh)
                 self.assertTrue(all(f'ubuntu@{target}' in call for call in ssh))
@@ -261,9 +267,41 @@ class EdgeDeployTest(unittest.TestCase):
         for pending in (False, True):
             result, calls, routing, _, remains = self.exercise(rollback=True, pending=pending)
             self.assertEqual(result.returncode, 0, result.stderr)
-            self.assertIn('10.0.0.2', routing)
+            self.assertEqual(routing, upstream('10.0.0.2'))
             self.assertFalse(any(call[0] == 'ssh' or 'up' in call for call in calls))
             self.assertFalse(remains)
+
+    def test_legacy_upstream_is_switched_to_keepalive_format(self):
+        result, _, routing, _, pending = self.exercise(legacy=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(routing, upstream('10.0.0.2'))
+        self.assertFalse(pending)
+
+    def test_switch_failure_from_legacy_upstream_restores_same_backend_with_keepalive(self):
+        for failure in ('syntax', 'reload', 'verify'):
+            with self.subTest(failure=failure):
+                result, _, routing, _, pending = self.exercise(failure, legacy=True)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(routing, upstream('10.0.0.1'))
+                self.assertIn('Restored previous backend routing', result.stderr)
+                self.assertFalse(pending)
+
+    def test_manual_rollback_from_legacy_record_writes_keepalive_format(self):
+        for pending in (False, True):
+            with self.subTest(pending=pending):
+                result, _, routing, _, remains = self.exercise(rollback=True, pending=pending, legacy=True)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(routing, upstream('10.0.0.2'))
+                self.assertFalse(remains)
+
+    def test_unknown_upstream_is_refused_before_remote_mutation(self):
+        def prepare(root):
+            (root / 'edge-routing/upstream.conf').write_text(
+                'upstream chongchong_backend { server 10.0.0.1:8080; keepalive 8; }\n')
+        result, calls, _, _, _ = self.exercise(prepare=prepare)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('Unknown upstream configuration', result.stderr)
+        self.assertFalse(any(call[0] == 'ssh' for call in calls))
 
     def test_unhealthy_previous_backend_is_not_selected(self):
         result, _, routing, original, _ = self.exercise('readiness', rollback=True)
