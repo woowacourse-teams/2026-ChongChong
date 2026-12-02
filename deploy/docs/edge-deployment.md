@@ -203,6 +203,8 @@ bash /opt/chongchong/deploy/scripts/edge/edge-deploy.sh
 
 앱 배포는 Nginx·ADOT를 재생성하지 않는다. 수집기 설정 변경은 [모니터링 문서](monitoring.md)의 적용 명령을 사용한다. Nginx의 `worker_connections` 같은 설정은 해당 파일을 반영한 뒤 reload로 적용할 수 있지만, 컨테이너의 `ulimits`나 마운트 변경에는 재생성이 필요하다. `edge.conf.template`은 컨테이너 시작 때 실제 설정으로 변환되므로 템플릿 수정만으로는 실행 중인 설정이 바뀌지 않는다. 이런 변경은 일상적인 백엔드 전환과 별도로 적용·검증한다.
 
+Nginx는 백엔드 연결을 재사용한다. upstream.conf는 `upstream chongchong_backend { server <IP>:8080; keepalive 32; keepalive_timeout 50s; }` 한 줄이다. 쉬는 연결은 Tomcat keep-alive 제한(60초)보다 먼저 Nginx가 50초에 닫는다. 배포·롤백·장애 전환 스크립트는 항상 이 형식으로 쓰고, keepalive가 없는 이전 형식도 같은 주소로 읽는다. 재사용은 `edge.conf.template`의 `proxy_set_header Connection ""`가 반영된 뒤에야 동작하므로, 템플릿을 edge-runtime에 설치하고 Nginx 컨테이너를 다시 만들어야 한다.
+
 edge의 배포 사본은 기본 3개를 보관한다. EDGE_DEPLOYMENT_RETENTION_COUNT로 개수를 바꿀 수 있다. 마지막 성공 사본과 복구 중인 자료는 보존한다. 백엔드의 과거 release 디렉터리와 edge의 rollback.* 진단 디렉터리는 자동 정리하지 않는다.
 
 ## 선택적 자동 장애 전환과 이미지 보존
