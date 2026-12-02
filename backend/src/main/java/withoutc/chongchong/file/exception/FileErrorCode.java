@@ -21,7 +21,8 @@ public enum FileErrorCode implements ErrorCode {
     FILE_UPLOAD_NOT_PENDING(HttpStatus.CONFLICT, "FILE_UPLOAD_NOT_PENDING", "업로드를 완료할 수 없는 파일 상태입니다."),
     FILE_UPLOAD_BUSY(HttpStatus.SERVICE_UNAVAILABLE, "FILE_UPLOAD_BUSY", "파일 처리 중입니다. 잠시 후 다시 시도해 주세요."),
     FILE_NOT_ATTACHABLE(HttpStatus.BAD_REQUEST, "FILE_NOT_ATTACHABLE", "파일을 첨부할 수 없습니다."),
-    FILE_LOOKUP_FAILED(HttpStatus.BAD_GATEWAY, "FILE_LOOKUP_FAILED", "파일 저장소 조회에 실패했습니다.");
+    FILE_LOOKUP_FAILED(HttpStatus.BAD_GATEWAY, "FILE_LOOKUP_FAILED", "파일 저장소 조회에 실패했습니다."),
+    FILE_STORAGE_TIMEOUT(HttpStatus.SERVICE_UNAVAILABLE, "FILE_STORAGE_TIMEOUT", "파일 저장소 응답이 늦어요. 잠시 후 다시 시도해 주세요.");
 
     private final HttpStatus httpStatus;
     private final String code;

@@ -223,6 +223,25 @@ class FileApiTest extends PostgresContainerTest {
     }
 
     @Test
+    @DisplayName("S3 응답이 제한 시간을 넘으면 503으로 응답하고 대기 상태로 남아 다시 완료할 수 있다")
+    void storageTimeoutLeavesPendingAndRetrySucceeds() {
+        Long fileId = createPendingFile(1024);
+        when(metadataReader.findSize(anyString()))
+                .thenThrow(new FileException(FileErrorCode.FILE_STORAGE_TIMEOUT))
+                .thenReturn(OptionalLong.of(1024));
+
+        Response response = complete(userId, fileId);
+
+        response.then().statusCode(503);
+        assertThat(response.jsonPath().getString("code")).isEqualTo("FILE_STORAGE_TIMEOUT");
+        assertPending(fileId);
+
+        complete(userId, fileId).then().statusCode(204);
+        assertThat(fileRepository.findById(fileId).orElseThrow().getStatus())
+                .isEqualTo(FileUploadStatus.COMPLETED);
+    }
+
+    @Test
     @DisplayName("삭제 대기 파일은 업로드를 완료할 수 없다")
     void rejectsDeletingFile() {
         Long fileId = createPendingFile(1024);

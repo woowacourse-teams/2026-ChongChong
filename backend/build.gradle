@@ -36,6 +36,7 @@ dependencies {
 
     implementation platform('software.amazon.awssdk:bom:2.54.17')
     implementation 'software.amazon.awssdk:s3'
+    implementation 'software.amazon.awssdk:apache5-client'
 
     implementation 'nl.martijndwars:web-push:5.1.1'
     implementation 'org.apache.httpcomponents:httpasyncclient:4.1.5'
