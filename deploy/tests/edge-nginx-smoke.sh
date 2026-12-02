@@ -5,7 +5,7 @@ TEMP="$(mktemp -d)"
 NAME="chongchong-edge-check-$$"
 source "$ROOT/scripts/edge/edge-runtime.sh"
 cleanup() {
-    docker rm -f "$NAME" "$NAME-a" "$NAME-b" >/dev/null 2>&1 || true
+    docker rm -f "$NAME" "$NAME-a" "$NAME-b" "$NAME-k" >/dev/null 2>&1 || true
     docker network rm "$NAME" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
@@ -155,3 +155,30 @@ fi
 [[ ! -e "$TEMP/b/post-count" ]]
 verify "$address_b"
 echo 'PASS: accepted POST was not replayed during routing switch and response loss'
+
+# Given: an HTTP/1.1 backend that records the client port of every request it answers.
+mkdir -p "$TEMP/k"
+docker run -d --name "$NAME-k" --network "$NAME" -v "$TEMP/k:/test" python:3.13-alpine \
+    python -u -c 'from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+class Handler(BaseHTTPRequestHandler):
+ protocol_version = "HTTP/1.1"
+ def do_GET(self):
+  with open("/test/connections", "a") as log: log.write(str(self.client_address[1]) + "\n")
+  body = b"{\"status\":\"UP\"}"
+  self.send_response(200); self.send_header("Content-Length", str(len(body))); self.end_headers()
+  self.wfile.write(body)
+ThreadingHTTPServer(("0.0.0.0",8080),Handler).serve_forever()' >/dev/null
+address_k="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$NAME-k")"
+upstream_config "$address_k" > "$TEMP/candidate-upstream.conf"
+replace_test_upstream "$TEMP/candidate-upstream.conf"
+verify "$address_k"
+
+# When: several requests pass through Nginx one after another.
+for request in {1..20}; do
+    curl -kfsS --max-time 5 "https://127.0.0.1:$port/api/check" > /dev/null
+done
+
+# Then: the backend answered more than one request on the same connection.
+reused="$(sort "$TEMP/k/connections" | uniq -c | sort -rn | awk 'NR == 1 { print $1 }')"
+[[ "$reused" -ge 2 ]] || { echo "Backend connection was not reused: $(tr '\n' ' ' < "$TEMP/k/connections")" >&2; exit 1; }
+echo "PASS: one backend connection served $reused requests"
