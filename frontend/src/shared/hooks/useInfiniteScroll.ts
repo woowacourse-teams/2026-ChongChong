@@ -1,35 +1,30 @@
-import { useEffect, useRef } from 'react';
+import { useCallback } from 'react';
+import { useIntersectionObserver } from 'react-simplikit';
 
-interface UseInfiniteScrollOptions {
+interface Params {
   hasNextPage: boolean;
-  isFetchingNextPage: boolean;
   fetchNextPage: () => Promise<unknown>;
+  isFetchingNextPage: boolean;
 }
 
 export default function useInfiniteScroll({
   hasNextPage,
-  isFetchingNextPage,
   fetchNextPage,
-}: UseInfiniteScrollOptions) {
-  const targetRef = useRef<HTMLDivElement>(null);
+  isFetchingNextPage,
+}: Params) {
+  const fetchNext = useCallback(
+    (entry: IntersectionObserverEntry) => {
+      if (!hasNextPage) return;
 
-  useEffect(() => {
-    const target = targetRef.current;
+      const allowFetchNext = entry.isIntersecting && !isFetchingNextPage;
+      if (allowFetchNext) {
+        fetchNextPage();
+      }
+    },
+    [hasNextPage, fetchNextPage, isFetchingNextPage],
+  );
 
-    if (!target || !hasNextPage) return;
+  const callbackRef = useIntersectionObserver(fetchNext, { rootMargin: '200px' });
 
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting && !isFetchingNextPage) {
-          void fetchNextPage();
-        }
-      },
-      { rootMargin: '200px' },
-    );
-
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [fetchNextPage, hasNextPage, isFetchingNextPage]);
-
-  return targetRef;
+  return callbackRef;
 }

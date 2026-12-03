@@ -1,5 +1,4 @@
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
-import Spinner from '../../../shared/ui/Spinner';
 import { CSSProperties } from 'react';
 import { tokens } from '../../../styles/global';
 import Floating from '../../../shared/ui/Floating';
@@ -9,9 +8,10 @@ import EmptyContent from '../../../shared/ui/EmptyContent';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import Badge from '../../../shared/ui/Badge';
 import useInfiniteScroll from '../../../shared/hooks/useInfiniteScroll';
+import InfiniteScrollArea from '../../../shared/widgets/InfiniteScrollArea';
 import noticeQueries from '../queries';
 import NoticeList from './NoticeList';
-import type { LeaderNoticeSummary } from '../types';
+import type { LeaderNoticeSummary, Notice } from '../types';
 
 interface Props {
   studyId: number;
@@ -24,13 +24,21 @@ const sectionStyle = {
   paddingBottom: tokens.spacing[20],
 } satisfies CSSProperties;
 
+function isLeaderNoticeSummary(notice: Notice): notice is LeaderNoticeSummary {
+  return 'isComplete' in notice;
+}
+
 export default function LeaderNoticeListContent({ studyId }: Props) {
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(
-    noticeQueries.list(studyId),
-  );
-  const notices = data.pages
-    .flatMap((page) => page.notices)
-    .filter((notice): notice is LeaderNoticeSummary => 'isComplete' in notice);
+  const {
+    data: notices,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  } = useSuspenseInfiniteQuery({
+    ...noticeQueries.list(studyId),
+    select: (data) => data.pages.flatMap((page) => page.notices).filter(isLeaderNoticeSummary),
+  });
+
   const loadMoreRef = useInfiniteScroll({
     hasNextPage,
     isFetchingNextPage,
@@ -42,7 +50,7 @@ export default function LeaderNoticeListContent({ studyId }: Props) {
       {notices.length === 0 ? (
         <EmptyContent message="아직 공지가 없어요" />
       ) : (
-        <>
+        <InfiniteScrollArea callbackRef={loadMoreRef} isFetchingNextPage={isFetchingNextPage}>
           <NoticeList notices={notices} studyId={studyId}>
             {(notice) => (
               <>
@@ -58,9 +66,7 @@ export default function LeaderNoticeListContent({ studyId }: Props) {
               </>
             )}
           </NoticeList>
-          <div ref={loadMoreRef} css={{ minHeight: '1px' }} aria-hidden="true" />
-          {isFetchingNextPage && <Spinner size={24} ariaLabel="공지를 더 불러오는 중" />}
-        </>
+        </InfiniteScrollArea>
       )}
       <FloatingMenu
         aria-label="공지 메뉴"
