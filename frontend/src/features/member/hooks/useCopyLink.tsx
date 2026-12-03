@@ -1,12 +1,12 @@
-import useBooleanState from '../../../shared/hooks/useBooleanState';
+import { useBooleanState } from 'react-simplikit';
 import { useToast } from '../../../shared/providers/ToastProvider';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
 
 const COPY_SUCCESS_DURATION_MS = 1000;
 
 export default function useCopyLink() {
-  const [isCopySuccess, { setTrue: showCopySuccess, setFalse: hideCopySuccess }] =
-    useBooleanState();
+  const [isCopySuccess, showCopySuccess, hideCopySuccess] = useBooleanState();
+
   const toast = useToast();
 
   function copySuccessToHide() {

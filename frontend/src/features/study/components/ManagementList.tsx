@@ -3,7 +3,7 @@ import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { CSSProperties } from 'react';
 import List from '../../../shared/ui/List';
 import { tokens, typography } from '../../../styles/global';
-import useBooleanState from '../../../shared/hooks/useBooleanState';
+import { useBooleanState } from 'react-simplikit';
 import useDeleteStudy from '../hooks/useDeleteStudy';
 import useLeaveStudy from '../hooks/useLeaveStudy';
 import ConfirmDialog from '../../../shared/ui/dialogs/ConfirmDialog';
@@ -27,7 +27,7 @@ interface StudyMemberManagementListProps {
 }
 
 export function StudyLeaderManagementList({ studyId }: StudyLeaderManagementListProps) {
-  const [isOpen, { setTrue: openDialog, setFalse: closeDialog }] = useBooleanState();
+  const [isOpen, openDialog, closeDialog] = useBooleanState();
 
   const { mutate: deleteStudy, isPending } = useDeleteStudy({ onError: closeDialog });
 
@@ -71,7 +71,7 @@ export function StudyLeaderManagementList({ studyId }: StudyLeaderManagementList
 }
 
 export function StudyMemberManagementList({ studyId }: StudyMemberManagementListProps) {
-  const [isOpen, { setTrue: openDialog, setFalse: closeDialog }] = useBooleanState();
+  const [isOpen, openDialog, closeDialog] = useBooleanState();
 
   const { mutate: leaveStudyMember, isPending } = useLeaveStudy({ onError: closeDialog });
   return (

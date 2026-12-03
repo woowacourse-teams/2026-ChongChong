@@ -3,7 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import usePageNavigation from '../../hooks/usePageNavigation';
 import { tokens, typography } from '../../../styles/global';
-import useBooleanState from '../../hooks/useBooleanState';
+import { useBooleanState } from 'react-simplikit';
 import { useToast } from '../../providers/ToastProvider';
 import ConfirmDialog from '../../ui/dialogs/ConfirmDialog';
 import StatusToast from '../../ui/toasts/StatusToast';
@@ -65,7 +65,7 @@ export default function ContentActionMenu({ studyId, id, content, onDeleteSucces
   const toast = useToast();
   const menuRef = useRef<HTMLDivElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [confirmOpen, { setTrue: openDialog, setFalse: closeDialog }] = useBooleanState();
+  const [confirmOpen, openDialog, closeDialog] = useBooleanState();
 
   const deleteMutation = content === 'notice' ? deleteNotice : deleteAssignment;
   const queries = content === 'notice' ? noticeQueries : assignmentQueries;

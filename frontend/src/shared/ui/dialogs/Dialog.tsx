@@ -2,7 +2,7 @@ import { Heading, Paragraph } from '../Typography';
 import { CSSProperties, useId, useRef, useEffect } from 'react';
 import { tokens } from '../../../styles/global';
 import { CSSObject } from '@emotion/react';
-import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useBodyScrollLock } from 'react-simplikit';
 
 export interface DialogProps {
   title: string;

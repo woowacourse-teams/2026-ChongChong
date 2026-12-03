@@ -9,7 +9,7 @@ import TextAreaField from '../../../shared/widgets/fields/TextAreaField';
 import { useInputState } from '../../../shared/hooks/useInputState';
 import { STUDY_NAME, STUDY_DESCRIPTION } from '../constants';
 import { tokens } from '../../../styles/global';
-import useBooleanState from '../../../shared/hooks/useBooleanState';
+import { useBooleanState } from 'react-simplikit';
 import isBlank from '../../../shared/utils/isBlank';
 import { usePostHog } from '@posthog/react';
 
@@ -58,7 +58,7 @@ export default function StudyForm({
     },
   );
   const posthog = usePostHog();
-  const [isPublic, { toggle }] = useBooleanState(initialValues.isPublic);
+  const [isPublic, , , toggle] = useBooleanState(initialValues.isPublic);
 
   function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
