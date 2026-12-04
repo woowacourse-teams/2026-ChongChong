@@ -99,7 +99,7 @@ fatal error report와 환경에 따라 core dump를 남긴다. 추가 I/O와 저
 - 부팅 직후 힙 부족이 반복되면 재시작이 계속 이어진다. Docker는 재시작 대기를 100ms부터 두 배씩(최대 1분) 늘리지만,
   컨테이너가 10초 이상 실행되면 대기를 100ms로 되돌린다. 부팅에 약 25초 걸리는 앱이 부팅 뒤 OOM을 반복하면 매번 초기화돼,
   기동 CPU·DB 연결·스케줄러 초기화가 쉬지 않고 반복된다. 재시작 횟수(`RestartCount`)와 종료 로그를 감시하고 원인을 따로 조치해야 한다.
-- 이 옵션만으로는 heap dump나 fatal error report가 남지 않고, 앱 로그가 다 기록된다는 보장도 없다. 원인은 표준 오류에 남는
+- 이 옵션만으로는 heap dump나 fatal error report가 남지 않고, 앱 로그가 다 기록된다는 보장도 없다. 원인은 기본 표준 출력(컨테이너 로그)에 남는
   `Terminating due to java.lang.OutOfMemoryError` 한 줄(OOM 종류만 보임)과 그 전의 메트릭으로 추적해야 한다.
 - 위 범위 밖의 `OutOfMemoryError`(스레드 생성 실패 등)는 지금처럼 프로세스가 고장 난 채로 남는다.
 
@@ -111,8 +111,9 @@ fatal error report와 환경에 따라 core dump를 남긴다. 추가 I/O와 저
 ## 후속 작업
 
 - dev 검증은 `docker kill` 대신 Docker 데몬이 도는 Linux 호스트(A 또는 B)에서 앱 프로세스를 직접 죽이는 방식으로 한다.
-  Docker API를 거치지 않아 "사람이 멈춤" 표시가 남지 않는다. 먼저 `docker context show`가 그 호스트의 로컬 데몬(`default`)인지,
-  `docker inspect -f '{{.State.Running}} {{.State.Pid}}' chongchong-backend`가 `true`와 1보다 큰 PID인지 확인한 뒤
-  `sudo kill -9 <PID>`를 보낸다. 멈춘 컨테이너의 PID는 0이라 그대로 `kill -9 0`이 되면 자기 프로세스 그룹에 신호가 간다.
-  Docker Desktop(macOS)이나 원격 context에서 본 PID는 로컬 프로세스가 아니다.
+  Docker API를 거치지 않아 "사람이 멈춤" 표시가 남지 않는다. 먼저 그 호스트의 로컬 Unix socket을 명시해
+  `sudo docker -H unix:///var/run/docker.sock inspect -f '{{.State.Running}} {{.State.Pid}}' chongchong-backend`가
+  `true`와 1보다 큰 PID인지 확인한 뒤 `sudo kill -9 <PID>`를 보낸다. 멈춘 컨테이너의 PID는 0이라 그대로 `kill -9 0`이 되면
+  자기 프로세스 그룹에 신호가 간다. socket을 명시하는 이유는 `DOCKER_HOST`나 context가 원격 데몬을 가리켜도
+  `docker context show`는 `default`로 보일 수 있어서다. Docker Desktop(macOS)이나 원격 데몬에서 본 PID는 로컬 프로세스가 아니다.
   컨테이너 안에서 `docker exec ... kill -9 1`을 보내면 커널이 PID 1에 대한 SIGKILL을 무시하므로 검증이 되지 않는다.
