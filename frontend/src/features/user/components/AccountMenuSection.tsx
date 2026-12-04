@@ -61,7 +61,7 @@ export default function AccountMenuSection() {
 
   const posthog = usePostHog();
 
-  const isAccountActionPending = isUpdating || isLoggingOut || isWithdrawing;
+  const isAccountActionPending = isLoggingOut || isWithdrawing;
 
   function handleLogout() {
     if (isAccountActionPending) return;
@@ -98,7 +98,7 @@ export default function AccountMenuSection() {
               <label htmlFor="notification-enabled-state">푸시 알림</label>
               <Switch
                 checked={active}
-                disabled={isAccountActionPending || isError}
+                disabled={isUpdating || isAccountActionPending || isError}
                 onChange={togglePushNotification}
                 id="notification-enabled-state"
               />
