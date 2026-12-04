@@ -1,7 +1,7 @@
 # 0072. 백엔드 재시작 정책은 그대로 두고, 힙이 부족하면 JVM을 종료한다
 
 - 날짜: 2026-12-04
-- 관련 이슈: 없음(PR을 올릴 때 연결)
+- 관련 이슈: [#747](https://github.com/woowacourse-teams/2026-ChongChong/issues/747)
 - 관련 결정: [ADR-0067](0067-fit-graceful-shutdown-within-docker-stop-timeout.md)의 종료 단계 15초,
   [백엔드 장애 자동 전환](../../../deploy/docs/edge-failover.md)(#635)
 
