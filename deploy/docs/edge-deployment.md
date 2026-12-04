@@ -201,9 +201,9 @@ bash /opt/chongchong/deploy/scripts/edge/edge-deploy.sh
 | A/B의 /opt/chongchong/releases/release.*/ | 전달받은 설정·이미지 정보·Compose |
 | A/B의 /opt/chongchong/current-backend-release | 앱 시작에 사용한 release |
 
-앱 배포는 Nginx·ADOT를 재생성하지 않는다. 수집기 설정 변경은 [모니터링 문서](monitoring.md)의 적용 명령을 사용한다. Nginx의 `worker_connections` 같은 설정은 해당 파일을 반영한 뒤 reload로 적용할 수 있지만, 컨테이너의 `ulimits`나 마운트 변경에는 재생성이 필요하다. `edge.conf.template`은 컨테이너 시작 때 실제 설정으로 변환되므로 템플릿 수정만으로는 실행 중인 설정이 바뀌지 않는다. 이런 변경은 일상적인 백엔드 전환과 별도로 적용·검증한다.
+앱 배포는 Nginx·ADOT를 재생성하지 않는다. 수집기 설정 변경은 [모니터링 문서](monitoring.md)의 적용 명령을 사용한다. Nginx의 `worker_connections` 같은 설정은 해당 파일을 반영한 뒤 reload로 적용할 수 있지만, 컨테이너의 `ulimits`나 마운트 변경에는 재생성이 필요하다. `edge.conf.template`은 컨테이너 시작 때 실제 설정으로 변환되므로 템플릿 수정만으로는 실행 중인 설정이 바뀌지 않는다. 이런 변경은 일상적인 백엔드 전환과 별도로, 아래 **Nginx 이미지 교체·템플릿 반영 절차**로 적용·검증한다.
 
-Nginx는 백엔드 연결을 재사용한다. upstream.conf는 `upstream chongchong_backend { server <IP>:8080; keepalive 32; keepalive_timeout 50s; }` 한 줄이다. 쉬는 연결은 Tomcat keep-alive 제한(60초)보다 먼저 Nginx가 50초에 닫는다. 배포·롤백·장애 전환 스크립트는 항상 이 형식으로 쓰고, keepalive가 없는 이전 형식도 같은 주소로 읽는다. 재사용은 `edge.conf.template`의 `proxy_set_header Connection ""`가 반영된 뒤에야 동작하므로, 템플릿을 edge-runtime에 설치하고 Nginx 컨테이너를 다시 만들어야 한다.
+Nginx는 백엔드 연결을 재사용한다. upstream.conf는 `upstream chongchong_backend { server <IP>:8080; keepalive 32; keepalive_timeout 50s; }` 한 줄이다. 쉬는 연결은 Tomcat keep-alive 제한(60초)보다 먼저 Nginx가 50초에 닫는다. 배포·롤백·장애 전환 스크립트는 항상 이 형식으로 쓰고, keepalive가 없는 이전 형식도 같은 주소로 읽는다. 템플릿의 `proxy_http_version 1.1`과 `proxy_set_header Connection ""`도 재사용에 필요하다. Nginx 1.28에서는 이 두 설정이 반영돼야 재사용이 동작하므로 템플릿을 edge-runtime에 설치하고 Nginx 컨테이너를 다시 만들어야 한다. 1.29.7부터는 upstream `keepalive`가 기본으로 켜지고(`keepalive 32 local`, `keepalive_timeout 60s`) 프록시도 기본으로 HTTP/1.1을 쓰며 `Connection` 헤더를 보내지 않는다. 따라서 1.30에서는 keepalive가 없는 이전 형식 upstream.conf도 연결을 재사용하고, 쉬는 연결 제한이 Tomcat과 같은 60초가 된다. 이전 형식은 다음 라우팅 변경 때 스크립트가 새 형식으로 다시 쓸 때까지 남는다. [upstream keepalive](https://nginx.org/en/docs/http/ngx_http_upstream_module.html#keepalive), [CHANGES 1.29.7](https://nginx.org/en/CHANGES-1.30).
 
 백엔드 컨테이너는 `restart: unless-stopped`다. 앱 프로세스가 스스로 끝나거나 OOM killer가 죽이면 Docker가 다시 띄운다. Java 힙이 부족하면 `-XX:+ExitOnOutOfMemoryError`로 JVM이 종료돼 같은 방식으로 다시 뜬다. `docker kill`·`docker stop`으로 멈춘 컨테이너는 사람이 멈춘 것으로 보아 다시 띄우지 않는다. 그래서 자동 재시작은 해당 백엔드 호스트에서 앱 프로세스를 직접 죽여 확인한다. 먼저 로컬 Unix socket을 명시한 `sudo docker -H unix:///var/run/docker.sock inspect -f '{{.State.Running}} {{.State.Pid}}' chongchong-backend`가 `true`와 1보다 큰 PID인지 확인한 뒤(`DOCKER_HOST`가 원격이어도 `docker context show`는 `default`로 보일 수 있다) `sudo kill -9 <PID>`를 보낸다. 멈춘 컨테이너의 PID는 0이라 그대로 kill하면 자기 프로세스 그룹에 신호가 간다. 스레드 생성 실패처럼 JVM이 보고하지 않는 `OutOfMemoryError`는 종료되지 않는다. 결정 근거는 [ADR-0072](../../backend/docs/adr/0072-exit-backend-on-heap-exhaustion-and-keep-restart-policy.md)다.
 
@@ -214,3 +214,153 @@ edge의 배포 사본은 기본 3개를 보관한다. EDGE_DEPLOYMENT_RETENTION_
 [controller 설치·초기화](edge-failover.md)를 수행한 환경에서만 상시 감시와 안정화 후 대기 동기화를 사용한다. 설치만으로 타이머를 활성화하지 않는다. [릴리스 보존·복구 정책](release-retention-and-restore.md)을 함께 확인한다.
 
 빌드는 `deploy/image-pin`을 생성하고 기존 edge 경로도 이를 백엔드에 전달한다. digest가 없는 과거 artifact는 새 buildspec으로 다시 빌드해야 한다.
+
+## Nginx 이미지 교체·템플릿 반영 절차
+
+`docker-compose.edge.yml`의 Nginx 이미지, `edge.conf.template`, 마운트·`ulimits`처럼 컨테이너를 다시 만들어야 반영되는 변경에 쓴다. 앱 배포(CodeDeploy)는 Nginx 컨테이너를 다시 만들지 않으므로 이 절차를 따로 실행한다. dev edge에서 먼저 확인한 뒤 prod edge에 적용한다.
+
+**실행 위치: edge의 root 셸.** 모든 단계를 같은 셸에서 이어서 실행한다. 4번에서 잡은 잠금은 이 셸이 끝나면 풀린다.
+
+### 1. 진행 중인 작업이 없는지 확인하고 자동 동작을 멈춘다
+
+CodePipeline 실행과 CodeDeploy 배포가 모두 끝났는지 먼저 확인한다. 스크립트 잠금은 CodeDeploy의 파일 복사까지 막지 않는다.
+
+~~~bash
+sudo -i
+source /opt/chongchong/config/edge.env
+cd /opt/chongchong/deploy
+ls -l /opt/chongchong/edge-state/failover.json
+~~~
+
+**failover.json이 있으면(controller 사용 환경)** 상태를 확인한다.
+
+~~~bash
+bash /opt/chongchong/edge-runtime/current/edge-control.sh status
+~~~
+
+`pending`이 `null`, `phase`가 `stable` 또는 `degraded`, `operation`이 빈 문자열이어야 한다. `pending`이 남아 있거나 `phase`가 `recovery`면 이 절차를 멈추고 [운영 명령과 복구](edge-failover.md)의 `reconcile` → `status` 순서로 먼저 해결한다. `deploying`·`syncing`·`soaking`이면 그 작업이 끝날 때까지 기다린다.
+
+이미 `hold`가 `true`였는지 적어 둔 뒤 자동 동작을 멈춘다. 처음부터 hold였다면 마지막에 resume하지 않는다.
+
+~~~bash
+bash /opt/chongchong/edge-runtime/current/edge-control.sh hold
+systemctl is-active chongchong-edge-monitor.service chongchong-edge-finalize.service
+bash /opt/chongchong/edge-runtime/current/edge-control.sh status
+~~~
+
+두 service가 `active`가 아니고(실행 중인 1회 작업 없음), 다시 본 status가 `hold: true`, `pending: null`, `operation: ""`이면 다음으로 간다. `hold`는 이미 시작한 작업을 되감지 않으므로 실행 중인 service가 있으면 끝날 때까지 기다린다.
+
+**failover.json이 없으면(이전 배포 스크립트 환경)** 미완료 전환 표식이 없어야 한다. 있으면 [5. 실패했을 때 복구한다](#5-실패했을-때-복구한다)의 롤백부터 실행한다.
+
+~~~bash
+test ! -e /opt/chongchong/edge-state/pending-upstream.conf && echo 'no pending switch'
+~~~
+
+### 2. 교체 전 이미지를 기록한다
+
+롤백은 태그가 아니라 지금 실행 중인 이미지의 digest로 한다. `nginx:1.28-alpine` 같은 태그는 새 패치가 나오면 다른 이미지를 가리킨다.
+
+~~~bash
+OLD_IMAGE_ID="$(docker inspect -f '{{.Image}}' chongchong-nginx)"
+OLD_IMAGE_REF="$(docker image inspect -f '{{index .RepoDigests 0}}' "$OLD_IMAGE_ID")"
+docker exec chongchong-nginx nginx -v
+printf '%s %s %s\n' "$(date -u +%FT%TZ)" "$OLD_IMAGE_ID" "$OLD_IMAGE_REF" \
+  | tee -a /opt/chongchong/edge-state/nginx-image-history
+~~~
+
+`OLD_IMAGE_REF`는 `nginx@sha256:...` 형식이어야 한다. 교체 확인이 끝날 때까지 `docker image prune`을 실행하지 않는다. 로컬 이미지가 지워져도 이 digest로 다시 pull할 수 있다.
+
+### 3. 새 이미지로 현재 runtime 설정을 미리 검사한다
+
+새 이미지를 받고, 실행 중인 컨테이너와 같은 설정·인증서·upstream으로 entrypoint의 템플릿 변환과 `nginx -t`를 실행한다. 템플릿이나 `nginx.conf`도 바꾸는 경우에는 이 단계 전에 [서버 준비](server-setup.md)의 `install -m 644 config/nginx/...` 두 줄로 edge-runtime에 설치한다. 실행 중인 컨테이너는 다시 만들 때까지 이전 파일로 동작한다.
+
+~~~bash
+NEW_IMAGE="$(docker compose --env-file /opt/chongchong/config/edge.env \
+  -f config/docker-compose.edge.yml config --images nginx)"
+echo "$NEW_IMAGE"
+docker compose --env-file /opt/chongchong/config/edge.env \
+  -f config/docker-compose.edge.yml pull nginx
+docker run --rm \
+  -e SERVER_NAME="$SERVER_NAME" -e NGINX_API_LOG_FORMAT="${NGINX_API_LOG_FORMAT:-main}" \
+  -e 'NGINX_ENVSUBST_FILTER=^(SERVER_NAME|NGINX_API_LOG_FORMAT)$' \
+  -v /opt/chongchong/edge-runtime/edge.conf.template:/etc/nginx/templates/default.conf.template:ro \
+  -v /opt/chongchong/edge-runtime/nginx.conf:/etc/nginx/nginx.conf:ro \
+  -v /opt/chongchong/edge-routing:/etc/nginx/upstreams:ro \
+  -v /etc/letsencrypt:/etc/letsencrypt:ro \
+  "$NEW_IMAGE" nginx -t
+~~~
+
+`syntax is ok`와 `test is successful`이 나와야 한다. 실패하면 컨테이너를 교체하지 않는다. 1번에서 hold를 새로 걸었다면 5번의 resume으로 원래 상태로 돌린다.
+
+실제 upstream이 keepalive 형식인지도 확인한다.
+
+~~~bash
+cat /opt/chongchong/edge-routing/upstream.conf
+grep -Fq 'keepalive 32; keepalive_timeout 50s;' /opt/chongchong/edge-routing/upstream.conf \
+  && echo 'keepalive upstream' || echo 'legacy upstream'
+~~~
+
+`legacy upstream`이면 다음 라우팅 변경 전까지 Nginx 기본값을 쓴다. 1.28은 연결을 재사용하지 않고, 1.29.7 이상은 쉬는 연결을 60초까지 유지한다. 위 **파일은 어디에 남는가**의 keepalive 설명을 참고해 진행 여부를 판단한다.
+
+### 4. 잠금을 잡고 컨테이너를 다시 만든다
+
+배포 스크립트·controller와 같은 순서로 deploy.lock, routing.lock을 잡는다. 잡지 못하면 다른 작업이 실행 중이므로 1번부터 다시 확인한다.
+
+~~~bash
+exec 9>/opt/chongchong/edge-state/deploy.lock
+flock -n 9 || echo 'Another deployment is running'
+exec 8>/opt/chongchong/edge-state/routing.lock
+flock -n 8 || echo 'A routing operation is running'
+~~~
+
+두 `flock`이 모두 메시지 없이 끝나야 한다. 메시지가 나오면 `exec 8>&- 9>&-`로 잡은 잠금을 풀고 멈춘다.
+
+잠금을 쥔 동안에는 `edge-control.sh`(status 포함), `edge-deploy.sh`, `edge-rollback.sh`를 실행하지 않는다. 같은 잠금을 다시 요청해 이 셸이 풀 때까지 멈추거나 실패한다. 이 구간에 monitor timer가 실행되면 routing.lock을 기다리다 120초 제한으로 실패 기록을 남길 수 있으므로 구간을 짧게 유지한다. 상태 확인이 필요하면 파일을 직접 읽는다.
+
+~~~bash
+cat /opt/chongchong/edge-state/failover.json 2>/dev/null
+docker compose --env-file /opt/chongchong/config/edge.env \
+  -f config/docker-compose.edge.yml --profile metrics up -d --no-deps nginx
+docker exec chongchong-nginx nginx -v
+curl -fsS --resolve "$SERVER_NAME:443:127.0.0.1" -D - \
+  "https://$SERVER_NAME/actuator/health"
+~~~
+
+`nginx -v`가 새 버전이고, 본문 status가 UP이며, `X-Deploy-Backend`가 upstream.conf의 주소와 같아야 한다. 응답이 없으면 `docker logs --tail 100 chongchong-nginx`를 확인하고 아래 롤백을 같은 잠금 구간에서 실행한다.
+
+다시 만드는 동안 요청이 끊긴다. Compose는 이전 컨테이너에 이미지의 종료 신호인 SIGQUIT을 보낸다. Nginx는 새 연결을 받지 않고 처리 중인 요청을 마치려 하지만, Compose 기본 대기 10초가 지나면 SIGKILL로 종료한다. 이전 컨테이너가 80/443을 놓고 새 컨테이너가 열 때까지는 새 연결이 거부된다. 10초를 넘는 긴 요청은 끊길 수 있으므로 사용자가 적은 시간에 실행한다. 대기 시간을 `up --timeout`으로 늘리면 긴 요청은 더 기다리지만 새 연결이 거부되는 시간도 그만큼 길어진다. [Compose 종료 대기](https://docs.docker.com/reference/compose-file/container-spec/#stop_grace_period).
+
+확인이 끝나면 잠금을 푼다.
+
+~~~bash
+exec 8>&- 9>&-
+~~~
+
+### 5. 자동 동작을 다시 켠다
+
+controller 환경에서는 status를 다시 확인하고, 1번에서 처음부터 hold가 아니었을 때만 resume한다.
+
+~~~bash
+bash /opt/chongchong/edge-runtime/current/edge-control.sh status
+bash /opt/chongchong/edge-runtime/current/edge-control.sh resume
+~~~
+
+이후 [4. 전환 결과를 확인한다](#4-전환-결과를-확인한다)의 로컬 PC 확인과 CloudWatch 지표 확인을 진행한다.
+
+### 롤백
+
+4번 확인에 실패했거나 이후 문제가 생기면 2번에서 기록한 digest로 되돌린다. 4번과 같은 잠금 구간에서 실행한다. 저장소의 Compose 파일은 새 이미지를 가리키므로 override 파일로 이전 이미지를 지정한다.
+
+~~~bash
+OLD_IMAGE_REF="$(tail -n 1 /opt/chongchong/edge-state/nginx-image-history | cut -d' ' -f3)"
+printf 'services:\n  nginx:\n    image: %s\n' "$OLD_IMAGE_REF" \
+  > /opt/chongchong/edge-state/nginx-rollback.compose.yml
+docker compose --env-file /opt/chongchong/config/edge.env \
+  -f config/docker-compose.edge.yml -f /opt/chongchong/edge-state/nginx-rollback.compose.yml \
+  --profile metrics up -d --no-deps nginx
+docker exec chongchong-nginx nginx -v
+curl -fsS --resolve "$SERVER_NAME:443:127.0.0.1" -D - \
+  "https://$SERVER_NAME/actuator/health"
+~~~
+
+템플릿도 바꿨다면 이전 템플릿을 edge-runtime에 다시 설치한 뒤 실행한다. 롤백한 컨테이너는 다음에 이 절차로 다시 만들 때까지 유지되므로, 저장소의 이미지 변경도 되돌린 뒤 다음 교체를 진행한다.
