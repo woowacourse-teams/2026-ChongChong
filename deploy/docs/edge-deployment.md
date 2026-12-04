@@ -356,16 +356,34 @@ cmp "$BACKUP/upstream.conf" /opt/chongchong/edge-routing/upstream.conf && echo '
 
 `STOP`이 나오거나 `routing unchanged`가 나오지 않으면 잠금을 풀고 1번부터 다시 확인한다. 이상이 없으면 컨테이너를 다시 만든다. 이미지와 Compose 설정이 같고 마운트한 파일 내용만 바뀐 경우 Compose는 컨테이너를 그대로 두므로 `--force-recreate`로 항상 다시 만든다.
 
+`up -d`는 새 컨테이너가 요청을 받을 준비가 될 때까지 기다리지 않는다. 그래서 확인은 최대 30초 동안 1초 간격으로 다시 시도하고, 그때까지 통과하지 못한 경우에만 실패로 본다. 롤백에서도 같은 함수를 쓴다.
+
 ~~~bash
+verify_nginx() {
+  local expected="$1" host attempt
+  host="$(sed -n 's/.*server \([0-9.]*\):8080.*/\1/p' /opt/chongchong/edge-routing/upstream.conf)"
+  for attempt in $(seq 1 30); do
+    if docker exec chongchong-nginx nginx -T 2>/dev/null | diff -q "$expected" - > /dev/null &&
+        curl -fsS --max-time 3 --resolve "$SERVER_NAME:443:127.0.0.1" -D "$BACKUP/verify-headers" \
+          "https://$SERVER_NAME/actuator/health" > "$BACKUP/verify-body" 2> "$BACKUP/verify-error" &&
+        grep -Fqi "X-Deploy-Backend: $host:8080" "$BACKUP/verify-headers" &&
+        grep -Fq '"status":"UP"' "$BACKUP/verify-body"; then
+      echo "nginx verified after ${attempt}s"; return 0
+    fi
+    sleep 1
+  done
+  echo 'nginx verification failed for 30s'
+  cat "$BACKUP/verify-error"
+  docker exec chongchong-nginx nginx -T 2>/dev/null | diff "$expected" - | head -20
+  return 1
+}
 docker compose --env-file /opt/chongchong/config/edge.env \
   -f config/docker-compose.edge.yml --profile metrics up -d --no-deps --force-recreate nginx
+verify_nginx "$BACKUP/expected-nginx-T"
 docker exec chongchong-nginx nginx -v
-docker exec chongchong-nginx nginx -T 2>/dev/null | diff "$BACKUP/expected-nginx-T" - && echo 'runtime config matches'
-curl -fsS --resolve "$SERVER_NAME:443:127.0.0.1" -D - \
-  "https://$SERVER_NAME/actuator/health"
 ~~~
 
-`nginx -v`가 새 버전이고, `runtime config matches`가 나오며, 본문 status가 UP이고 `X-Deploy-Backend`가 upstream.conf의 주소와 같아야 한다. 하나라도 다르면 `docker logs --tail 100 chongchong-nginx`를 확인하고 아래 롤백을 같은 잠금 구간에서 실행한다.
+`nginx verified`가 나오고 `nginx -v`가 새 버전이어야 한다. 이 함수는 실제 설정이 사전 검사 결과와 같고, health 본문 status가 UP이며, `X-Deploy-Backend`가 upstream.conf의 주소와 같은지 확인한다. `nginx verification failed`가 나오면 `docker logs --tail 100 chongchong-nginx`를 확인하고 아래 롤백을 같은 잠금 구간에서 실행한다.
 
 다시 만드는 동안 요청이 끊긴다. Compose는 이전 컨테이너에 이미지의 종료 신호인 SIGQUIT을 보낸다. Nginx는 새 연결을 받지 않고 처리 중인 요청을 마치려 하지만, Compose 기본 대기 10초가 지나면 SIGKILL로 종료한다. 이전 컨테이너가 80/443을 놓고 새 컨테이너가 열 때까지는 새 연결이 거부된다. 10초를 넘는 긴 요청은 끊길 수 있으므로 사용자가 적은 시간에 실행한다. 대기 시간을 `up --timeout`으로 늘리면 긴 요청은 더 기다리지만 새 연결이 거부되는 시간도 그만큼 길어진다. [Compose 종료 대기](https://docs.docker.com/reference/compose-file/container-spec/#stop_grace_period).
 
@@ -418,10 +436,10 @@ printf 'services:\n  nginx:\n    image: %s\n' "$OLD_IMAGE_REF" > "$BACKUP/rollba
 docker compose --env-file /opt/chongchong/config/edge.env \
   -f config/docker-compose.edge.yml -f "$BACKUP/rollback.compose.yml" \
   --profile metrics up -d --no-deps --force-recreate nginx
+verify_nginx "$BACKUP/rollback-nginx-T"
 docker exec chongchong-nginx nginx -v
-docker exec chongchong-nginx nginx -T 2>/dev/null | diff "$BACKUP/rollback-nginx-T" - && echo 'runtime config matches'
-curl -fsS --resolve "$SERVER_NAME:443:127.0.0.1" -D - \
-  "https://$SERVER_NAME/actuator/health"
 ~~~
+
+`nginx verified`가 나오고 `nginx -v`가 이전 버전이어야 한다. 셸을 새로 열었다면 4번의 `verify_nginx` 정의부터 다시 실행한다.
 
 확인이 끝나면 4번처럼 잠금을 풀고 5번으로 자동 동작을 다시 켠다. 롤백한 컨테이너는 다음에 이 절차로 다시 만들 때까지 유지되므로, 저장소의 이미지·설정 변경도 되돌린 뒤 다음 교체를 진행한다.
