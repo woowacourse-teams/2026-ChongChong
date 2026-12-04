@@ -21,6 +21,7 @@ ADR은 코드가 무엇을 하는지만 설명하지 않고, 당시 어떤 대�
 
 | 번호 | 제목 |
 | --- | --- |
+| [0072](0072-exit-backend-on-heap-exhaustion-and-keep-restart-policy.md) | 백엔드 재시작 정책은 그대로 두고, 힙이 부족하면 JVM을 종료한다 |
 | [0070](0070-limit-assignment-lock-wait-on-submission.md) | 과제 제출의 과제 행 잠금 대기를 3초로 제한한다 |
 | [0067](0067-fit-graceful-shutdown-within-docker-stop-timeout.md) | 앱 종료에 걸리는 시간을 docker stop 대기 시간 안으로 줄인다 |
 | [0066](0066-fix-assignment-list-order-with-first-page-time.md) | 과제 목록 무한 스크롤의 정렬 기준 시각을 첫 페이지 조회 시각으로 고정한다 |
