@@ -26,9 +26,11 @@ A/B 배포의 `docker-compose.backend.yml`도 이 서비스를 `extends`로 이�
 ## 결정
 
 - 백엔드 재시작 정책은 `unless-stopped`로 둔다.
-- A/B 백엔드의 `JAVA_TOOL_OPTIONS`에 `-XX:+ExitOnOutOfMemoryError`를 넣는다. 첫 `OutOfMemoryError`에서 JVM이
-  종료하고, 재시작 정책이 컨테이너를 다시 띄운다. 옵션은 `BACKEND_JAVA_TOOL_OPTIONS` 바깥에 두어 서버가 힙 옵션을
-  바꿔도 빠지지 않게 한다.
+- A/B 백엔드의 `JAVA_TOOL_OPTIONS`에 `-XX:+ExitOnOutOfMemoryError`를 넣는다. JVM이 메모리 부족을 보고하는 경로
+  (힙, 메타스페이스 등)에서 첫 `OutOfMemoryError`가 나면 JVM이 종료하고, 재시작 정책이 컨테이너를 다시 띄운다.
+  옵션은 `BACKEND_JAVA_TOOL_OPTIONS` 바깥에 두어 서버가 힙 옵션을 바꿔도 빠지지 않게 한다.
+- 이 옵션의 범위 밖인 `OutOfMemoryError`는 종료되지 않는다. 스레드 생성 실패(Java 25 `JVM_StartThread`는 VM 보고 경로를
+  거치지 않고 바로 던진다), direct buffer 부족, 라이브러리·앱 코드가 직접 던진 경우다.
 - `docker kill`·`docker stop`처럼 사람이 멈춘 컨테이너는 다시 띄우지 않는다. 배포 스크립트가 교체하려고 멈춘 컨테이너도 같다.
 - 응답 없이 멈춘(프로세스는 살아 있는) 경우와 활성 서버가 다시 뜨는 동안의 요청은 재시작 정책의 범위가 아니다.
   자동 장애 전환(#635)이 대기 서버로 넘기는 몫으로 남긴다.
@@ -40,7 +42,7 @@ A/B 배포의 `docker-compose.backend.yml`도 이 서비스를 `extends`로 이�
 - **사람이 멈춘 컨테이너는 멈춰 있어야 한다.** 배포 스크립트(`backend-release.sh`)는 `docker stop` 뒤 `docker rm`을 하고,
   운영자는 조사하려고 대기 서버를 멈출 수 있다. 이것을 되살리면 교체 중인 슬롯이나 일부러 멈춘 서버가 다시 응답한다.
 - **힙 부족은 재시작이 낫다.** 힙이 가득 찬 JVM은 GC에 시간을 쓰며 요청 일부만 실패시키는 상태로 오래 남을 수 있다.
-  종료하면 25초 뒤 깨끗한 상태로 돌아온다.
+  종료하면 다시 시작해 깨끗한 상태로 돌아온다. 11-26에 수동으로 띄웠을 때 헬스 200까지 25초가 걸렸다(한 번 관측한 값).
 
 ## 검토한 대안
 
@@ -52,7 +54,7 @@ A/B 배포의 `docker-compose.backend.yml`도 이 서비스를 `extends`로 이�
 ### `restart: on-failure:N`
 
 비정상 종료를 N회까지만 다시 띄운다. 무한 재시작을 막지만, N회를 넘기면 사람이 띄울 때까지 멈춰 있어 이번 문제가 다시 생긴다.
-Docker는 재시작 사이 대기를 100ms부터 두 배씩 늘리므로 무한 재시작의 부하도 크지 않다.
+대신 `unless-stopped`의 반복 재시작은 아래 위험에 적은 대로 감시로 막아야 한다.
 
 ### systemd·cron 감시로 멈춘 컨테이너를 다시 띄우기
 
@@ -63,6 +65,17 @@ Docker는 재시작 사이 대기를 100ms부터 두 배씩 늘리므로 무한 
 
 Docker는 `unhealthy` 컨테이너를 스스로 다시 띄우지 않는다(Swarm 제외). autoheal 같은 별도 감시가 필요하고, 응답 없는 서버를
 다시 띄우는 일은 자동 장애 전환과 겹친다.
+
+### `-XX:+HeapDumpOnOutOfMemoryError` 함께 쓰기
+
+종료 전에 heap dump를 남겨 원인 분석에 유리하다. 대신 종료가 늦어지고, 힙 크기만 한 디스크 공간·민감 정보가 든 파일의 보관과
+삭제·컨테이너를 지워도 남는 영속 경로·실행 사용자(`chongchong`)의 쓰기 권한을 정해야 한다. 기본 저장 위치인 `/app`은 root 소유라
+그대로 쓸 수 없다. 이번에는 추가하지 않고 반복 OOM이 생기면 다시 검토한다.
+
+### `-XX:+CrashOnOutOfMemoryError`
+
+fatal error report와 환경에 따라 core dump를 남긴다. 추가 I/O와 저장 공간이 들고 graceful 종료도 하지 않아, 빠른 복구가 목적인 지금은
+`ExitOnOutOfMemoryError`를 고른다.
 
 ### 그대로 두고 자동 장애 전환에만 맡기기
 
@@ -77,10 +90,18 @@ Docker는 `unhealthy` 컨테이너를 스스로 다시 띄우지 않는다(Swarm
 
 ### 부정적 영향과 위험
 
-- `ExitOnOutOfMemoryError`는 즉시 종료한다. graceful 종료(ADR-0067)를 거치지 않아 처리 중이던 요청은 끊긴다.
-- 다시 뜨는 약 25초 동안 활성 서버의 요청은 실패한다. upstream이 한 대라 연결 거부로 즉시 502가 난다.
-- 힙 부족이 시작 직후 반복되면 재시작이 이어진다. 원인은 로그의 `Terminating due to java.lang.OutOfMemoryError`로 찾는다.
-- 메타스페이스·스레드 생성 실패처럼 힙 밖의 `OutOfMemoryError`도 종료 대상이다.
+- `ExitOnOutOfMemoryError`는 즉시 종료한다. shutdown hook과 graceful 종료(ADR-0067의 15초 대기)를 모두 건너뛰어
+  처리 중이던 요청과 배치가 그 자리에서 잘린다. 커밋하지 않은 DB 작업은 연결이 끊기며 롤백되지만, 이미 커밋한 작업과
+  외부 부작용은 남는다. 파일 정리는 선점 횟수를 별도 트랜잭션에서 올리므로, 선점 만료까지 다시 잡히지 않고 마지막 시도였다면
+  exhausted로 남을 수 있다(ADR-0067의 복구 절차). 새 결함이 아니라 프로세스가 강제로 끝날 때 원래 있던 위험을 이번 정책에서 받아들인다.
+- 다시 뜨는 동안 활성 서버의 요청은 실패한다. upstream이 한 대라 연결 거부로 즉시 502가 난다. 걸리는 시간은 11-26의
+  한 번 관측한 25초가 기준일 뿐이고, 재시작 대기·자원 압박·기동 실패에 따라 늘어날 수 있다.
+- 부팅 직후 힙 부족이 반복되면 재시작이 계속 이어진다. Docker는 재시작 대기를 100ms부터 두 배씩(최대 1분) 늘리지만,
+  컨테이너가 10초 이상 실행되면 대기를 100ms로 되돌린다. 부팅에 약 25초 걸리는 앱이 부팅 뒤 OOM을 반복하면 매번 초기화돼,
+  기동 CPU·DB 연결·스케줄러 초기화가 쉬지 않고 반복된다. 재시작 횟수(`RestartCount`)와 종료 로그를 감시하고 원인을 따로 조치해야 한다.
+- 이 옵션만으로는 heap dump나 fatal error report가 남지 않고, 앱 로그가 다 기록된다는 보장도 없다. 원인은 표준 오류에 남는
+  `Terminating due to java.lang.OutOfMemoryError` 한 줄(OOM 종류만 보임)과 그 전의 메트릭으로 추적해야 한다.
+- 위 범위 밖의 `OutOfMemoryError`(스레드 생성 실패 등)는 지금처럼 프로세스가 고장 난 채로 남는다.
 
 ## 미확정 사항
 
@@ -89,6 +110,9 @@ Docker는 `unhealthy` 컨테이너를 스스로 다시 띄우지 않는다(Swarm
 
 ## 후속 작업
 
-- dev 검증은 `docker kill` 대신 호스트에서 앱 프로세스를 직접 죽이는 방식으로 한다.
-  `sudo kill -9 "$(docker inspect -f '{{.State.Pid}}' chongchong-backend)"`. Docker API를 거치지 않아 "사람이 멈춤" 표시가 남지 않는다.
+- dev 검증은 `docker kill` 대신 Docker 데몬이 도는 Linux 호스트(A 또는 B)에서 앱 프로세스를 직접 죽이는 방식으로 한다.
+  Docker API를 거치지 않아 "사람이 멈춤" 표시가 남지 않는다. 먼저 `docker context show`가 그 호스트의 로컬 데몬(`default`)인지,
+  `docker inspect -f '{{.State.Running}} {{.State.Pid}}' chongchong-backend`가 `true`와 1보다 큰 PID인지 확인한 뒤
+  `sudo kill -9 <PID>`를 보낸다. 멈춘 컨테이너의 PID는 0이라 그대로 `kill -9 0`이 되면 자기 프로세스 그룹에 신호가 간다.
+  Docker Desktop(macOS)이나 원격 context에서 본 PID는 로컬 프로세스가 아니다.
   컨테이너 안에서 `docker exec ... kill -9 1`을 보내면 커널이 PID 1에 대한 SIGKILL을 무시하므로 검증이 되지 않는다.
