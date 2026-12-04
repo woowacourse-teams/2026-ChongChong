@@ -1,27 +1,36 @@
-import { useState, useOptimistic, startTransition } from 'react';
+import { useState, useOptimistic, useTransition } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import notificationQueries from '../../notification/queries';
-import useBooleanState from '../../../shared/hooks/useBooleanState';
 import { useToast } from '../../../shared/providers/ToastProvider';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
 import { disablePush, enablePush, requestPushPermission } from '../../notification/push';
 import { getOrCreateInstallationId } from '../../notification/localPush';
 
-export default function useNotificationEnabledState() {
+interface NotificationActiveData {
+  isActive: boolean;
+  hasLocalSubscription: boolean;
+}
+
+function isPushNotificationActive(data: NotificationActiveData | undefined) {
+  return (
+    data?.isActive === true &&
+    data?.hasLocalSubscription === true &&
+    'Notification' in window &&
+    Notification.permission === 'granted'
+  );
+}
+
+export default function usePushNotification() {
   const toast = useToast();
   const queryClient = useQueryClient();
   const [installationId] = useState(getOrCreateInstallationId);
   const statusQuery = notificationQueries.pushStatus(installationId);
   const { data, isPending, isError, isFetching, refetch } = useQuery(statusQuery);
-  const isEnabled =
-    data?.isActive === true &&
-    data?.hasLocalSubscription === true &&
-    'Notification' in window &&
-    Notification.permission === 'granted';
-  const [changing, { setTrue: startChanging, setFalse: endChanging }] = useBooleanState();
-  const [optimisticEnabled, setOptimisticEnabled] = useOptimistic(isEnabled);
+  const [active, setActive] = useOptimistic(isPushNotificationActive(data));
+  const [isChanging, startTransition] = useTransition();
+  const isUpdating = isPending || isFetching || isChanging;
 
-  async function disableNotifications() {
+  async function disablePushNotification() {
     try {
       await disablePush();
     } finally {
@@ -29,26 +38,20 @@ export default function useNotificationEnabledState() {
     }
   }
 
-  function handleToggleNotificationEnabled() {
-    if (changing || isPending || isError || isFetching) return;
-
-    startChanging();
-
-    const nextEnabledState = !isEnabled;
-
+  function togglePushNotification() {
     startTransition(async () => {
       try {
-        if (nextEnabledState) {
+        if (!active) {
           if (!(await requestPushPermission())) return;
           startTransition(() => {
-            setOptimisticEnabled(true);
+            setActive(true);
           });
 
           await enablePush();
           await queryClient.invalidateQueries({ queryKey: statusQuery.queryKey });
         } else {
-          setOptimisticEnabled(false);
-          await disableNotifications();
+          setActive(false);
+          await disablePushNotification();
         }
       } catch (error) {
         toast.open(
@@ -61,19 +64,16 @@ export default function useNotificationEnabledState() {
             status="error"
           />,
         );
-      } finally {
-        endChanging();
       }
     });
   }
 
   return {
-    isEnabled: optimisticEnabled,
-    changing,
-    isLoading: isPending || isFetching,
+    active,
+    isUpdating,
     isError,
     refetch,
-    handleToggleNotificationEnabled,
-    disableNotifications,
+    togglePushNotification,
+    disablePushNotification,
   };
 }

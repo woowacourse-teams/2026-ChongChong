@@ -13,7 +13,7 @@ import useWithdrawAccount from '../hooks/useWithdrawAccount';
 import useBooleanState from '../../../shared/hooks/useBooleanState';
 import Switch from '../../../shared/ui/Switch';
 import { usePostHog } from '@posthog/react';
-import useNotificationEnabledState from '../hooks/useNotificationEnabledState';
+import usePushNotification from '../hooks/usePushNotification';
 
 const menuItems = [
   {
@@ -45,7 +45,7 @@ export default function AccountMenuSection() {
   const { mutate: requestLogout, isPending: isLoggingOut } = useMutation({
     mutationFn: async () => {
       try {
-        await disableNotifications();
+        await disablePushNotification();
       } catch (error) {
         console.error(error);
         await clearLocalPushSubscription().catch(console.error);
@@ -56,19 +56,12 @@ export default function AccountMenuSection() {
   });
   const { mutate: withdraw, isPending: isWithdrawing } = useWithdrawAccount();
 
-  const {
-    isEnabled: isNotificationEnabled,
-    changing: notificationEnabledChanging,
-    isLoading: isNotificationStatusLoading,
-    isError: isNotificationStatusError,
-    refetch: refetchNotificationStatus,
-    handleToggleNotificationEnabled,
-    disableNotifications,
-  } = useNotificationEnabledState();
+  const { active, isUpdating, isError, refetch, togglePushNotification, disablePushNotification } =
+    usePushNotification();
 
   const posthog = usePostHog();
 
-  const isAccountActionPending = notificationEnabledChanging || isLoggingOut || isWithdrawing;
+  const isAccountActionPending = isUpdating || isLoggingOut || isWithdrawing;
 
   function handleLogout() {
     if (isAccountActionPending) return;
@@ -104,22 +97,16 @@ export default function AccountMenuSection() {
             <div css={{ display: 'flex', justifyContent: 'space-between' }}>
               <label htmlFor="notification-enabled-state">푸시 알림</label>
               <Switch
-                checked={isNotificationEnabled}
-                disabled={
-                  isAccountActionPending || isNotificationStatusLoading || isNotificationStatusError
-                }
-                onChange={handleToggleNotificationEnabled}
+                checked={active}
+                disabled={isAccountActionPending || isError}
+                onChange={togglePushNotification}
                 id="notification-enabled-state"
               />
             </div>
-            {isNotificationStatusError && (
+            {isError && (
               <div role="alert">
                 알림 설정을 불러오지 못했어요.
-                <button
-                  type="button"
-                  onClick={() => void refetchNotificationStatus()}
-                  disabled={isNotificationStatusLoading}
-                >
+                <button type="button" onClick={() => void refetch()} disabled={isUpdating}>
                   다시 시도
                 </button>
               </div>
