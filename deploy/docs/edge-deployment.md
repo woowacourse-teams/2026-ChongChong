@@ -219,6 +219,8 @@ edge의 배포 사본은 기본 3개를 보관한다. EDGE_DEPLOYMENT_RETENTION_
 
 `docker-compose.edge.yml`의 Nginx 이미지, `edge.conf.template`, `nginx.conf`, 마운트·`ulimits`처럼 컨테이너를 다시 만들어야 반영되는 변경에 쓴다. 앱 배포(CodeDeploy)는 Nginx 컨테이너를 다시 만들지 않으므로 이 절차를 따로 실행한다. dev edge에서 먼저 확인한 뒤 prod edge에 적용한다.
 
+아래 보관·롤백은 이미지와 runtime 설정 파일(`edge.conf.template`, `nginx.conf`)만 되돌린다. Compose 파일의 마운트·`ulimits`를 바꾸는 변경은 이전 Compose 설정을 되돌리는 단계가 없으므로, 그런 변경을 할 때 복구 절차를 따로 정한다.
+
 **실행 위치: edge의 root 셸.** 모든 단계를 같은 셸에서 이어서 실행한다. 4번에서 잡은 잠금은 이 셸이 끝나면 풀린다.
 
 ### 1. 진행 중인 작업이 없는지 확인하고 자동 동작을 멈춘다
@@ -388,7 +390,7 @@ bash /opt/chongchong/edge-runtime/current/edge-control.sh resume
 
 4번 확인에 실패했거나 이후 문제가 생기면 2번에서 보관한 이미지와 runtime 설정으로 되돌린다. 4번과 같은 잠금 구간에서 실행한다. 잠금을 이미 풀었다면 1번의 상태 확인과 hold, 4번의 잠금·상태 재확인을 다시 거친다. `BACKUP`에는 2번의 보관 경로를 넣는다.
 
-먼저 runtime 설정을 되돌리고 라우팅이 그대로인지 확인한다. upstream.conf가 보관본과 다르면 그 사이 라우팅이 바뀐 것이므로 덮어쓰지 않고 멈춘 뒤 status로 원인을 확인한다.
+먼저 runtime 설정을 되돌리고 라우팅이 그대로인지 확인한다. upstream.conf가 보관본과 다르면 그 사이 라우팅이 바뀐 것이므로 덮어쓰지 않고 멈춘다. 이때는 `exec 8>&- 9>&-`로 잠금을 먼저 푼 뒤 status로 원인을 확인한다. 잠금을 쥔 채 status를 실행하면 routing.lock을 기다리며 멈춘다.
 
 ~~~bash
 cp -p "$BACKUP/edge.conf.template" "$BACKUP/nginx.conf" /opt/chongchong/edge-runtime/
@@ -409,7 +411,7 @@ docker run --rm -e NGINX_ENTRYPOINT_QUIET_LOGS=1 \
   "$OLD_IMAGE_REF" nginx -T > "$BACKUP/rollback-nginx-T"
 ~~~
 
-`test is successful`이 나오면 저장소의 Compose 파일 대신 override 파일로 이전 이미지를 지정해 다시 만든다.
+`test is successful`이 나오면 저장소의 Compose 파일 대신 override 파일로 이전 이미지를 지정해 다시 만든다. override는 이미지만 바꾸므로 마운트·`ulimits`는 현재 Compose 파일을 따른다.
 
 ~~~bash
 printf 'services:\n  nginx:\n    image: %s\n' "$OLD_IMAGE_REF" > "$BACKUP/rollback.compose.yml"
