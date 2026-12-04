@@ -44,7 +44,7 @@ docker run -d --name "$NAME" --network "$NAME" -p 127.0.0.1::443 \
     -v "$ROOT/config/nginx/nginx.edge.conf:/etc/nginx/nginx.conf:ro" \
     -v "$ROOT/config/nginx/edge.conf.template:/etc/nginx/templates/default.conf.template:ro" \
     -v "$TEMP/edge-routing:/etc/nginx/upstreams:ro" \
-    -v "$TEMP/certs:/etc/letsencrypt:ro" nginx:1.28-alpine >/dev/null
+    -v "$TEMP/certs:/etc/letsencrypt:ro" nginx:1.30.8-alpine >/dev/null
 port="$(docker port "$NAME" 443/tcp | cut -d: -f2)"
 verify() {
     for attempt in {1..30}; do

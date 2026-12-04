@@ -23,7 +23,7 @@ services:
         max-size: "10m"
         max-file: "2"
   nginx:
-    image: nginx:1.28-alpine
+    image: nginx:1.30.8-alpine
     container_name: chongchong-nginx
     restart: unless-stopped
     environment:
