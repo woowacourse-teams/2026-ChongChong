@@ -1,7 +1,7 @@
 import { Suspense, useState } from 'react';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { ValidationError } from '../../../shared/api/error';
-import { useInputState } from '../../../shared/hooks/useInputState';
+import { useInputState } from 'react-simplikit';
 import { useAttachments } from '../../../shared/modules/files/useAttachments';
 import type { Attachment } from '../../../shared/modules/files/types';
 import useFunnel from '../../../shared/hooks/useFunnel';

@@ -15,7 +15,7 @@ SCRIPTS: Final = pathlib.Path(__file__).resolve().parents[1] / "scripts/edge"
 sys.path.insert(0, str(SCRIPTS))
 
 from edge_control import Controller
-from edge_io import Config, Operations
+from edge_io import Config, Operations, upstream_config
 from edge_state import ControlError, Identity, Slot, State, Store, atomic_write
 
 
@@ -51,8 +51,7 @@ class TestOperations(Operations):
 
     def replace(self, slot: str) -> None:
         self.transitions.append(slot)
-        atomic_write(self.upstream,
-                     "upstream chongchong_backend { server " + self.config.hosts[slot] + ":8080; }\n")
+        atomic_write(self.upstream, upstream_config(self.config.hosts[slot]) + "\n")
 
     def drained(self) -> bool:
         return self.is_drained
@@ -84,6 +83,18 @@ class FailoverControllerTest(unittest.TestCase):
         state = self.controller.status()
         self.assertEqual(state.active, "b")
         self.assertFalse(state.slots["a"].eligible)
+
+    def test_failover_from_legacy_upstream_writes_keepalive_format(self) -> None:
+        # Given: A is routed by an upstream file written before keepalive.
+        atomic_write(self.ops.upstream, "upstream chongchong_backend { server 10.0.0.1:8080; }\n")
+        self.ops.health["a"] = False
+        # When: A fails beyond the threshold.
+        for _ in range(3):
+            self.controller.monitor()
+        # Then: the legacy file is recognized and B is routed with keepalive.
+        self.assertEqual(self.ops.transitions, ["b"])
+        self.assertEqual(self.ops.upstream.read_text(),
+                         "upstream chongchong_backend { server 10.0.0.2:8080; keepalive 32; keepalive_timeout 50s; }\n")
 
     def test_reload_delay_retries_verification_before_accepting_failover(self) -> None:
         self.ops.health["a"] = False

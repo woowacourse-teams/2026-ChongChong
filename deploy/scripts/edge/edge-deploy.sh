@@ -29,7 +29,8 @@ finish() {
     trap - EXIT
     # 전환 검증을 끝내지 못했다면 이전 경로를 복구하고 실제 응답까지 확인한다.
     if [[ "$switched" == true && "$completed" != true ]]; then
-        if replace_upstream "$work/previous-upstream.conf" && verify_edge_wait "$current" "$work"; then
+        upstream_config "$current" > "$work/restore-upstream.conf"
+        if replace_upstream "$work/restore-upstream.conf" && verify_edge_wait "$current" "$work"; then
             rm -f "$STATE/pending-upstream.conf"
             echo 'Restored previous backend routing' >&2
         else
@@ -77,7 +78,7 @@ done
 # 전환 중 프로세스가 종료되어도 복구할 이전 주소를 먼저 기록한다.
 cp "$work/previous-upstream.conf" "$STATE/pending-upstream.conf"
 switched=true
-printf 'upstream chongchong_backend { server %s:8080; }\n' "$target" > "$work/candidate-upstream.conf"
+upstream_config "$target" > "$work/candidate-upstream.conf"
 replace_upstream "$work/candidate-upstream.conf"
 for attempt in {1..10}; do
     if verify_edge "$target" "$work"; then

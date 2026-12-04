@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { CSSObject } from '@emotion/react';
 import { tokens } from '../../../styles/global';
-import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useBodyScrollLock } from 'react-simplikit';
 import { FLOATING_SIZE, floatingMotion, floatingPositionStyle } from './floatingStyles';
 
 type TriggerProps = Pick<

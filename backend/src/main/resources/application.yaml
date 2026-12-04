@@ -27,6 +27,12 @@ aws:
     bucket: ${AWS_S3_BUCKET}
     upload-prefix: ${AWS_S3_UPLOAD_PREFIX}
     url-validity: ${AWS_URL_VALIDITY:10m}
+    client:
+      connection-timeout: ${AWS_S3_CONNECTION_TIMEOUT:2s}
+      socket-timeout: ${AWS_S3_SOCKET_TIMEOUT:2s}
+      api-call-attempt-timeout: ${AWS_S3_API_CALL_ATTEMPT_TIMEOUT:2s}
+      api-call-timeout: ${AWS_S3_API_CALL_TIMEOUT:5s}
+      max-attempts: ${AWS_S3_MAX_ATTEMPTS:3}
 
 file:
   upload:

@@ -118,5 +118,49 @@ class ReleaseSnapshotTest(unittest.TestCase):
                 self.assertEqual((saved / name).read_text(), "old " + name)
 
 
+
+class UpstreamFileTest(unittest.TestCase):
+    def operations(self, directory: str) -> edge_io.Operations:
+        config = edge_io.Config({"a": "10.0.0.1", "b": "10.0.0.2"}, "localhost", "test", "unused", "unused")
+        (pathlib.Path(directory) / "edge-routing").mkdir()
+        return edge_io.Operations(pathlib.Path(directory), config)
+
+    def test_routed_slot_reads_legacy_and_keepalive_formats(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            ops = self.operations(directory)
+            for content in ("upstream chongchong_backend { server 10.0.0.2:8080; }\n",
+                            edge_io.upstream_config("10.0.0.2") + "\n"):
+                with self.subTest(content=content):
+                    ops.upstream.write_text(content)
+                    self.assertEqual(ops.routed_slot(), "b")
+
+    def test_routed_slot_rejects_other_upstream_settings(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            ops = self.operations(directory)
+            ops.upstream.write_text("upstream chongchong_backend { server 10.0.0.2:8080; keepalive 8; }\n")
+            with self.assertRaises(edge_io.ControlError):
+                ops.routed_slot()
+
+    def test_replace_writes_keepalive_format(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            ops = self.operations(directory)
+            ops.upstream.write_text("upstream chongchong_backend { server 10.0.0.1:8080; }\n")
+            with patch.object(edge_io, "command", return_value=b""):
+                ops.replace("b")
+            self.assertEqual(ops.upstream.read_text(),
+                             "upstream chongchong_backend { server 10.0.0.2:8080; "
+                             "keepalive 32; keepalive_timeout 50s; }\n")
+
+    def test_replace_restores_previous_file_when_nginx_rejects_it(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            ops = self.operations(directory)
+            legacy = "upstream chongchong_backend { server 10.0.0.1:8080; }\n"
+            ops.upstream.write_text(legacy)
+            with patch.object(edge_io, "command", side_effect=edge_io.ControlError("nginx -t")):
+                with self.assertRaises(edge_io.ControlError):
+                    ops.replace("b")
+            self.assertEqual(ops.upstream.read_text(), legacy)
+
+
 if __name__ == "__main__":
     unittest.main()

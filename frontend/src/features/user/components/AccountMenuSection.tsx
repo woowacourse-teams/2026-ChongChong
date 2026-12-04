@@ -10,7 +10,7 @@ import List from '../../../shared/ui/List';
 import ConfirmDialog from '../../../shared/ui/dialogs/ConfirmDialog';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
 import useWithdrawAccount from '../hooks/useWithdrawAccount';
-import useBooleanState from '../../../shared/hooks/useBooleanState';
+import { useBooleanState } from 'react-simplikit';
 import Switch from '../../../shared/ui/Switch';
 import { usePostHog } from '@posthog/react';
 import usePushNotification from '../hooks/usePushNotification';
@@ -40,7 +40,7 @@ const menuButtonStyle = {
 export default function AccountMenuSection() {
   const { move } = usePageNavigation();
   const toast = useToast();
-  const [isOpen, { setTrue: openDialog, setFalse: closeDialog }] = useBooleanState();
+  const [isOpen, openDialog, closeDialog] = useBooleanState();
 
   const { mutate: requestLogout, isPending: isLoggingOut } = useMutation({
     mutationFn: async () => {

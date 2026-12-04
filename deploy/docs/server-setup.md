@@ -419,7 +419,7 @@ install -m 644 config/otel-collector.edge.yaml /opt/chongchong/edge-runtime/otel
 install -m 755 scripts/setup/renew-certificate.sh /usr/local/sbin/chongchong-renew-certificate
 install -m 644 config/systemd/chongchong-certbot-renew.{service,timer} /etc/systemd/system/
 systemctl daemon-reload
-printf 'upstream chongchong_backend { server %s:8080; }\n' "$BACKEND_A_HOST" \
+printf 'upstream chongchong_backend { server %s:8080; keepalive 32; keepalive_timeout 50s; }\n' "$BACKEND_A_HOST" \
   > /opt/chongchong/edge-routing/upstream.conf
 docker compose --env-file /opt/chongchong/config/edge.env \
   -f config/docker-compose.edge.yml --profile metrics config --quiet
