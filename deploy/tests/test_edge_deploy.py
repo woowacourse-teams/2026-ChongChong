@@ -309,6 +309,28 @@ class EdgeDeployTest(unittest.TestCase):
         self.assertEqual(routing, original)
 
 
+@unittest.skipUnless(shutil.which('docker'), 'docker compose is required')
+class BackendComposeTest(unittest.TestCase):
+    def backend(self, **env):
+        result = subprocess.run(
+            ['docker', 'compose', '-f', str(DEPLOY / 'config/docker-compose.backend.yml'), 'config', '--format', 'json'],
+            capture_output=True, text=True, check=True,
+            env={**os.environ, 'BACKEND_BIND_IP': '10.0.0.2', 'BACKEND_SLOT': 'a', **env})
+        return json.loads(result.stdout)['services']['backend']
+
+    def test_crashed_backend_is_restarted_by_docker(self):
+        self.assertEqual(self.backend()['restart'], 'unless-stopped')
+
+    def test_heap_exhaustion_exits_even_when_java_options_are_overridden(self):
+        # Given: a server may replace the default heap options through backend.env.
+        for options in ({}, {'BACKEND_JAVA_TOOL_OPTIONS': '-Xmx512m'}):
+            with self.subTest(options=options):
+                # When: Compose renders the backend container settings.
+                java_options = self.backend(**options)['environment']['JAVA_TOOL_OPTIONS'].split()
+                # Then: OutOfMemoryError ends the process so the restart policy can start it again.
+                self.assertIn('-XX:+ExitOnOutOfMemoryError', java_options)
+
+
 class BackendReleaseTest(unittest.TestCase):
     def exercise(self, failure='', prepare=None, inspect_state=None, image_pin=None):
         with tempfile.TemporaryDirectory() as directory:

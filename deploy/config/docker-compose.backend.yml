@@ -8,6 +8,7 @@ services:
     environment:
       JAVA_TOOL_OPTIONS: >-
         ${BACKEND_JAVA_TOOL_OPTIONS:--Xmx320m}
+        -XX:+ExitOnOutOfMemoryError
         -Dmanagement.endpoint.health.probes.enabled=true
         -Dserver.shutdown=graceful
         -Dspring.lifecycle.timeout-per-shutdown-phase=15s
