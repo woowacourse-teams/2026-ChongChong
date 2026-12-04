@@ -4,7 +4,7 @@ import AttachmentField from '../../../shared/widgets/attachments/AttachmentField
 import { useAttachments } from '../../../shared/modules/files/useAttachments';
 import type { Attachment } from '../../../shared/modules/files/types';
 import type { CSSProperties, SubmitEventHandler } from 'react';
-import { useInputState } from '../../../shared/hooks/useInputState';
+import { useInputState } from 'react-simplikit';
 import Button from '../../../shared/ui/Button';
 import InputField from '../../../shared/widgets/fields/InputField';
 import TextAreaField from '../../../shared/widgets/fields/TextAreaField';

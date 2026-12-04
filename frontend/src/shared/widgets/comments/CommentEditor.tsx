@@ -9,7 +9,7 @@ import TextArea from '../../ui/inputs/TextArea';
 import { tokens, typography } from '../../../styles/global';
 import CommentItem from './CommentItem';
 import { commentScrollbarStyle } from './scrollStyle';
-import { useInputState } from '../../hooks/useInputState';
+import { useInputState } from 'react-simplikit';
 import List from '../../ui/List';
 
 type Props = { target: CommentTarget } & (

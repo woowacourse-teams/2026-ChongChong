@@ -11,7 +11,7 @@ import { useAttachments } from '../../../shared/modules/files/useAttachments';
 import { IMAGE_ACCEPT } from '../../../shared/modules/files/validation';
 import type { Attachment } from '../../../shared/modules/files/types';
 import AutoResizeTextAreaField from '../../../shared/widgets/fields/AutoResizeTextAreaField';
-import { useInputState } from '../../../shared/hooks/useInputState';
+import { useInputState } from 'react-simplikit';
 import ReminderField from '../../../shared/widgets/fields/ReminderField';
 
 const MemoizedReminderField = memo(ReminderField);

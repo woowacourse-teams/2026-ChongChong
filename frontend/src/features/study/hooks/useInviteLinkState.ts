@@ -1,6 +1,6 @@
 import type { ChangeEventHandler } from 'react';
 import { useLocation } from 'react-router';
-import { useInputState } from '../../../shared/hooks/useInputState';
+import { useInputState } from 'react-simplikit';
 
 const INVITE_LINK_DRAFT_KEY = 'study_join_invite_link';
 

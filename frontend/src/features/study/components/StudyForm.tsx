@@ -6,7 +6,7 @@ import SwitchField from '../../../shared/widgets/fields/SwitchField';
 import Button from '../../../shared/ui/Button';
 import InputField from '../../../shared/widgets/fields/InputField';
 import TextAreaField from '../../../shared/widgets/fields/TextAreaField';
-import { useInputState } from '../../../shared/hooks/useInputState';
+import { useInputState } from 'react-simplikit';
 import { STUDY_NAME, STUDY_DESCRIPTION } from '../constants';
 import { tokens } from '../../../styles/global';
 import { useBooleanState } from 'react-simplikit';
