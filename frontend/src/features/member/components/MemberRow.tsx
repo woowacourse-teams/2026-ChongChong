@@ -3,7 +3,7 @@ import { CSSProperties, ReactNode } from 'react';
 import { tokens, typography } from '../../../styles/global';
 import crownIcon from '../../../shared/assets/lead.svg';
 import ConfirmDialog from '../../../shared/ui/dialogs/ConfirmDialog';
-import useBooleanState from '../../../shared/hooks/useBooleanState';
+import { useBooleanState } from 'react-simplikit';
 import useKickStudyMember from '../hooks/useKickMember';
 import { Member } from '../types';
 
@@ -103,7 +103,7 @@ function Profile({ name, icon }: ProfileProps) {
 }
 
 MemberRow.Leader = function Leader({ member, studyId, ...props }: LeaderProps) {
-  const [isOpen, { setTrue: openDialog, setFalse: closeDialog }] = useBooleanState();
+  const [isOpen, openDialog, closeDialog] = useBooleanState();
 
   const { mutate: kickStudyMember } = useKickStudyMember({ onError: closeDialog });
   return (

@@ -1,6 +1,6 @@
 import { useId, useRef } from 'react';
 import type { CSSObject } from '@emotion/react';
-import useBooleanState from '../../../shared/hooks/useBooleanState';
+import { useBooleanState } from 'react-simplikit';
 import ProfileImageActionSheet from '../../../shared/widgets/profile/ProfileImageActionSheet';
 import { IMAGE_ACCEPT } from '../../../shared/modules/files/validation';
 import { tokens } from '../../../styles/global';
@@ -66,7 +66,7 @@ export default function StudyProfileField({
   onSelect,
   onReset,
 }: Props) {
-  const [open, { setTrue: openBottomSheet, setFalse: closeBottomSheet }] = useBooleanState();
+  const [open, openBottomSheet, closeBottomSheet] = useBooleanState();
   const subTextId = useId();
   const hasSubText = Boolean(errorText || helpText);
   const input = useRef<HTMLInputElement>(null);

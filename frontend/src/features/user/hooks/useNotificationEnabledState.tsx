@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import notificationQueries from '../../notification/queries';
-import useBooleanState from '../../../shared/hooks/useBooleanState';
+import { useBooleanState } from 'react-simplikit';
 import { useToast } from '../../../shared/providers/ToastProvider';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
 import { enablePush, disablePush } from '../../notification/push';
@@ -18,7 +18,7 @@ export default function useNotificationEnabledState() {
     data?.hasLocalSubscription === true &&
     'Notification' in window &&
     Notification.permission === 'granted';
-  const [changing, { setTrue: startChanging, setFalse: endChanging }] = useBooleanState();
+  const [changing, startChanging, endChanging] = useBooleanState();
 
   async function disableNotifications() {
     try {

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import type { CSSObject } from '@emotion/react';
-import { useBodyScrollLock } from '../../hooks/useBodyScrollLock';
+import { useBodyScrollLock } from 'react-simplikit';
 
 export interface ExpandableImage {
   id: string;
