@@ -1,6 +1,7 @@
 package withoutc.chongchong.notification.repository;
 
 import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -10,6 +11,7 @@ import org.springframework.data.repository.query.Param;
 import withoutc.chongchong.notification.entity.WebPushSubscription;
 import withoutc.chongchong.notification.exception.WebPushErrorCode;
 import withoutc.chongchong.notification.exception.WebPushException;
+import withoutc.chongchong.notification.repository.projection.ActiveSubscriptionProjection;
 
 public interface WebPushSubscriptionRepository extends JpaRepository<WebPushSubscription, Long> {
 
@@ -115,6 +117,17 @@ public interface WebPushSubscriptionRepository extends JpaRepository<WebPushSubs
     );
 
     List<WebPushSubscription> findByUserIdAndIsActiveTrue(Long userId);
+
+    @Query("""
+            SELECT new withoutc.chongchong.notification.repository.projection.ActiveSubscriptionProjection(
+                       subscription.id, subscription.user.id
+                   )
+            FROM WebPushSubscription subscription
+            WHERE subscription.user.id IN :userIds
+              AND subscription.isActive = true
+            ORDER BY subscription.id
+            """)
+    List<ActiveSubscriptionProjection> findActiveSubscriptionIdsByUserIdIn(@Param("userIds") Collection<Long> userIds);
 
     default WebPushSubscription getByIdOrThrow(Long subscriptionId) {
         return findById(subscriptionId).orElseThrow(

@@ -1,8 +1,13 @@
 package withoutc.chongchong.notification.service;
 
+import java.time.Clock;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -21,13 +26,13 @@ import withoutc.chongchong.notice.repository.NoticeReminderRepository;
 import withoutc.chongchong.notice.repository.NoticeRepository;
 import withoutc.chongchong.notification.controller.dto.MyNotificationListResponse;
 import withoutc.chongchong.notification.entity.Notification;
-import withoutc.chongchong.notification.entity.NotificationDelivery;
 import withoutc.chongchong.notification.entity.NotificationType;
 import withoutc.chongchong.notification.entity.ResourceType;
-import withoutc.chongchong.notification.entity.WebPushSubscription;
-import withoutc.chongchong.notification.repository.NotificationDeliveryRepository;
+import withoutc.chongchong.notification.repository.NotificationBulkRepository;
+import withoutc.chongchong.notification.repository.NotificationBulkRepository.DeliveryRow;
 import withoutc.chongchong.notification.repository.NotificationRepository;
 import withoutc.chongchong.notification.repository.WebPushSubscriptionRepository;
+import withoutc.chongchong.notification.repository.projection.ActiveSubscriptionProjection;
 import withoutc.chongchong.study.entity.Study;
 import withoutc.chongchong.study.entity.StudyMember;
 
@@ -41,7 +46,7 @@ public class NotificationService {
     private static final String COMMENT_FOCUS_QUERY = "?focusCommentId=";
 
     private final NotificationRepository notificationRepository;
-    private final NotificationDeliveryRepository notificationDeliveryRepository;
+    private final NotificationBulkRepository notificationBulkRepository;
     private final WebPushSubscriptionRepository webPushSubscriptionRepository;
 
     private final NoticeReminderRepository noticeReminderRepository;
@@ -50,6 +55,8 @@ public class NotificationService {
     private final AssignmentSubmissionRepository assignmentSubmissionRepository;
     private final AssignmentReminderRepository assignmentReminderRepository;
     private final AssignmentRepository assignmentRepository;
+
+    private final Clock clock;
 
     public MyNotificationListResponse getList(Long userId, Long cursor, int size) {
         CursorPageRequest pageRequest = CursorPageRequest.of(cursor, size);
@@ -107,15 +114,15 @@ public class NotificationService {
         String deepLink = createDeepLink(study.getId(), comment.getResourceType(), comment.getResourceId())
                 + COMMENT_FOCUS_QUERY + comment.getId();
         Set<Long> notifiedUsers = new HashSet<>();
+        List<Notification> notifications = new ArrayList<>();
         for (StudyMember recipient : recipients) {
             Long recipientId = recipient.getUser().getId();
             if (recipientId.equals(author.getUser().getId()) || !notifiedUsers.add(recipientId)) {
                 continue;
             }
-            Notification notification = Notification.createForComment(comment, recipient, title, body, deepLink);
-            notificationRepository.save(notification);
-            saveNotificationDelivery(notification);
+            notifications.add(Notification.createForComment(comment, recipient, title, body, deepLink));
         }
+        saveAllWithDeliveries(notifications);
     }
 
     @Transactional
@@ -168,21 +175,36 @@ public class NotificationService {
         String title = createTitle(study.getName(), type, resourceType);
         String body = createBody(resourceId, resourceType);
         String deepLink = createDeepLink(study.getId(), resourceType, resourceId);
-        for (StudyMember recipient : recipients) {
-            Notification notification = Notification.create(recipient.getUser(), title, body, type, resourceId,
-                    resourceType, deepLink);
-            notificationRepository.save(notification);
-            saveNotificationDelivery(notification);
-        }
+        List<Notification> notifications = recipients.stream()
+                .map(recipient -> Notification.create(recipient.getUser(), title, body, type, resourceId,
+                        resourceType, deepLink))
+                .toList();
+        saveAllWithDeliveries(notifications);
     }
 
-    private void saveNotificationDelivery(Notification notification) {
-        List<WebPushSubscription> subscriptions = webPushSubscriptionRepository.findByUserIdAndIsActiveTrue(
-                notification.getRecipient().getId());
-        for (WebPushSubscription subscription : subscriptions) {
-            NotificationDelivery delivery = NotificationDelivery.create(notification, subscription);
-            notificationDeliveryRepository.save(delivery);
+    // 수신자 수와 관계없이 구독 조회 1번, 알림 INSERT 배치 1번, 발송 작업 INSERT 배치 1번으로 저장한다.
+    private void saveAllWithDeliveries(List<Notification> notifications) {
+        if (notifications.isEmpty()) {
+            return;
         }
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<Long> notificationIds = notificationBulkRepository.insertNotifications(notifications, now);
+
+        Set<Long> recipientIds = notifications.stream()
+                .map(notification -> notification.getRecipient().getId())
+                .collect(Collectors.toSet());
+        Map<Long, List<Long>> subscriptionIdsByUserId = webPushSubscriptionRepository
+                .findActiveSubscriptionIdsByUserIdIn(recipientIds).stream()
+                .collect(Collectors.groupingBy(ActiveSubscriptionProjection::userId,
+                        Collectors.mapping(ActiveSubscriptionProjection::subscriptionId, Collectors.toList())));
+
+        List<DeliveryRow> deliveries = new ArrayList<>();
+        for (int i = 0; i < notifications.size(); i++) {
+            Long notificationId = notificationIds.get(i);
+            subscriptionIdsByUserId.getOrDefault(notifications.get(i).getRecipient().getId(), List.of())
+                    .forEach(subscriptionId -> deliveries.add(new DeliveryRow(notificationId, subscriptionId)));
+        }
+        notificationBulkRepository.insertDeliveries(deliveries, now);
     }
 
     private String createTitle(String studyName, NotificationType type, ResourceType resourceType) {
