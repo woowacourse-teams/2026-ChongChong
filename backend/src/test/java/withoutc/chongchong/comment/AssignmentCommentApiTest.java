@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.Mockito.doThrow;
 
 import io.restassured.http.ContentType;
@@ -38,9 +39,9 @@ import withoutc.chongchong.comment.repository.CommentRepository;
 import withoutc.chongchong.comment.service.CommentService;
 import withoutc.chongchong.comment.service.CommentTarget;
 import withoutc.chongchong.comment.controller.dto.CommentWriteRequest;
-import withoutc.chongchong.notification.entity.NotificationDelivery;
 import withoutc.chongchong.notification.entity.ResourceType;
 import withoutc.chongchong.notification.entity.WebPushSubscription;
+import withoutc.chongchong.notification.repository.NotificationBulkRepository;
 import withoutc.chongchong.notification.repository.NotificationDeliveryRepository;
 import withoutc.chongchong.notification.repository.NotificationRepository;
 import withoutc.chongchong.notification.repository.WebPushSubscriptionRepository;
@@ -87,8 +88,10 @@ class AssignmentCommentApiTest {
     private CommentRepository comments;
     @Autowired
     private NotificationRepository notifications;
-    @MockitoSpyBean
+    @Autowired
     private NotificationDeliveryRepository deliveries;
+    @MockitoSpyBean
+    private NotificationBulkRepository notificationBulkRepository;
     @Autowired
     private WebPushSubscriptionRepository subscriptions;
     @Autowired
@@ -320,8 +323,8 @@ class AssignmentCommentApiTest {
     @ValueSource(booleans = {false, true})
     @DisplayName("Delivery 저장 실패는 과제·제출물 댓글과 알림을 함께 롤백한다")
     void rollbackOnDeliveryFailure(boolean onSubmission) {
-        doThrow(new DataIntegrityViolationException("delivery failure")).when(deliveries)
-                .save(any(NotificationDelivery.class));
+        doThrow(new DataIntegrityViolationException("delivery failure")).when(notificationBulkRepository)
+                .insertDeliveries(anyList(), any(LocalDateTime.class));
         CommentTarget target = CommentTarget.assignment(assignment.getId());
         if (onSubmission) {
             target = CommentTarget.submission(assignment.getId(), submission.getId());

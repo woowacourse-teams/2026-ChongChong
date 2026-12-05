@@ -2,12 +2,18 @@ package withoutc.chongchong.notification.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.Collection;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -27,13 +33,13 @@ import withoutc.chongchong.notice.entity.Notice;
 import withoutc.chongchong.notice.repository.NoticeReminderRepository;
 import withoutc.chongchong.notice.repository.NoticeRepository;
 import withoutc.chongchong.notification.entity.Notification;
-import withoutc.chongchong.notification.entity.NotificationDelivery;
 import withoutc.chongchong.notification.entity.NotificationType;
 import withoutc.chongchong.notification.entity.ResourceType;
-import withoutc.chongchong.notification.entity.WebPushSubscription;
-import withoutc.chongchong.notification.repository.NotificationDeliveryRepository;
+import withoutc.chongchong.notification.repository.NotificationBulkRepository;
+import withoutc.chongchong.notification.repository.NotificationBulkRepository.DeliveryRow;
 import withoutc.chongchong.notification.repository.NotificationRepository;
 import withoutc.chongchong.notification.repository.WebPushSubscriptionRepository;
+import withoutc.chongchong.notification.repository.projection.ActiveSubscriptionProjection;
 import withoutc.chongchong.study.entity.Study;
 import withoutc.chongchong.study.entity.StudyMember;
 import withoutc.chongchong.study.entity.StudyMemberRole;
@@ -47,12 +53,14 @@ class NotificationServiceTest {
     private static final Long USER_ID = 1L;
     private static final Long OTHER_USER_ID = 2L;
     private static final Long NOTIFICATION_ID = 300L;
+    private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneId.of("Asia/Seoul"));
+    private static final LocalDateTime NOW = LocalDateTime.now(CLOCK);
 
     @Mock
     private NotificationRepository notificationRepository;
 
     @Mock
-    private NotificationDeliveryRepository notificationDeliveryRepository;
+    private NotificationBulkRepository notificationBulkRepository;
 
     @Mock
     private WebPushSubscriptionRepository webPushSubscriptionRepository;
@@ -89,16 +97,16 @@ class NotificationServiceTest {
         ReflectionTestUtils.setField(notice, "id", NOTICE_ID);
         Comment comment = Comment.create(ResourceType.NOTICE, NOTICE_ID, author, "댓글 본문");
         ReflectionTestUtils.setField(comment, "id", 42L);
-        WebPushSubscription subscription = mock(WebPushSubscription.class);
-        when(webPushSubscriptionRepository.findByUserIdAndIsActiveTrue(OTHER_USER_ID))
-                .thenReturn(List.of(subscription));
+        when(notificationBulkRepository.insertNotifications(anyList(), eq(NOW))).thenReturn(List.of(NOTIFICATION_ID));
+        when(webPushSubscriptionRepository.findActiveSubscriptionIdsByUserIdIn(any()))
+                .thenReturn(List.of(new ActiveSubscriptionProjection(7L, OTHER_USER_ID)));
 
         notificationService.createCommentCreatedEventNotifications(comment, notice.getStudy(), author,
                 List.of(author, leader, leader));
 
-        ArgumentCaptor<Notification> captor = ArgumentCaptor.forClass(Notification.class);
-        verify(notificationRepository).save(captor.capture());
-        Notification notification = captor.getValue();
+        List<Notification> saved = captureSavedNotifications();
+        assertThat(saved).hasSize(1);
+        Notification notification = saved.getFirst();
         assertThat(notification.getTitle()).isEqualTo("[자바 스터디] 새 댓글");
         assertThat(notification.getBody()).isEqualTo("작성자 스터디원이 댓글을 달았어요");
         assertThat(notification.getDeepLink()).isEqualTo("/studies/5/notices/100?focusCommentId=42");
@@ -106,21 +114,43 @@ class NotificationServiceTest {
         assertThat(notification.getRecipientMember()).isSameAs(leader);
         assertThat(notification.getResourceType()).isEqualTo(ResourceType.NOTICE);
         assertThat(notification.getResourceId()).isEqualTo(NOTICE_ID);
-        verify(notificationDeliveryRepository).save(any(NotificationDelivery.class));
-        verify(webPushSubscriptionRepository, never()).findByUserIdAndIsActiveTrue(USER_ID);
+        assertThat(captureSavedDeliveries()).containsExactly(new DeliveryRow(NOTIFICATION_ID, 7L));
+        assertThat(captureSubscriptionLookupUserIds()).containsExactly(OTHER_USER_ID);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<Notification> captureSavedNotifications() {
+        ArgumentCaptor<List<Notification>> captor = ArgumentCaptor.forClass(List.class);
+        verify(notificationBulkRepository).insertNotifications(captor.capture(), eq(NOW));
+        return captor.getValue();
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<DeliveryRow> captureSavedDeliveries() {
+        ArgumentCaptor<List<DeliveryRow>> captor = ArgumentCaptor.forClass(List.class);
+        verify(notificationBulkRepository).insertDeliveries(captor.capture(), eq(NOW));
+        return captor.getValue();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Collection<Long> captureSubscriptionLookupUserIds() {
+        ArgumentCaptor<Collection<Long>> captor = ArgumentCaptor.forClass(Collection.class);
+        verify(webPushSubscriptionRepository).findActiveSubscriptionIdsByUserIdIn(captor.capture());
+        return captor.getValue();
     }
 
     @BeforeEach
     void setUp() {
         notificationService = new NotificationService(
                 notificationRepository,
-                notificationDeliveryRepository,
+                notificationBulkRepository,
                 webPushSubscriptionRepository,
                 noticeReminderRepository,
                 noticeRepository,
                 assignmentSubmissionRepository,
                 assignmentReminderRepository,
-                assignmentRepository
+                assignmentRepository,
+                CLOCK
         );
     }
 
@@ -155,7 +185,6 @@ class NotificationServiceTest {
         StudyMember recipient = mock(StudyMember.class);
         User creatorUser = mock(User.class);
         User recipientUser = mock(User.class);
-        WebPushSubscription recipientSubscription = mock(WebPushSubscription.class);
         when(assignment.getId()).thenReturn(ASSIGNMENT_ID);
         when(assignment.getStudy()).thenReturn(study);
         when(assignment.getTitle()).thenReturn("과제 제목");
@@ -166,22 +195,18 @@ class NotificationServiceTest {
         when(creatorUser.getId()).thenReturn(USER_ID);
         when(recipient.getUser()).thenReturn(recipientUser);
         when(recipientUser.getId()).thenReturn(OTHER_USER_ID);
-        when(webPushSubscriptionRepository.findByUserIdAndIsActiveTrue(OTHER_USER_ID))
-                .thenReturn(List.of(recipientSubscription));
+        when(notificationBulkRepository.insertNotifications(anyList(), eq(NOW))).thenReturn(List.of(NOTIFICATION_ID));
+        when(webPushSubscriptionRepository.findActiveSubscriptionIdsByUserIdIn(any()))
+                .thenReturn(List.of(new ActiveSubscriptionProjection(7L, OTHER_USER_ID)));
 
         notificationService.createAssignmentCreatedEventNotifications(
                 assignment, List.of(creator, recipient), USER_ID
         );
 
-        ArgumentCaptor<Notification> notificationCaptor = ArgumentCaptor.forClass(Notification.class);
-        verify(notificationRepository).save(notificationCaptor.capture());
-        assertThat(notificationCaptor.getValue().getRecipient()).isSameAs(recipientUser);
-        ArgumentCaptor<NotificationDelivery> deliveryCaptor = ArgumentCaptor.forClass(NotificationDelivery.class);
-        verify(notificationDeliveryRepository).save(deliveryCaptor.capture());
-        assertThat(deliveryCaptor.getValue().getNotification()).isSameAs(notificationCaptor.getValue());
-        assertThat(deliveryCaptor.getValue().getWebPushSubscription()).isSameAs(recipientSubscription);
-        verify(webPushSubscriptionRepository).findByUserIdAndIsActiveTrue(OTHER_USER_ID);
-        verify(webPushSubscriptionRepository, never()).findByUserIdAndIsActiveTrue(USER_ID);
+        List<Notification> saved = captureSavedNotifications();
+        assertThat(saved).extracting(Notification::getRecipient).containsExactly(recipientUser);
+        assertThat(captureSavedDeliveries()).containsExactly(new DeliveryRow(NOTIFICATION_ID, 7L));
+        assertThat(captureSubscriptionLookupUserIds()).containsExactly(OTHER_USER_ID);
     }
 
     @Test
@@ -204,17 +229,16 @@ class NotificationServiceTest {
         when(recipient.getUser()).thenReturn(recipientUser);
         when(recipientUser.getId()).thenReturn(USER_ID);
         when(assignmentSubmissionRepository.getByIdOrThrow(300L)).thenReturn(submission);
+        when(notificationBulkRepository.insertNotifications(anyList(), eq(NOW))).thenReturn(List.of(NOTIFICATION_ID));
 
         notificationService.createAssignmentSubmissionSubmittedEventNotifications(submission, List.of(recipient));
 
-        ArgumentCaptor<Notification> notificationCaptor = ArgumentCaptor.forClass(Notification.class);
-        verify(notificationRepository).save(notificationCaptor.capture());
-        Notification notification = notificationCaptor.getValue();
+        Notification notification = captureSavedNotifications().getFirst();
         assertThat(notification.getType()).isEqualTo(NotificationType.NEW);
         assertThat(notification.getBody()).isEqualTo("제출자 스터디원이 과제를 제출했어요");
         assertThat(notification.getDeepLink()).isEqualTo("/studies/1/assignments/200/submissions/300");
 
-        verify(webPushSubscriptionRepository).findByUserIdAndIsActiveTrue(USER_ID);
+        assertThat(captureSubscriptionLookupUserIds()).containsExactly(USER_ID);
     }
 
     @Test
@@ -226,8 +250,6 @@ class NotificationServiceTest {
         StudyMember recipient = mock(StudyMember.class);
         StudyMember submitter = mock(StudyMember.class);
         User recipientUser = mock(User.class);
-        WebPushSubscription desktopSubscription = mock(WebPushSubscription.class);
-        WebPushSubscription mobileSubscription = mock(WebPushSubscription.class);
         when(submission.getAssignment()).thenReturn(assignment);
         when(submission.getId()).thenReturn(300L);
         when(assignment.getStudy()).thenReturn(study);
@@ -239,31 +261,23 @@ class NotificationServiceTest {
         when(recipient.getUser()).thenReturn(recipientUser);
         when(recipientUser.getId()).thenReturn(USER_ID);
         when(assignmentSubmissionRepository.getByIdOrThrow(300L)).thenReturn(submission);
-        when(webPushSubscriptionRepository.findByUserIdAndIsActiveTrue(USER_ID))
-                .thenReturn(List.of(desktopSubscription, mobileSubscription));
+        when(notificationBulkRepository.insertNotifications(anyList(), eq(NOW))).thenReturn(List.of(NOTIFICATION_ID));
+        when(webPushSubscriptionRepository.findActiveSubscriptionIdsByUserIdIn(any())).thenReturn(List.of(
+                new ActiveSubscriptionProjection(11L, USER_ID),
+                new ActiveSubscriptionProjection(12L, USER_ID)
+        ));
 
         notificationService.createAssignmentSubmissionSubmittedEventNotifications(submission, List.of(recipient));
 
-        ArgumentCaptor<Notification> notificationCaptor = ArgumentCaptor.forClass(Notification.class);
-        verify(notificationRepository).save(notificationCaptor.capture());
-        ArgumentCaptor<NotificationDelivery> deliveryCaptor = ArgumentCaptor.forClass(NotificationDelivery.class);
-        verify(notificationDeliveryRepository, times(2)).save(deliveryCaptor.capture());
-
-        assertThat(deliveryCaptor.getAllValues())
-                .extracting(NotificationDelivery::getNotification)
-                .containsOnly(notificationCaptor.getValue());
-        assertThat(deliveryCaptor.getAllValues())
-                .extracting(NotificationDelivery::getWebPushSubscription)
-                .containsExactlyInAnyOrder(desktopSubscription, mobileSubscription);
-        verify(webPushSubscriptionRepository).findByUserIdAndIsActiveTrue(USER_ID);
-
-        org.mockito.InOrder inOrder = org.mockito.Mockito.inOrder(
-                notificationRepository,
-                notificationDeliveryRepository
+        assertThat(captureSavedNotifications()).hasSize(1);
+        assertThat(captureSavedDeliveries()).containsExactlyInAnyOrder(
+                new DeliveryRow(NOTIFICATION_ID, 11L),
+                new DeliveryRow(NOTIFICATION_ID, 12L)
         );
-        inOrder.verify(notificationRepository).save(any(Notification.class));
-        inOrder.verify(notificationDeliveryRepository, times(2))
-                .save(any(NotificationDelivery.class));
+
+        org.mockito.InOrder inOrder = org.mockito.Mockito.inOrder(notificationBulkRepository);
+        inOrder.verify(notificationBulkRepository).insertNotifications(anyList(), eq(NOW));
+        inOrder.verify(notificationBulkRepository).insertDeliveries(anyList(), eq(NOW));
     }
 
     @Test
@@ -281,12 +295,13 @@ class NotificationServiceTest {
         when(recipient.getUser()).thenReturn(recipientUser);
         when(recipientUser.getId()).thenReturn(USER_ID);
         when(noticeRepository.getByIdOrThrow(NOTICE_ID)).thenReturn(notice);
-        when(webPushSubscriptionRepository.findByUserIdAndIsActiveTrue(USER_ID)).thenReturn(List.of());
+        when(notificationBulkRepository.insertNotifications(anyList(), eq(NOW))).thenReturn(List.of(NOTIFICATION_ID));
+        when(webPushSubscriptionRepository.findActiveSubscriptionIdsByUserIdIn(any())).thenReturn(List.of());
 
         notificationService.createNoticeCreatedEventNotifications(notice, List.of(recipient));
 
-        verify(notificationRepository).save(any(Notification.class));
-        verify(notificationDeliveryRepository, never()).save(any(NotificationDelivery.class));
-        verify(webPushSubscriptionRepository).findByUserIdAndIsActiveTrue(USER_ID);
+        assertThat(captureSavedNotifications()).hasSize(1);
+        assertThat(captureSavedDeliveries()).isEmpty();
+        assertThat(captureSubscriptionLookupUserIds()).containsExactly(USER_ID);
     }
 }
