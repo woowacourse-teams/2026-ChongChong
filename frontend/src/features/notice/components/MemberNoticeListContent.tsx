@@ -28,7 +28,7 @@ export default function MemberNoticeListContent({ studyId }: Props) {
     data: notices,
     fetchNextPage,
     hasNextPage,
-    isFetchingNextPage,
+    isFetching,
   } = useSuspenseInfiniteQuery({
     ...noticeQueries.list(studyId),
     select: (data) => data.pages.flatMap((page) => page.notices).filter(isMemberNoticeSummary),
@@ -36,7 +36,7 @@ export default function MemberNoticeListContent({ studyId }: Props) {
 
   const loadMoreRef = useInfiniteScroll({
     hasNextPage,
-    isFetchingNextPage,
+    isFetching,
     fetchNextPage,
   });
 
@@ -45,7 +45,7 @@ export default function MemberNoticeListContent({ studyId }: Props) {
       {notices.length === 0 ? (
         <EmptyContent message="아직 공지가 없어요" />
       ) : (
-        <InfiniteScrollArea callbackRef={loadMoreRef} isFetchingNextPage={isFetchingNextPage}>
+        <InfiniteScrollArea callbackRef={loadMoreRef} isFetching={isFetching}>
           <NoticeList notices={notices} studyId={studyId}>
             {(notice) => {
               const badge = readStatusBadge[notice.readStatus];

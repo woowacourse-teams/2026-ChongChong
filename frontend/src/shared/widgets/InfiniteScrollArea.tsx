@@ -4,15 +4,18 @@ import Spinner from '../ui/Spinner';
 interface Props {
   children: ReactNode;
   callbackRef: (element: HTMLElement | null) => void;
-  isFetchingNextPage: boolean;
+  isFetching: boolean;
 }
 
-export default function InfiniteScrollArea({ children, callbackRef, isFetchingNextPage }: Props) {
+export default function InfiniteScrollArea({ children, callbackRef, isFetching }: Props) {
   return (
     <div>
       {children}
-      <div ref={callbackRef} css={{ minHeight: '1px' }} aria-hidden="true" />
-      {isFetchingNextPage && <Spinner size={24} ariaLabel="더 불러오는 중.." />}
+      {isFetching ? (
+        <Spinner size={24} ariaLabel="더 불러오는 중.." />
+      ) : (
+        <div ref={callbackRef} css={{ minHeight: '1px' }} aria-hidden="true" />
+      )}
     </div>
   );
 }

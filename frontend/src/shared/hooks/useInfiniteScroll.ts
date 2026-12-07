@@ -4,24 +4,20 @@ import { useIntersectionObserver } from 'react-simplikit';
 interface Params {
   hasNextPage: boolean;
   fetchNextPage: () => Promise<unknown>;
-  isFetchingNextPage: boolean;
+  isFetching: boolean;
 }
 
-export default function useInfiniteScroll({
-  hasNextPage,
-  fetchNextPage,
-  isFetchingNextPage,
-}: Params) {
+export default function useInfiniteScroll({ hasNextPage, fetchNextPage, isFetching }: Params) {
   const fetchNext = useCallback(
     (entry: IntersectionObserverEntry) => {
       if (!hasNextPage) return;
 
-      const allowFetchNext = entry.isIntersecting && !isFetchingNextPage;
+      const allowFetchNext = entry.isIntersecting && !isFetching;
       if (allowFetchNext) {
         fetchNextPage();
       }
     },
-    [hasNextPage, fetchNextPage, isFetchingNextPage],
+    [hasNextPage, fetchNextPage, isFetching],
   );
 
   const callbackRef = useIntersectionObserver(fetchNext, { rootMargin: '200px' });

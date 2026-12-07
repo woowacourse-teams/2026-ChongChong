@@ -50,7 +50,7 @@ function StudySearchResults({ keyword }: { keyword: string | undefined }) {
     data: studies,
     fetchNextPage,
     hasNextPage,
-    isFetchingNextPage,
+    isFetching,
     isFetchNextPageError,
   } = useSuspenseInfiniteQuery({
     ...studyQueries.publicList(keyword),
@@ -59,7 +59,7 @@ function StudySearchResults({ keyword }: { keyword: string | undefined }) {
 
   const loadMoreRef = useInfiniteScroll({
     hasNextPage: hasNextPage && !isFetchNextPageError,
-    isFetchingNextPage,
+    isFetching,
     fetchNextPage,
   });
 
@@ -73,7 +73,7 @@ function StudySearchResults({ keyword }: { keyword: string | undefined }) {
       {studies.length === 0 ? (
         renderEmptyContent(keyword)
       ) : (
-        <InfiniteScrollArea callbackRef={loadMoreRef} isFetchingNextPage={isFetchingNextPage}>
+        <InfiniteScrollArea callbackRef={loadMoreRef} isFetching={isFetching}>
           <List>
             {studies.map((study) => (
               <List.Item key={study.id}>

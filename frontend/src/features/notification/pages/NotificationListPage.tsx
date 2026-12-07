@@ -50,7 +50,6 @@ function Content() {
     fetchNextPage,
     hasNextPage,
     isFetching,
-    isFetchingNextPage,
     isFetchNextPageError,
   } = useSuspenseInfiniteQuery({
     ...notificationQueries.list(),
@@ -58,7 +57,7 @@ function Content() {
   });
   const loadMoreRef = useInfiniteScroll({
     hasNextPage: hasNextPage && !isFetchNextPageError,
-    isFetchingNextPage: isFetching,
+    isFetching,
     fetchNextPage,
   });
   const { markAsRead } = useMarkNotificationAsRead();
@@ -76,7 +75,7 @@ function Content() {
   return notifications.length === 0 ? (
     <EmptyContent message="아직 알림이 없어요" />
   ) : (
-    <InfiniteScrollArea callbackRef={loadMoreRef} isFetchingNextPage={isFetchingNextPage}>
+    <InfiniteScrollArea callbackRef={loadMoreRef} isFetching={isFetching}>
       <List aria-label="알림 목록" css={{ gap: tokens.spacing[2] }}>
         {notifications.map((notification) => (
           <List.Item key={notification.id}>

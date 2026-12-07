@@ -28,7 +28,7 @@ export default function MemberAssignmentListContent({ studyId }: Props) {
     data: assignments,
     fetchNextPage,
     hasNextPage,
-    isFetchingNextPage,
+    isFetching,
   } = useSuspenseInfiniteQuery({
     ...assignmentQueries.list(studyId),
     select: (data) =>
@@ -37,7 +37,7 @@ export default function MemberAssignmentListContent({ studyId }: Props) {
 
   const loadMoreRef = useInfiniteScroll({
     hasNextPage,
-    isFetchingNextPage,
+    isFetching,
     fetchNextPage,
   });
 
@@ -46,7 +46,7 @@ export default function MemberAssignmentListContent({ studyId }: Props) {
       {assignments.length === 0 ? (
         <EmptyContent message="아직 과제가 없어요" />
       ) : (
-        <InfiniteScrollArea callbackRef={loadMoreRef} isFetchingNextPage={isFetchingNextPage}>
+        <InfiniteScrollArea callbackRef={loadMoreRef} isFetching={isFetching}>
           <AssignmentList assignments={assignments} studyId={studyId}>
             {(assignment) => {
               const badge = submissionStatusBadge[assignment.submissionStatus];
