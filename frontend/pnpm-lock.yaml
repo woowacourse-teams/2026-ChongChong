@@ -4858,13 +4858,8 @@ packages:
       react-dom:
         optional: true
 
-<<<<<<< HEAD
   react-simplikit@0.4.3:
     resolution: {integrity: sha512-K4VkmG7hT/Q/A8AXdzeGvM3dnjmkJBcY14Ouis1+SAxPhOteCZ8H2fu85mRIjgd8Z9gv9JsxotWw+1KD/XjWZg==}
-=======
-  react-simplikit@0.4.2:
-    resolution: {integrity: sha512-3pwi5Rh+yjFvOtkFrH5zoiUIddWPG0dObXYfyislgXp7s8BYTuxKEVrU2Ju2pnjMM4VBpLWVzcAai0AW6Al2Pw==}
->>>>>>> 2c33a3a3 ([refactor] 무한 스크롤 로직을 콜백 Ref 형식으로 전환)
     peerDependencies:
       react: '*'
 
@@ -10661,11 +10656,7 @@ snapshots:
     optionalDependencies:
       react-dom: 19.2.8(react@19.2.8)
 
-<<<<<<< HEAD
   react-simplikit@0.4.3(react@19.2.8):
-=======
-  react-simplikit@0.4.2(react@19.2.8):
->>>>>>> 2c33a3a3 ([refactor] 무한 스크롤 로직을 콜백 Ref 형식으로 전환)
     dependencies:
       react: 19.2.8
 
