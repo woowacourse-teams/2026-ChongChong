@@ -119,7 +119,7 @@ export default function AssignmentSubmissionDetailContent() {
           <InfoCard icon={linkIcon} title="첨부 파일">
             <AttachmentList
               attachments={submission.attachments}
-              onDownloadClick={(file) =>
+              onDownloadTrack={(file) =>
                 posthog?.capture('attachment_download_clicked', {
                   content_type: 'submission',
                   location: 'submission_detail',
