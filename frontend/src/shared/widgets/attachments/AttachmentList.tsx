@@ -3,7 +3,9 @@ import type { Attachment } from '../../modules/files/types';
 import { tokens } from '../../../styles/global';
 import type { CSSObject } from '@emotion/react';
 import ImageGallery from '../images/ImageGallery';
-import { isIOS, isPWA, shareAttachment } from './shareAttachment';
+import { isIOS } from 'react-simplikit';
+import { isPWA } from '../../utils/isPWA';
+import { shareAttachment } from './shareAttachment';
 
 const rowStyle = {
   display: 'flex',
@@ -86,7 +88,7 @@ export default function AttachmentList({ attachments, onDownloadClick }: Props) 
                   onDownloadClick?.(file);
                   if (!isIOS() || !isPWA()) return;
                   event.preventDefault();
-                  void shareAttachment(file).catch(console.error);
+                  shareAttachment(file).catch(console.error);
                 }}
                 css={{
                   ...rowStyle,
