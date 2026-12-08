@@ -1,8 +1,12 @@
+import { MouseEvent } from 'react';
 import { Text } from '../../ui/Typography';
 import type { Attachment } from '../../modules/files/types';
 import { tokens } from '../../../styles/global';
 import type { CSSObject } from '@emotion/react';
 import ImageGallery from '../images/ImageGallery';
+import { isIOS } from 'react-simplikit';
+import { isPWA } from '../../utils/isPWA';
+import { shareAttachment } from './shareAttachment';
 
 const rowStyle = {
   display: 'flex',
@@ -60,12 +64,23 @@ function FileDetails({ file }: { file: Attachment }) {
 
 interface Props {
   attachments: Attachment[];
-  onDownloadClick?: (file: Attachment) => void;
+  onDownloadTrack?: (file: Attachment) => void;
 }
 
-export default function AttachmentList({ attachments, onDownloadClick }: Props) {
+export default function AttachmentList({ attachments, onDownloadTrack }: Props) {
   if (!attachments.length) return null;
   const imageAttachments = attachments.filter((file) => file.imageUrl !== null);
+
+  function handleDownload(event: MouseEvent<HTMLAnchorElement>, file: Attachment) {
+    const isIOSPWA = isIOS() && isPWA();
+    if (isIOSPWA) {
+      // IOS PWA 환경에서는 링크를 통한 파일 다운로드 과정이 복잡합니다. (인 앱 미리보기 -> 공유 시트 열기 -> 파일 다운로드)
+      // 다운로드 과정을 간소화 하기 위해 IOS PWA 환경에서만 링크 태그의 기능을 사용하지 않고 공유 시트를 열도록 합니다.
+      event.preventDefault();
+      shareAttachment(file).catch(console.error);
+    }
+    onDownloadTrack?.(file);
+  }
 
   return (
     <ul aria-label="첨부 파일" css={{ margin: 0, padding: 0, listStyle: 'none' }}>
@@ -81,7 +96,7 @@ export default function AttachmentList({ attachments, onDownloadClick }: Props) 
             {file.downloadUrl ? (
               <a
                 href={file.downloadUrl}
-                onClick={() => onDownloadClick?.(file)}
+                onClick={(event) => handleDownload(event, file)}
                 css={{
                   ...rowStyle,
                   '&:hover': { opacity: 0.7 },
