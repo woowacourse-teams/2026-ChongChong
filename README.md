@@ -5,35 +5,35 @@
 
 ## 👥 Team
 
-| 안톨리니 | 디움 | 바니 | 이든 | 피즈 |
-| :---: | :---: | :---: | :---: | :---: |
+|                                                                            안톨리니                                                                             |                                                                          디움                                                                           |                                                                           바니                                                                           |                                                                         이든                                                                         |                                                                          피즈                                                                           |
+| :-------------------------------------------------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------------------------------------: |
 | [<img src="https://avatars.githubusercontent.com/u/100985243?v=4&amp;s=240" width="120" height="120" alt="안톨리니 프로필" />](https://github.com/Antoliny0919) | [<img src="https://avatars.githubusercontent.com/u/86216821?v=4&amp;s=240" width="120" height="120" alt="디움 프로필" />](https://github.com/DongEun02) | [<img src="https://avatars.githubusercontent.com/u/156324288?v=4&amp;s=240" width="120" height="120" alt="바니 프로필" />](https://github.com/frombunny) | [<img src="https://avatars.githubusercontent.com/u/154980427?v=4&amp;s=240" width="120" height="120" alt="이든 프로필" />](https://github.com/JYL35) | [<img src="https://avatars.githubusercontent.com/u/169251789?v=4&amp;s=240" width="120" height="120" alt="피즈 프로필" />](https://github.com/wontop02) |
-| [@Antoliny0919](https://github.com/Antoliny0919) | [@DongEun02](https://github.com/DongEun02) | [@frombunny](https://github.com/frombunny) | [@JYL35](https://github.com/JYL35) | [@wontop02](https://github.com/wontop02) |
-| FE | FE | BE | BE | BE |
+|                                                        [@Antoliny0919](https://github.com/Antoliny0919)                                                         |                                                       [@DongEun02](https://github.com/DongEun02)                                                        |                                                        [@frombunny](https://github.com/frombunny)                                                        |                                                          [@JYL35](https://github.com/JYL35)                                                          |                                                        [@wontop02](https://github.com/wontop02)                                                         |
+|                                                                               FE                                                                                |                                                                           FE                                                                            |                                                                            BE                                                                            |                                                                          BE                                                                          |                                                                           BE                                                                            |
 
 ## 📚 Docs
 
 서비스 기능부터 기술 선택의 근거, 협업 규칙까지 필요한 문서를 찾아보세요.
 
-| 알고 싶은 내용 | 문서 |
-| --- | --- |
-| 서비스 기능과 구현 범위 | [PRD](docs/common/v2/README.md) · [구현 범위](docs/common/v2/scope.md) |
-| 프론트엔드 기술과 개발 기록 | [프론트엔드 기술 문서](https://github.com/DongEun02/ChongChong-Our-Way) |
-| 백엔드 기술 선택과 근거 | [기술 의사결정 기록 (ADR)](backend/docs/adr/README.md) |
-| API 요청과 응답 | [API 명세서](https://woowacourse-teams.github.io/2026-ChongChong/board) · [명세 작성 가이드](backend/docs/openapi/README.md) |
-| LLM 위키 | [NotebookLM](https://notebook.google.com/notebook/da2c5052-dd72-4b47-93ee-48208b46ab78) |
-| 브랜치와 PR 규칙 | [기여 가이드](docs/CONTRIBUTING.md) |
-| 커밋 메시지와 PR 제목 | [커밋 컨벤션](docs/COMMIT_CONVENTION.md) |
-| 프론트엔드 실행과 개발 | [프론트엔드 README](frontend/README.md) |
-| 배포와 운영 | [배포 가이드](deploy/README.md) |
-| 무중단 배포와 롤백 검증 | [prod 측정 결과와 실제 롤백 기록](deploy/docs/prod-deployment-verification.md) |
-| 과거 기능 기록 | [v1 PRD](docs/common/v1/README.md) |
+| 알고 싶은 내용              | 문서                                                                                                                         |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 서비스 기능과 구현 범위     | [PRD](docs/common/v2/README.md) · [구현 범위](docs/common/v2/scope.md)                                                       |
+| 프론트엔드 기술과 개발 기록 | [프론트엔드 기술 문서](https://github.com/DongEun02/ChongChong-Our-Way)                                                      |
+| 백엔드 기술 선택과 근거     | [기술 의사결정 기록 (ADR)](backend/docs/adr/README.md)                                                                       |
+| API 요청과 응답             | [API 명세서](https://woowacourse-teams.github.io/2026-ChongChong/board) · [명세 작성 가이드](backend/docs/openapi/README.md) |
+| LLM 위키                    | [NotebookLM](https://notebook.google.com/notebook/da2c5052-dd72-4b47-93ee-48208b46ab78)                                      |
+| 브랜치와 PR 규칙            | [기여 가이드](docs/CONTRIBUTING.md)                                                                                          |
+| 커밋 메시지와 PR 제목       | [커밋 컨벤션](docs/COMMIT_CONVENTION.md)                                                                                     |
+| 프론트엔드 실행과 개발      | [프론트엔드 README](frontend/README.md)                                                                                      |
+| 배포와 운영                 | [배포 가이드](deploy/README.md)                                                                                              |
+| 무중단 배포와 롤백 검증     | [prod 측정 결과와 실제 롤백 기록](deploy/docs/prod-deployment-verification.md)                                               |
+| 과거 기능 기록              | [v1 PRD](docs/common/v1/README.md)                                                                                           |
 
 ## 🛠️ Tech Stack
 
 ### 🎨 Frontend
 
-**Core** &nbsp; | &nbsp; ![React 19](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB) ![TypeScript 6](https://img.shields.io/badge/TypeScript_6-3178C6?style=flat-square&logo=typescript&logoColor=white) ![Webpack 5](https://img.shields.io/badge/Webpack_5-2B3A42?style=flat-square&logo=webpack&logoColor=8DD6F9) ![pnpm 11](https://img.shields.io/badge/pnpm_11-F69220?style=flat-square&logo=pnpm&logoColor=black)
+**Core** &nbsp; | &nbsp; ![React 19](https://img.shields.io/badge/React_19-20232A?style=flat-square&logo=react&logoColor=61DAFB) ![React Native](https://img.shields.io/badge/React_Native-20232A?style=flat-square&logo=react&logoColor=61DAFB) ![TypeScript 6](https://img.shields.io/badge/TypeScript_6-3178C6?style=flat-square&logo=typescript&logoColor=white) ![Webpack 5](https://img.shields.io/badge/Webpack_5-2B3A42?style=flat-square&logo=webpack&logoColor=8DD6F9) ![pnpm 11](https://img.shields.io/badge/pnpm_11-F69220?style=flat-square&logo=pnpm&logoColor=black)
 
 **Libraries** &nbsp; | &nbsp; ![TanStack Query](https://img.shields.io/badge/TanStack_Query-FF4154?style=flat-square&logo=reactquery&logoColor=white) ![React Router](https://img.shields.io/badge/React_Router-CA4245?style=flat-square&logo=reactrouter&logoColor=white) ![Emotion](https://img.shields.io/badge/Emotion-D36AC2?style=flat-square) ![Zod](https://img.shields.io/badge/Zod-3E67B1?style=flat-square&logo=zod&logoColor=white) ![ky](https://img.shields.io/badge/ky-20232A?style=flat-square)
 
@@ -53,27 +53,45 @@
 
 ## 🗂️ Project Structure
 
-| 폴더 | 내용 |
-| --- | --- |
-| [frontend](frontend/) | React 애플리케이션 |
-| [backend](backend/) | Spring Boot 애플리케이션 |
-| [docs](docs/) | 기능 문서와 협업 가이드 |
-| [deploy](deploy/) | 배포 설정과 운영 가이드 |
-| [.github](.github/) | GitHub Actions와 협업 템플릿 |
+| 폴더                  | 내용                            |
+| --------------------- | ------------------------------- |
+| [frontend](frontend/) | React·React Native 애플리케이션 |
+| [backend](backend/)   | Spring Boot 애플리케이션        |
+| [docs](docs/)         | 기능 문서와 협업 가이드         |
+| [deploy](deploy/)     | 배포 설정과 운영 가이드         |
+| [.github](.github/)   | GitHub Actions와 협업 템플릿    |
 
 ## 🚀 Getting Started
 
 실행할 영역을 펼쳐 로컬 실행 명령어를 확인하세요.
 
 <details>
-<summary>Frontend 실행하기</summary>
+<summary>Frontend 웹 실행하기</summary>
 
 ```bash
 cd frontend
 corepack enable
-pnpm install
+pnpm install --frozen-lockfile
 pnpm start
 ```
+
+웹 코드와 환경 변수 파일은 `frontend/web/`에 있습니다.
+자세한 설정은 [프론트엔드 README](frontend/README.md)를 참고하세요.
+
+</details>
+
+<details>
+<summary>Frontend 모바일 실행하기</summary>
+
+`frontend/`에서 의존성을 설치한 뒤 Expo를 실행합니다.
+
+```bash
+cd frontend
+pnpm install --frozen-lockfile
+pnpm --dir mobile start
+```
+
+모바일 실행 환경과 플랫폼별 명령은 [프론트엔드 README](frontend/README.md#모바일-expo)를 참고하세요.
 
 </details>
 
@@ -92,14 +110,18 @@ cd backend
 변경한 영역에 맞춰 아래 검증 명령어를 실행하세요.
 
 <details>
-<summary>Frontend 타입 검사 · 린트 · 빌드</summary>
+<summary>Frontend 웹 검사 · 모바일 타입 검사</summary>
 
 ```bash
 cd frontend
 pnpm type-check
 pnpm lint
-pnpm build
+pnpm test --runInBand
+pnpm --dir mobile type-check
 ```
+
+웹 배포 빌드는 환경 변수를 설정한 뒤 `pnpm build:development` 또는 `pnpm build:production`으로 실행합니다.
+결과물은 `frontend/web/dist/`에 생성됩니다.
 
 </details>
 
