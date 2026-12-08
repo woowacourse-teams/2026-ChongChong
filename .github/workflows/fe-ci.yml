@@ -5,10 +5,12 @@ on:
     branches: [main, dev, prod]
     paths:
       - "frontend/**"
+      - ".github/workflows/fe-ci.yml"
   pull_request:
     branches: [main, dev, prod]
     paths:
       - "frontend/**"
+      - ".github/workflows/fe-ci.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -36,7 +38,7 @@ jobs:
           cache: "pnpm"
           cache-dependency-path: frontend/pnpm-lock.yaml
       - name: Install Dependency
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
       - name: ESLint
         run: pnpm run lint
       - name: Prettier
@@ -61,7 +63,7 @@ jobs:
           cache: "pnpm"
           cache-dependency-path: frontend/pnpm-lock.yaml
       - name: Install Dependency
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
       - name: Typecheck
         run: pnpm run type-check
 
@@ -84,6 +86,6 @@ jobs:
           cache: "pnpm"
           cache-dependency-path: frontend/pnpm-lock.yaml
       - name: Install Dependency
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
       - name: Test
         run: pnpm run test
