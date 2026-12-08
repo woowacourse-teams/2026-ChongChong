@@ -46,4 +46,4 @@
 첨부 목록 생략·null은 유지, 빈 배열은 전체 제거이며 첨부 제거·공지 삭제는 파일 연결만 해제한다. 자세한 흐름은 [파일](file.md)을 따른다.
 멤버가 공지를 읽었을 때 리더에게 별도 알림을 보내는 기능은 없다.
 
-근거: [공지 서비스](../../../backend/src/main/java/withoutc/chongchong/notice/service/NoticeService.java), [읽음 서비스](../../../backend/src/main/java/withoutc/chongchong/notice/service/NoticeReadService.java), [공지 모델](../../../backend/src/main/java/withoutc/chongchong/notice/entity/Notice.java), [작성 폼](../../../frontend/src/features/notice/components/NoticeForm.tsx), [자동 읽음 화면](../../../frontend/src/features/notice/components/MemberNoticeDetailContent.tsx).
+근거: [공지 서비스](../../../backend/src/main/java/withoutc/chongchong/notice/service/NoticeService.java), [읽음 서비스](../../../backend/src/main/java/withoutc/chongchong/notice/service/NoticeReadService.java), [공지 모델](../../../backend/src/main/java/withoutc/chongchong/notice/entity/Notice.java), [작성 폼](../../../frontend/web/src/features/notice/components/NoticeForm.tsx), [자동 읽음 화면](../../../frontend/web/src/features/notice/components/MemberNoticeDetailContent.tsx).

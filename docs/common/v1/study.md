@@ -42,4 +42,4 @@
 
 ## 구현 근거
 
-[스터디 화면](../../../frontend/src/features/study/pages), [입력 폼](../../../frontend/src/features/study/components/StudyForm.tsx) · [스터디 서비스](../../../backend/src/main/java/withoutc/chongchong/study/service/StudyService.java)
+[스터디 화면](../../../frontend/web/src/features/study/pages), [입력 폼](../../../frontend/web/src/features/study/components/StudyForm.tsx) · [스터디 서비스](../../../backend/src/main/java/withoutc/chongchong/study/service/StudyService.java)

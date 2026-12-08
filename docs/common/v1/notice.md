@@ -34,7 +34,7 @@
 
 ## 구현 근거
 
-[공지 화면](../../../frontend/src/features/notice/pages), [읽음 처리](../../../frontend/src/features/notice/components/MemberNoticeDetailContent.tsx) · [공지 서비스](../../../backend/src/main/java/withoutc/chongchong/notice/service/NoticeService.java)
+[공지 화면](../../../frontend/web/src/features/notice/pages), [읽음 처리](../../../frontend/web/src/features/notice/components/MemberNoticeDetailContent.tsx) · [공지 서비스](../../../backend/src/main/java/withoutc/chongchong/notice/service/NoticeService.java)
 
 > [!NOTE]
 > 작성 시점의 대상 할당과 웹 미연결 기능은 [현재 기능의 범위](scope.md)를 참고한다.

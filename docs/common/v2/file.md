@@ -18,7 +18,7 @@ URL 발급 성공은 실제 업로드 완료를 뜻하지 않는다. 요청의 �
 업로드 후 완료 API를 호출하면 서버가 소유권과 파일 상태, S3 객체의 존재 여부·실제 크기·요청 크기 일치 여부를 검증하고 `COMPLETED`로 전환한다. 완료된 파일 ID를 공지·과제·제출물 요청의 `attachmentFileIds`에 전달해 연결한다. 스터디 대표 이미지는 `imageFileId`, 홈 프로필 이미지는 `fileId`로 연결한다.
 웹의 공통 업로드 모듈은 URL 발급 → 필수 헤더를 포함한 S3 PUT → 완료 API의 204 확인 순서로 처리한다. 공지·과제·제출물·스터디 대표 이미지 폼에서 사용한다. 홈 프로필 변경 UI는 미연동이다.
 
-근거: [웹 업로드](../../../frontend/src/shared/modules/files/api.ts), [첨부 표시](../../../frontend/src/shared/widgets/AttachmentList.tsx).
+근거: [웹 업로드](../../../frontend/web/src/shared/modules/files/api.ts), [첨부 표시](../../../frontend/web/src/shared/widgets/attachments/AttachmentList.tsx).
 
 ## 연결 대상별 기본 정책
 

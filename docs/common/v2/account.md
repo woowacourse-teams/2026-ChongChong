@@ -28,4 +28,4 @@
 - 회원탈퇴를 선택하면 확인 창을 띄운다. 리더를 맡은 스터디가 하나라도 있으면 탈퇴할 수 없다.
 - 회원탈퇴가 완료되면 서버에서 사용자 알림과 사용자 정보를 삭제한다. 연결된 데이터는 데이터베이스에 설정된 관계에 따라 삭제한다.
 
-근거: [계정 서비스](../../../backend/src/main/java/withoutc/chongchong/user/service/UserService.java), [이름 검증](../../../backend/src/main/java/withoutc/chongchong/user/entity/User.java), [웹 API](../../../frontend/src/features/user/api.ts), [이름 입력](../../../frontend/src/features/user/components/ProfileNameForm.tsx), [계정 메뉴](../../../frontend/src/features/user/components/AccountMenuSection.tsx).
+근거: [계정 서비스](../../../backend/src/main/java/withoutc/chongchong/user/service/UserService.java), [이름 검증](../../../backend/src/main/java/withoutc/chongchong/user/entity/User.java), [웹 API](../../../frontend/web/src/features/user/api.ts), [이름 입력](../../../frontend/web/src/features/user/components/ProfileNameForm.tsx), [계정 메뉴](../../../frontend/web/src/features/user/components/AccountMenuSection.tsx).

@@ -19,4 +19,4 @@
 스터디별 프로필 수정 메뉴는 사용할 수 없다.
 이름을 바꾸려면 [마이페이지](account.md)에서 계정 이름을 수정해야 한다. 변경한 이름은 참여 중인 모든 스터디에 함께 반영된다.
 
-근거: [관리 화면](../../../frontend/src/features/study/pages/StudyManagementPage.tsx), [역할별 메뉴](../../../frontend/src/features/study/components/ManagementList.tsx), [수정 화면](../../../frontend/src/features/study/pages/StudyEditPage.tsx), [스터디 모델](../../../backend/src/main/java/withoutc/chongchong/study/entity/Study.java), [서비스](../../../backend/src/main/java/withoutc/chongchong/study/service/StudyService.java).
+근거: [관리 화면](../../../frontend/web/src/features/study/pages/StudyManagementPage.tsx), [역할별 메뉴](../../../frontend/web/src/features/study/components/ManagementList.tsx), [수정 화면](../../../frontend/web/src/features/study/pages/StudyEditPage.tsx), [스터디 모델](../../../backend/src/main/java/withoutc/chongchong/study/entity/Study.java), [서비스](../../../backend/src/main/java/withoutc/chongchong/study/service/StudyService.java).

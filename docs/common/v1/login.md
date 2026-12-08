@@ -8,4 +8,4 @@
 
 ## 구현 근거
 
-[로그인 API](../../../frontend/src/features/login/api.ts) · [인증 컨트롤러](../../../backend/src/main/java/withoutc/chongchong/auth/controller/AuthController.java)
+[로그인 API](../../../frontend/web/src/features/login/api.ts) · [인증 컨트롤러](../../../backend/src/main/java/withoutc/chongchong/auth/controller/AuthController.java)

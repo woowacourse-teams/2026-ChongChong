@@ -16,4 +16,4 @@
 
 현재는 리더 권한을 다른 멤버에게 넘기는 기능이 없다.
 
-근거: [멤버 서비스](../../../backend/src/main/java/withoutc/chongchong/study/service/StudyMemberService.java), [웹 멤버 목록](../../../frontend/src/features/member/pages/MemberListPage.tsx), [관리 메뉴](../../../frontend/src/features/study/components/ManagementList.tsx), [초대 토큰](../../../backend/src/main/java/withoutc/chongchong/study/token/StudyInviteTokenProvider.java).
+근거: [멤버 서비스](../../../backend/src/main/java/withoutc/chongchong/study/service/StudyMemberService.java), [웹 멤버 목록](../../../frontend/web/src/features/member/pages/MemberListPage.tsx), [관리 메뉴](../../../frontend/web/src/features/study/components/ManagementList.tsx), [초대 토큰](../../../backend/src/main/java/withoutc/chongchong/study/token/StudyInviteTokenProvider.java).
