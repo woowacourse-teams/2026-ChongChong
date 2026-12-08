@@ -7,12 +7,20 @@ import pluginQuery from '@tanstack/eslint-plugin-query';
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'storybook-static', 'mobile/**'],
+    ignores: ['dist', 'storybook-static'],
   },
 
   js.configs.recommended,
   ...tseslint.configs.recommended,
   ...pluginQuery.configs['flat/recommended-strict'],
+
+  {
+    languageOptions: {
+      parserOptions: {
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
 
   {
     files: ['**/*.{ts,tsx}'],

@@ -12,5 +12,5 @@
     "types": ["jest", "node"]
   },
   "include": ["./**/*.ts", "./**/*.tsx", ".storybook/**/*.ts", ".storybook/**/*.tsx"],
-  "exclude": ["node_modules", "dist", "mobile"]
+  "exclude": ["node_modules", "dist"]
 }
