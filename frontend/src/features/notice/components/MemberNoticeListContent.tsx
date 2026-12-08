@@ -1,12 +1,12 @@
 import { CSSProperties } from 'react';
 import EmptyContent from '../../../shared/ui/EmptyContent';
-import Spinner from '../../../shared/ui/Spinner';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import Badge from '../../../shared/ui/Badge';
 import useInfiniteScroll from '../../../shared/hooks/useInfiniteScroll';
+import InfiniteScrollArea from '../../../shared/widgets/InfiniteScrollArea';
 import noticeQueries from '../queries';
 import NoticeList from './NoticeList';
-import type { MemberNoticeSummary } from '../types';
+import type { MemberNoticeSummary, Notice } from '../types';
 import { readStatusBadge } from '../constants';
 
 interface Props {
@@ -19,16 +19,24 @@ const sectionStyle = {
   flexDirection: 'column',
 } satisfies CSSProperties;
 
+function isMemberNoticeSummary(notice: Notice): notice is MemberNoticeSummary {
+  return 'readStatus' in notice;
+}
+
 export default function MemberNoticeListContent({ studyId }: Props) {
-  const { data, fetchNextPage, hasNextPage, isFetchingNextPage } = useSuspenseInfiniteQuery(
-    noticeQueries.list(studyId),
-  );
-  const notices = data.pages
-    .flatMap((page) => page.notices)
-    .filter((notice): notice is MemberNoticeSummary => 'readStatus' in notice);
+  const {
+    data: notices,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+  } = useSuspenseInfiniteQuery({
+    ...noticeQueries.list(studyId),
+    select: (data) => data.pages.flatMap((page) => page.notices).filter(isMemberNoticeSummary),
+  });
+
   const loadMoreRef = useInfiniteScroll({
     hasNextPage,
-    isFetchingNextPage,
+    isFetching,
     fetchNextPage,
   });
 
@@ -37,7 +45,7 @@ export default function MemberNoticeListContent({ studyId }: Props) {
       {notices.length === 0 ? (
         <EmptyContent message="아직 공지가 없어요" />
       ) : (
-        <>
+        <InfiniteScrollArea callbackRef={loadMoreRef} isFetching={isFetching}>
           <NoticeList notices={notices} studyId={studyId}>
             {(notice) => {
               const badge = readStatusBadge[notice.readStatus];
@@ -49,9 +57,7 @@ export default function MemberNoticeListContent({ studyId }: Props) {
               );
             }}
           </NoticeList>
-          <div ref={loadMoreRef} css={{ minHeight: '1px' }} aria-hidden="true" />
-          {isFetchingNextPage && <Spinner size={24} ariaLabel="공지를 더 불러오는 중" />}
-        </>
+        </InfiniteScrollArea>
       )}
     </section>
   );

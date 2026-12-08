@@ -17,8 +17,8 @@ import NotificationItem from '../components/NotificationItem';
 import useMarkNotificationAsRead from '../hooks/useMarkNotificationAsRead';
 import { usePostHog } from '@posthog/react';
 import { Notification } from '../types';
-import Spinner from '../../../shared/ui/Spinner';
 import useInfiniteScroll from '../../../shared/hooks/useInfiniteScroll';
+import InfiniteScrollArea from '../../../shared/widgets/InfiniteScrollArea';
 
 export default function NotificationListPage() {
   return (
@@ -45,12 +45,19 @@ export default function NotificationListPage() {
 }
 
 function Content() {
-  const { data, fetchNextPage, hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError } =
-    useSuspenseInfiniteQuery(notificationQueries.list());
-  const notifications = data.pages.flatMap((page) => page.notifications);
+  const {
+    data: notifications,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    isFetchNextPageError,
+  } = useSuspenseInfiniteQuery({
+    ...notificationQueries.list(),
+    select: (data) => data.pages.flatMap((page) => page.notifications),
+  });
   const loadMoreRef = useInfiniteScroll({
     hasNextPage: hasNextPage && !isFetchNextPageError,
-    isFetchingNextPage: isFetching,
+    isFetching,
     fetchNextPage,
   });
   const { markAsRead } = useMarkNotificationAsRead();
@@ -68,7 +75,7 @@ function Content() {
   return notifications.length === 0 ? (
     <EmptyContent message="아직 알림이 없어요" />
   ) : (
-    <>
+    <InfiniteScrollArea callbackRef={loadMoreRef} isFetching={isFetching}>
       <List aria-label="알림 목록" css={{ gap: tokens.spacing[2] }}>
         {notifications.map((notification) => (
           <List.Item key={notification.id}>
@@ -81,8 +88,6 @@ function Content() {
           </List.Item>
         ))}
       </List>
-      <div ref={loadMoreRef} css={{ minHeight: '1px' }} aria-hidden="true" />
-      {isFetchingNextPage && <Spinner ariaLabel="알림을 더 불러오는 중" />}
-    </>
+    </InfiniteScrollArea>
   );
 }
