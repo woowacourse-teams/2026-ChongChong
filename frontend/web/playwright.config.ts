@@ -1,0 +1,36 @@
+import process from 'node:process';
+import { defineConfig, devices } from '@playwright/test';
+import { e2eEnv } from './e2e/env';
+
+export default defineConfig({
+  testDir: './e2e/specs',
+  testMatch: '**/*.spec.ts',
+  globalSetup: './e2e/global-setup.ts',
+  fullyParallel: false,
+  workers: 1,
+  forbidOnly: Boolean(process.env.CI),
+  retries: 0,
+  timeout: 30_000,
+  expect: { timeout: 5_000 },
+  outputDir: 'test-results',
+  reporter: [['list'], ['html', { open: 'never' }]],
+  use: {
+    baseURL: e2eEnv.baseURL,
+    locale: 'ko-KR',
+    timezoneId: 'Asia/Seoul',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    serviceWorkers: 'block',
+  },
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  webServer: {
+    command: 'pnpm exec webpack serve --config webpack.e2e.js',
+    url: e2eEnv.baseURL,
+    reuseExistingServer: false,
+    timeout: 120_000,
+    env: {
+      E2E_API_URL: e2eEnv.backendURL,
+      API_BASE_URL: e2eEnv.baseURL,
+    },
+  },
+});

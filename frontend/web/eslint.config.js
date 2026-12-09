@@ -7,7 +7,7 @@ import pluginQuery from '@tanstack/eslint-plugin-query';
 
 export default tseslint.config(
   {
-    ignores: ['dist', 'storybook-static'],
+    ignores: ['dist', 'storybook-static', 'playwright-report', 'test-results'],
   },
 
   js.configs.recommended,
