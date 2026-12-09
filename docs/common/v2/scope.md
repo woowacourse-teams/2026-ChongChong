@@ -6,7 +6,7 @@
 
 2026-11-09 통합 개발 브랜치의 `70a09284`를 기준으로 백엔드 구현·테스트·API 계약을 대조했다.
 웹 연동 여부는 해당 화면·요청·응답 검증 코드를 확인한 범위로 구분한다. 코드에 구현된 기능과 실제 배포·외부 서비스 검증 결과는 다르다.
-`frontend/src/features`의 화면·요청 코드와 `backend/src/main/java/withoutc/chongchong`의 서비스·정책·모델을 대조했다.
+`frontend/web/src/features`의 화면·요청 코드와 `backend/src/main/java/withoutc/chongchong`의 서비스·정책·모델을 대조했다.
 각 기능 문서의 근거 링크는 실제 구현 파일을 가리킨다.
 
 ## 사용할 수 있는 기능

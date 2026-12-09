@@ -61,7 +61,7 @@
 웹 제출·수정 폼도 내용·링크·첨부 중 하나 이상을 요구한다. 링크만 또는 첨부만 제출할 수 있다.
 제출물 상세 조회 `GET /api/studies/{studyId}/assignments/{assignmentId}/submissions/{submissionId}`는 미제출 항목의 `createdAt`과 비어 있는 `content`에 `null`을 반환할 수 있다. 웹의 `submissionDetailSchema`도 두 값의 null을 허용한다.
 내 제출 조회 `GET /api/studies/{studyId}/assignments/{assignmentId}/submissions/my`는 별도의 `userAssignmentSubmitDetailSchema`로 검증한다. `NOT_SUBMITTED`, `MISSING`, `NOT_ASSIGNED` 상태에서는 두 필드를 요구하지 않으며, 값이 없거나 `null`이라는 이유로 검증이 실패하지 않는다.
-근거: [제출 폼](../../../frontend/src/features/assignment/components/AssignmentSubmissionForm.tsx), [웹 응답 검증](../../../frontend/src/features/assignment/responseSchemas.ts), [제출 API 스키마](../../../backend/docs/openapi/components/schemas/assignment-submissions.yaml).
+근거: [제출 폼](../../../frontend/web/src/features/assignment/components/AssignmentSubmissionForm.tsx), [웹 응답 검증](../../../frontend/web/src/features/assignment/responseSchemas.ts), [제출 API 스키마](../../../backend/docs/openapi/components/schemas/assignment-submissions.yaml).
 
 마감이 지나도 제출하거나 수정할 수 있다. 다만 마감 후 처음 제출하면 지각 제출로 표시한다. 다시 제출하거나 내용을 고쳐도 최초 제출 시각은 바뀌지 않는다.
 
@@ -82,7 +82,7 @@
 
 웹은 기존 다섯 가지 상태를 구분해 보여주지만 `assigned`에 따른 수정 제한은 아직 반영하지 않았다. 마감과 정확히 같은 시각에 제출해도 정상 제출이다.
 제출 완료 목록에서도 지각 제출 배지를 표시하고, 각 제출물의 상세 화면으로 이동할 수 있다.
-근거: [제출 완료 목록](../../../frontend/src/features/assignment/components/CompletedSubmissionList.tsx).
+근거: [제출 완료 목록](../../../frontend/web/src/features/assignment/components/CompletedSubmissionList.tsx).
 리더가 마감 시각을 바꾸면 변경된 마감과 최초 제출 시각을 비교해 정상 제출인지 지각 제출인지 다시 판단한다.
 리더에게 보여주는 완료 인원에는 정상 제출과 지각 제출을 모두 포함한다.
 
@@ -94,4 +94,4 @@
 서버에는 아직 제출하지 않은 대상에게 예약 알림을 보내는 기능이 있다. 앞으로의 시각만 예약할 수 있으며, 예약 목록을 생략하거나 `null`로 보내면 기존 예약을 유지한다. 빈 배열을 보내면 아직 발송하지 않은 예약을 지운다.
 웹 작성·수정 폼에서 예약을 입력하며 상세 응답의 `remindAts`로 기존 예약을 불러와 유지·추가·삭제한다. 상세 응답은 미래의 대기 예약만 오름차순으로 반환한다. null 원소나 지난 시각을 포함한 변경 요청은 거부하고 기존 제목·예약을 보존한다.
 
-근거: [과제 모델](../../../backend/src/main/java/withoutc/chongchong/assignment/entity/Assignment.java), [제출 상태](../../../backend/src/main/java/withoutc/chongchong/assignment/entity/AssignmentSubmission.java), [제출 서비스](../../../backend/src/main/java/withoutc/chongchong/assignment/service/AssignmentSubmissionService.java), [조회·수정 권한](../../../backend/src/main/java/withoutc/chongchong/assignment/policy/AssignmentAccessPolicy.java), [웹 폼](../../../frontend/src/features/assignment/components/AssignmentFormFunnel.tsx), [일반 멤버 상세](../../../frontend/src/features/assignment/components/MemberAssignmentDetailContent.tsx), [상태 표시](../../../frontend/src/features/assignment/constants.ts).
+근거: [과제 모델](../../../backend/src/main/java/withoutc/chongchong/assignment/entity/Assignment.java), [제출 상태](../../../backend/src/main/java/withoutc/chongchong/assignment/entity/AssignmentSubmission.java), [제출 서비스](../../../backend/src/main/java/withoutc/chongchong/assignment/service/AssignmentSubmissionService.java), [조회·수정 권한](../../../backend/src/main/java/withoutc/chongchong/assignment/policy/AssignmentAccessPolicy.java), [웹 폼](../../../frontend/web/src/features/assignment/components/AssignmentFormFunnel.tsx), [일반 멤버 상세](../../../frontend/web/src/features/assignment/components/MemberAssignmentDetailContent.tsx), [상태 표시](../../../frontend/web/src/features/assignment/constants.ts).

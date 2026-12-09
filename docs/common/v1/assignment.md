@@ -68,7 +68,7 @@
 
 ## 구현 근거
 
-[과제 화면](../../../frontend/src/features/assignment/pages), [제출 폼](../../../frontend/src/features/assignment/components/AssignmentSubmissionForm.tsx) · [과제 서비스](../../../backend/src/main/java/withoutc/chongchong/assignment/service/AssignmentService.java), [제출 서비스](../../../backend/src/main/java/withoutc/chongchong/assignment/service/AssignmentSubmissionService.java)
+[과제 화면](../../../frontend/web/src/features/assignment/pages), [제출 폼](../../../frontend/web/src/features/assignment/components/AssignmentSubmissionForm.tsx) · [과제 서비스](../../../backend/src/main/java/withoutc/chongchong/assignment/service/AssignmentService.java), [제출 서비스](../../../backend/src/main/java/withoutc/chongchong/assignment/service/AssignmentSubmissionService.java)
 
 > [!NOTE]
 > 작성 시점의 대상 할당과 웹 미연결 기능은 [현재 기능의 범위](scope.md)를 참고한다.

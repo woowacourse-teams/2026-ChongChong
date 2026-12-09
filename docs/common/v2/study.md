@@ -32,7 +32,7 @@
 
 스터디 대표 이미지는 업로드 완료된 본인 소유·미연결 `imageFileId`로 설정한다. 서버 기본 정책은 JPEG·PNG·WebP, 0바이트 초과·최대 5MiB다. 웹 생성·수정 폼에서 이미지를 설정하며, 초기화 규칙은 [스터디 관리](settings.md)를 따른다.
 
-근거: [공개 목록 계약](../../../backend/docs/openapi/paths/studies/public.yaml), [참여 계약](../../../backend/docs/openapi/paths/studies/join.yaml), [웹 생성 요청](../../../frontend/src/features/study/api.ts).
+근거: [공개 목록 계약](../../../backend/docs/openapi/paths/studies/public.yaml), [참여 계약](../../../backend/docs/openapi/paths/studies/join.yaml), [웹 생성 요청](../../../frontend/web/src/features/study/api.ts).
 
 ## 월간 일정 조회
 
@@ -55,6 +55,6 @@
 과제는 마감 전에 제출했든 늦게 제출했든 완료한 것으로 센다. 공지의 기간 기준과 전체 목록 보존 정책은 [공지](notice.md#리더-화면에-표시하는-기간)를 따른다.
 
 리더 홈에서 스터디 인원이 한 명이면 멤버 초대 배너를 표시하고 멤버 화면으로 안내한다.
-근거: [홈 콘텐츠](../../../frontend/src/features/study/components/StudyDetailContent.tsx).
+근거: [홈 콘텐츠](../../../frontend/web/src/features/study/components/StudyDetailContent.tsx).
 
-근거: [스터디 서비스](../../../backend/src/main/java/withoutc/chongchong/study/service/StudyService.java), [참여 서비스](../../../backend/src/main/java/withoutc/chongchong/study/service/StudyMemberService.java), [스터디 모델](../../../backend/src/main/java/withoutc/chongchong/study/entity/Study.java), [초대 토큰](../../../backend/src/main/java/withoutc/chongchong/study/token/StudyInviteTokenProvider.java), [웹 입력 폼](../../../frontend/src/features/study/components/StudyForm.tsx), [홈](../../../frontend/src/features/study/pages/StudyDetailPage.tsx).
+근거: [스터디 서비스](../../../backend/src/main/java/withoutc/chongchong/study/service/StudyService.java), [참여 서비스](../../../backend/src/main/java/withoutc/chongchong/study/service/StudyMemberService.java), [스터디 모델](../../../backend/src/main/java/withoutc/chongchong/study/entity/Study.java), [초대 토큰](../../../backend/src/main/java/withoutc/chongchong/study/token/StudyInviteTokenProvider.java), [웹 입력 폼](../../../frontend/web/src/features/study/components/StudyForm.tsx), [홈](../../../frontend/web/src/features/study/pages/StudyDetailPage.tsx).

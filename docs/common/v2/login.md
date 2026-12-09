@@ -27,4 +27,4 @@
 - 서버는 로그아웃할 때 인증 세션을 처리하고 Refresh 쿠키를 만료시킨다.
 - 로그인해도 브라우저 푸시 알림이 자동으로 허용되지는 않는다. 푸시 알림은 [계정 메뉴](account.md)에서 관리한다.
 
-근거: [웹 인증 요청](../../../frontend/src/features/login/api.ts), [로그인 화면](../../../frontend/src/features/login/pages/LoginPage.tsx), [인증 컨트롤러](../../../backend/src/main/java/withoutc/chongchong/auth/controller/AuthController.java), [소셜 로그인 서비스](../../../backend/src/main/java/withoutc/chongchong/auth/service/SocialLoginService.java), [카카오 연동](../../../backend/src/main/java/withoutc/chongchong/auth/social/kakao/KakaoSocialLoginClient.java).
+근거: [웹 인증 요청](../../../frontend/web/src/features/login/api.ts), [로그인 화면](../../../frontend/web/src/features/login/pages/LoginPage.tsx), [인증 컨트롤러](../../../backend/src/main/java/withoutc/chongchong/auth/controller/AuthController.java), [소셜 로그인 서비스](../../../backend/src/main/java/withoutc/chongchong/auth/service/SocialLoginService.java), [카카오 연동](../../../backend/src/main/java/withoutc/chongchong/auth/social/kakao/KakaoSocialLoginClient.java).

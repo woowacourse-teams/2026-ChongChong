@@ -50,14 +50,14 @@ phases:
       - pnpm lint
       - pnpm format:check
       - pnpm type-check
-      - pnpm exec jest --ci --runInBand
+      - pnpm --dir web exec jest --ci --runInBand
 
   build:
     on-failure: ABORT
     commands:
       - |
         set -euo pipefail
-        cd "$CODEBUILD_SRC_DIR/frontend"
+        cd "$CODEBUILD_SRC_DIR/frontend/web"
 
         # 빌드가 실패하면 아래 배포 명령은 실행하지 않습니다.
         rm -rf dist
@@ -112,7 +112,6 @@ phases:
         echo "CloudFront invalidation requested: $INVALIDATION_ID (completion not checked)"
 
 artifacts:
-  base-directory: frontend
+  base-directory: frontend/web/dist
   files:
-    - 'dist/**/*'
-    - 'codebuild/publish-buildspec.yml'
+    - '**/*'

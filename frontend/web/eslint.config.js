@@ -15,6 +15,14 @@ export default tseslint.config(
   ...pluginQuery.configs['flat/recommended-strict'],
 
   {
+    languageOptions: {
+      parserOptions: {
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+  },
+
+  {
     files: ['**/*.{ts,tsx}'],
 
     languageOptions: {

@@ -28,4 +28,4 @@
 
 ## 구현 근거
 
-[역할별 멤버 화면](../../../frontend/src/features/member/components/MemberListContent.tsx) · [멤버 서비스](../../../backend/src/main/java/withoutc/chongchong/study/service/StudyMemberService.java)
+[역할별 멤버 화면](../../../frontend/web/src/features/member/pages/MemberListPage.tsx) · [멤버 서비스](../../../backend/src/main/java/withoutc/chongchong/study/service/StudyMemberService.java)
