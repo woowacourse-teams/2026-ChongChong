@@ -40,8 +40,14 @@ Hibernate Statistics로 실행된 SQL 수를 세어 확인했다.
   ([ADR-0015](0015-use-records-for-read-projections.md)).
 - `NoticeSummaryResponse.forLeader`와 `AssignmentSummaryResponse.forLeader`는 엔티티 컬렉션 대신 집계 값을
   인자로 받는다.
-- 엔티티의 진행 상황 메서드는 단건 상세·변경 흐름에서 계속 사용하므로 유지한다. 두 계산이 같은 결과를
-  내는지 PostgreSQL 테스트로 고정한다.
+- 수신자·제출 대상 수와 읽음·제출 완료 수는 집계 쿼리에서만 계산한다. PostgreSQL 테스트는 읽음·제출 대상
+  제외·발송된 리마인더가 섞인 시나리오에서 손으로 정한 기대값과 집계 결과를 비교한다. 다음 리마인드 시각은
+  단건 흐름에서도 쓰는 `getNextRemindAt()`과 비교한다.
+  - 수정(2026-12-13): 처음에는 "엔티티의 진행 상황 메서드는 단건 상세·변경 흐름에서 계속 사용하므로 유지한다"고
+    적었다. 그러나 개수 메서드(`Notice.getRecipientCount()`, `getReadRecipientCount()`,
+    `Assignment.getSubmissionCount()`, `getSubmittedCount(now)`)는 이 결정을 구현한 #712에서 마지막 운영 사용처가
+    사라져, 작성 당시부터 테스트에서만 쓰였다. 테스트만을 위한 규칙 사본을 운영 코드에 두지 않도록 네 메서드를
+    지웠다.
 - 이후 리더 목록에 항목별 집계 값이 필요하면 같은 방식으로 조회한다.
 - `default_batch_fetch_size` 전역 설정은 이번 결정에 포함하지 않는다.
 
@@ -125,9 +131,11 @@ Hibernate Statistics로 실행된 SQL 수를 세어 확인했다.
 
 ### 부정적 영향과 위험
 
-- 같은 규칙(수신자·제출 대상 수, 읽음·제출 완료 수, 다음 리마인드 시각)이 엔티티 메서드와 JPQL 두 곳에
+- 다음 리마인드 시각 규칙(상태가 `PENDING`인 리마인더의 최소 시각)은 `getNextRemindAt()`과 JPQL 두 곳에
   존재한다. 한쪽 규칙만 바뀌면 목록과 상세의 값이 어긋날 수 있다. `NoticeProgressPostgresTest`,
   `AssignmentProgressPostgresTest`가 두 계산의 결과를 비교해 이를 감지한다.
+  - 수정(2026-12-13): 처음에는 수신자·제출 대상 수와 읽음·제출 완료 수도 두 곳에 있다고 적었다. 개수 메서드를
+    지워 이 두 규칙은 JPQL에만 남는다. 규칙을 바꿀 때는 위 테스트의 기대값도 함께 고친다.
 - 집계 쿼리는 항목마다 상관 서브쿼리 3개를 실행한다. `notice_recipients`와 `assignment_submissions`는
   `(notice_id, member_id)`, `(assignment_id, member_id)` 유니크 인덱스를 사용할 수 있지만,
   `notice_reminders.notice_id`와 `assignment_reminders.assignment_id`에는 인덱스가 없다. 리마인더 행이 많아지면
@@ -152,5 +160,6 @@ Hibernate Statistics로 실행된 SQL 수를 세어 확인했다.
    - `NoticeListQueryCountPostgresTest`, `AssignmentListQueryCountPostgresTest`: 리더 쿼리 수가 페이지 크기와
      무관한지 검증하고, 스터디원 수별 응답 시간을 측정
    - `NoticeProgressPostgresTest`, `AssignmentProgressPostgresTest`: 읽음·제출 대상 제외·발송된 리마인더가 있을 때
-     집계 결과와 엔티티 계산 비교
+     집계 결과를 시나리오 기대값, 다음 리마인드 시각을 `getNextRemindAt()`과 비교 (2026-12-13 수정: 처음에는
+     모든 값을 엔티티 계산과 비교했다)
 5. 리마인더 테이블의 `EXPLAIN ANALYZE`를 확인하고 부모 ID 인덱스 필요 여부 판단 (완료: V37에서 인덱스 추가)
