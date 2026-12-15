@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 
-const envFile = fileURLToPath(new URL('../.env.e2e.local', import.meta.url));
+const envFile = fileURLToPath(new URL('../../../.env.e2e.local', import.meta.url));
 if (existsSync(envFile)) process.loadEnvFile(envFile);
 
 const backendURL = new URL(process.env.E2E_API_URL ?? 'http://localhost:8080');

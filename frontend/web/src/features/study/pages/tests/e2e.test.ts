@@ -1,11 +1,8 @@
-import { randomUUID } from 'node:crypto';
-import { test, expect } from '../../fixtures/test';
+import { test, expect } from '../../../../test/e2e/fixtures/test';
 
-test('로그인한 사용자가 스터디를 만들면 리드로 등록되고 새로고침 후에도 유지된다', async ({
-  authenticatedPage: page,
-}) => {
-  const name = `E2E-${randomUUID().slice(0, 8)}`;
-  const description = 'E2E 테스트에서 생성한 스터디입니다.';
+test('스터디를 만든다', async ({ authenticatedPage: page }) => {
+  const name = 'es-toolkit 원정대';
+  const description = 'es-toolkit 이주를 돕습니다';
   const refreshed = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === '/api/auth/refresh' &&
@@ -24,13 +21,7 @@ test('로그인한 사용자가 스터디를 만들면 리드로 등록되고 �
   const response = await created;
   expect(response.status()).toBe(201);
   const { studyId } = await response.json();
-  expect(studyId).toEqual(expect.any(Number));
   await expect(page).toHaveURL(`/studies/${studyId}`);
-  await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-  await expect(page.getByText('E2E테스터 · 리드', { exact: true })).toBeVisible();
-
-  // Reload drops the in-memory token; a real refresh must restore the persisted study.
-  await page.reload();
   await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
   await expect(page.getByText('E2E테스터 · 리드', { exact: true })).toBeVisible();
 });

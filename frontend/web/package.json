@@ -17,15 +17,15 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "jest",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --config src/test/e2e/playwright.config.ts",
     "test:e2e:up": "docker compose -f ../../deploy/config/docker-compose.e2e.yml up --build --wait --wait-timeout 180",
-    "test:e2e:docker": "E2E_API_URL=http://127.0.0.1:8080 playwright test",
+    "test:e2e:docker": "E2E_API_URL=http://127.0.0.1:8080 playwright test --config src/test/e2e/playwright.config.ts",
     "test:e2e:down": "docker compose -f ../../deploy/config/docker-compose.e2e.yml down --volumes",
-    "test:e2e:ui": "playwright test --ui",
-    "test:e2e:debug": "playwright test --debug",
+    "test:e2e:ui": "playwright test --config src/test/e2e/playwright.config.ts --ui",
+    "test:e2e:debug": "playwright test --config src/test/e2e/playwright.config.ts --debug",
     "test:e2e:report": "playwright show-report",
     "test:e2e:install": "playwright install chromium",
-    "type-check:e2e": "tsc --project e2e/tsconfig.json"
+    "type-check:e2e": "tsc --project src/test/e2e/tsconfig.json"
   },
   "keywords": [],
   "author": "",
@@ -48,7 +48,8 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "<rootDir>/scripts/images.test.mjs",
-      "<rootDir>/e2e/"
+      "<rootDir>/src/test/e2e/",
+      "/e2e\\.test\\.ts$"
     ]
   },
   "msw": {

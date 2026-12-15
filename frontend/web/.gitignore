@@ -2,5 +2,5 @@
 /storybook-static/
 /playwright-report/
 /test-results/
-/e2e/.auth/
+/src/test/e2e/.auth/
 !/.env.e2e.example

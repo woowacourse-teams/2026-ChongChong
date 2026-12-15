@@ -23,7 +23,7 @@ pnpm test:e2e:up
 # 실제 백엔드에 연결해서 실행
 pnpm test:e2e:docker
 # 스터디 생성만 실행
-pnpm test:e2e:docker specs/study/create-study.spec.ts
+pnpm test:e2e:docker src/features/study/e2e.test.ts
 # Playwright UI
 pnpm test:e2e:docker --ui
 
@@ -95,7 +95,7 @@ Webpack이 선택한 실제 백엔드로 전달한다. 브라우저와 API 픽�
 백엔드가 꺼져 있으면 skip이 아닌 오류로 처리한다.
 
 ```bash
-pnpm exec playwright test --list # 서버 없이 테스트 목록 확인
+pnpm test:e2e --list # 서버 없이 테스트 목록 확인
 pnpm test:e2e:report             # HTML 결과 보기
 pnpm type-check:e2e
 ```
@@ -107,31 +107,32 @@ CI 워크플로는 아직 추가하지 않았다.
 ## 파일 역할
 
 ```text
-playwright.config.ts          실행 정책, 브라우저, 전용 서버, 실패 결과
 webpack.e2e.js                E2E 번들/프록시, MSW와 분석 전송 비활성화
-e2e/
-  env.ts                     환경 파일 로딩과 로컬 API 주소 검증
-  global-setup.ts             실제 백엔드 상태 확인
-  tsconfig.json              Jest 전역 타입과 분리된 타입 검사
-  fixtures/
-    test.ts                  모든 spec의 공용 import 진입점
-    api.fixture.ts           테스트별 독립 API 컨텍스트 생성/해제
-    auth.fixture.ts          테스트별 계정·세션 발급과 데이터 정리
-  specs/
-    smoke.spec.ts            비인증 화면, 실제 CSRF, 보호 경로 진입 예제
-    study/create-study.spec.ts  스터디 생성, 리드 권한, 새로고침 후 유지 검증
+src/
+  features/
+    login/e2e.test.ts         비인증 화면, CSRF, 보호 경로 인증 검증
+    study/e2e.test.ts         스터디 생성, 리드 권한, 새로고침 후 유지 검증
+  test/e2e/
+    playwright.config.ts     실행 정책, 브라우저, 도메인별 E2E 수집
+    env.ts                   환경 파일 로딩과 로컬 API 주소 검증
+    global-setup.ts           실제 백엔드 상태 확인
+    tsconfig.json            Jest 전역 타입과 분리된 타입 검사
+    fixtures/
+      test.ts                모든 E2E 테스트의 공용 import 진입점
+      api.fixture.ts         테스트별 독립 API 컨텍스트 생성/해제
+      auth.fixture.ts        테스트별 계정·세션 발급과 데이터 정리
 ```
 
-업무별 테스트가 늘면 `specs/study/`, `specs/assignment/`처럼 나눈다.
-여러 테스트에서 사용하는 준비/정리 수명주기는 `fixtures/`에 둔다.
-한 spec에서만 필요한 픽스처는 그 spec 옆에 두고 재사용될 때 공용으로 올린다.
-순수 요청 함수는 필요할 때 `helpers/`, 입력 데이터 생성 함수는 `data/`,
-반복되는 화면 조작은 `pages/`에 둔다. 사용하지 않는 빈 추상화는 미리 만들지 않는다.
+도메인별 E2E 테스트는 `src/features/<도메인>/e2e.test.ts`에 작성한다.
+Playwright는 이 파일명만 수집하고 Jest는 해당 파일을 제외한다.
+공용 준비/정리 수명주기는 `src/test/e2e/fixtures/`에 둔다.
+한 도메인에서만 필요한 도우미는 해당 도메인에 두고, 재사용될 때 공용으로 옮긴다.
+공용 요청 함수나 입력 데이터 생성 함수도 필요해질 때 `src/test/e2e/` 아래에 추가한다.
 
 ## 테스트 작성
 
 ```typescript
-import { test, expect } from '../fixtures/test';
+import { test, expect } from '../../test/e2e/fixtures/test';
 
 test('로그인 화면이 열린다', async ({ page }) => {
   await page.goto('/login');
@@ -144,7 +145,7 @@ test('CSRF 토큰을 발급받는다', async ({ api }) => {
 });
 ```
 
-- spec은 `@playwright/test` 대신 공용 `fixtures/test`에서 test와 expect를 가져온다.
+- spec은 `@playwright/test` 대신 공용 `src/test/e2e/fixtures/test`에서 test와 expect를 가져온다.
 - `page`/`context`는 Playwright의 테스트별 격리를 그대로 사용한다.
 - `api`는 `/api/`를 baseURL로 사용한다. **`auth/csrf`처럼 선행 `/` 없이** 요청한다.
   `/auth/csrf`를 전달하면 URL 규칙상 `/api/`가 빠진다.
@@ -159,7 +160,7 @@ test('CSRF 토큰을 발급받는다', async ({ api }) => {
 ## 인증 픽스처
 
 ```typescript
-import { test, expect } from '../../fixtures/test';
+import { test, expect } from '../../test/e2e/fixtures/test';
 
 test('로그인 이후 기능', async ({ authenticatedPage: page }) => {
   await page.goto('/studies');

@@ -1,4 +1,4 @@
-import { test, expect } from '../fixtures/test';
+import { test, expect } from '../../../test/e2e/fixtures/test';
 
 test('로그인 화면에서 카카오 로그인 버튼을 보여준다', async ({ page }) => {
   await page.goto('/login');

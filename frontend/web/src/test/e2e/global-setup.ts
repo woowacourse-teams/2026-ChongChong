@@ -10,7 +10,7 @@ export default async function globalSetup() {
     if (health.status !== 'UP') throw new Error('health status가 UP이 아닙니다.');
   } catch (cause) {
     throw new Error(
-      `로컬 백엔드를 확인하세요: ${e2eEnv.backendURL}/actuator/health. 실행 방법은 e2e/README.md를 참고하세요.`,
+      `로컬 백엔드를 확인하세요: ${e2eEnv.backendURL}/actuator/health. 실행 방법은 src/test/e2e/README.md를 참고하세요.`,
       { cause },
     );
   } finally {

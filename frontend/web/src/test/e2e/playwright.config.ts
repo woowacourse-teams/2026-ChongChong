@@ -1,19 +1,29 @@
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
-import { e2eEnv } from './e2e/env';
+import { e2eEnv } from './env';
 
 export default defineConfig({
-  testDir: './e2e/specs',
-  testMatch: '**/*.spec.ts',
-  globalSetup: './e2e/global-setup.ts',
+  testDir: '../../features',
+  testMatch: '**/e2e.test.ts',
+  globalSetup: './global-setup.ts',
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
   timeout: 30_000,
   expect: { timeout: 5_000 },
-  outputDir: 'test-results',
-  reporter: [['list'], ['html', { open: 'never' }]],
+  outputDir: '../../../test-results',
+  reporter: [
+    ['list'],
+    [
+      'html',
+      {
+        open: 'never',
+        outputFolder: fileURLToPath(new URL('../../../playwright-report', import.meta.url)),
+      },
+    ],
+  ],
   use: {
     baseURL: e2eEnv.baseURL,
     locale: 'ko-KR',
@@ -24,6 +34,7 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
+    cwd: fileURLToPath(new URL('../../../', import.meta.url)),
     command: 'pnpm exec webpack serve --config webpack.e2e.js',
     url: e2eEnv.baseURL,
     reuseExistingServer: false,

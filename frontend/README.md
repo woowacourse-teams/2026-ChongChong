@@ -57,6 +57,37 @@ pnpm --dir mobile ios
 pnpm --dir mobile type-check
 ```
 
+## Tests
+
+### E2E
+
+Docker Desktop을 실행한 뒤, `frontend/`에서 진행합니다.
+
+1. 의존성과 테스트 브라우저 설치 (최초 한 번)
+
+   ```bash
+   pnpm install --frozen-lockfile
+   pnpm --dir web test:e2e:install
+   ```
+
+2. 테스트용 백엔드와 PostgreSQL 실행
+
+   ```bash
+   pnpm --dir web test:e2e:up
+   ```
+
+3. 테스트 실행
+
+   ```bash
+   pnpm --dir web test:e2e:docker
+   ```
+
+4. 컨테이너 종료 및 테스트 DB 삭제
+
+   ```bash
+   pnpm --dir web test:e2e:down
+   ```
+
 ## Storybook
 
 `.nvmrc`의 Node 버전과 `package.json`의 pnpm 버전을 사용합니다.
