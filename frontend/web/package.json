@@ -19,13 +19,7 @@
     "test": "jest",
     "test:e2e": "playwright test --config src/test/e2e/playwright.config.ts",
     "test:e2e:up": "docker compose -f ../../deploy/config/docker-compose.e2e.yml up --build --wait --wait-timeout 180",
-    "test:e2e:docker": "playwright test --config src/test/e2e/playwright.config.ts",
-    "test:e2e:down": "docker compose -f ../../deploy/config/docker-compose.e2e.yml down --volumes",
-    "test:e2e:ui": "playwright test --config src/test/e2e/playwright.config.ts --ui",
-    "test:e2e:debug": "playwright test --config src/test/e2e/playwright.config.ts --debug",
-    "test:e2e:report": "playwright show-report",
-    "test:e2e:install": "playwright install chromium",
-    "type-check:e2e": "tsc --project src/test/e2e/tsconfig.json"
+    "test:e2e:down": "docker compose -f ../../deploy/config/docker-compose.e2e.yml down --volumes"
   },
   "keywords": [],
   "author": "",

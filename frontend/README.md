@@ -67,7 +67,7 @@ Docker Desktop을 실행한 뒤, `frontend/web/`에서 진행합니다.
 
    ```bash
    pnpm install --frozen-lockfile
-   pnpm run test:e2e:install
+   playwright install chromium
    ```
 
 2. 테스트용 백엔드와 PostgreSQL 실행
