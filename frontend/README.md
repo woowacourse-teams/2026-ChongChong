@@ -67,7 +67,7 @@ Docker Desktop을 실행한 뒤, `frontend/web/`에서 진행합니다.
 
    ```bash
    pnpm install --frozen-lockfile
-   playwright install chromium
+   pnpm exec playwright install chromium
    ```
 
 2. 테스트용 백엔드와 PostgreSQL 실행
@@ -79,7 +79,7 @@ Docker Desktop을 실행한 뒤, `frontend/web/`에서 진행합니다.
 3. 테스트 실행
 
    ```bash
-   pnpm run test:e2e:docker
+   pnpm run test:e2e
    ```
 
 4. 컨테이너 종료 및 테스트 DB 삭제
@@ -93,7 +93,7 @@ Docker Desktop을 실행한 뒤, `frontend/web/`에서 진행합니다.
 
 UI 모드, 브라우저 표시, 디버깅 등 자세한 실행 방법은
 [Playwright 공식 실행 가이드](https://playwright.dev/docs/running-tests)를 참고하세요.
-`pnpm --dir web test:e2e` 뒤에 실행 옵션을 추가하면 됩니다.
+`pnpm test:e2e` 뒤에 실행 옵션을 추가하면 됩니다.
 
 테스트 작성 시 다음 규칙을 따라주세요.
 
