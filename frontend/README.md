@@ -22,6 +22,8 @@ pnpm install --frozen-lockfile
 
 아래 명령은 모두 `frontend/`를 기준으로 합니다. 루트의 기존 웹 실행·검사 명령은
 `web/`의 스크립트로 연결되어 있으며, 포맷 명령은 workspace 전체에 적용됩니다.
+`web/`에서 실행하는 `pnpm format`과 `pnpm format:check`도 `frontend/`의 명령으로
+연결됩니다. 포맷 제외 경로는 `frontend/.prettierignore`에서 관리합니다.
 
 ## 웹
 

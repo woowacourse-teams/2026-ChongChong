@@ -6,3 +6,5 @@ pnpm-lock.yaml
 storybook-static/
 web/playwright-report/
 web/test-results/
+web/e2e/.auth/
+web/src/test/e2e/.auth/
