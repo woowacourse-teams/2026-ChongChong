@@ -18,6 +18,31 @@ repositories {
     mavenCentral()
 }
 
+// E2E support is deliberately absent from the production JAR and bootRun classpath.
+sourceSets {
+    e2e {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+    test {
+        compileClasspath += sourceSets.e2e.output
+        runtimeClasspath += sourceSets.e2e.output
+    }
+}
+configurations {
+    e2eImplementation.extendsFrom implementation
+    e2eRuntimeOnly.extendsFrom runtimeOnly
+    e2eCompileOnly.extendsFrom compileOnly
+    e2eAnnotationProcessor.extendsFrom annotationProcessor
+}
+tasks.register('bootE2e', org.springframework.boot.gradle.tasks.run.BootRun) {
+    group = 'application'
+    description = 'Runs the real backend with local E2E session provisioning (use a dedicated DB).'
+    classpath = sourceSets.e2e.runtimeClasspath
+    mainClass = 'withoutc.chongchong.ChongChongApplication'
+    args '--spring.profiles.active=local,e2e', '--server.address=127.0.0.1'
+}
+
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
     implementation 'org.springframework.boot:spring-boot-starter-restclient'

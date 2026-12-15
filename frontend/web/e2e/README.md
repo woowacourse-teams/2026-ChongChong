@@ -1,7 +1,8 @@
 # E2E 테스트
 
 Playwright + 실제 로컬 백엔드를 사용한다. MSW와 API 응답 가로채기를 사용하지 않는다.
-현재 인증은 연결하지 않았으며 모든 테스트는 비로그인 상태에서 시작한다.
+기본 `page`는 비로그인 상태에서 시작한다. `authenticatedPage`를 사용하는 테스트만
+독립된 계정과 실제 인증 세션을 발급받는다.
 
 ## 시작하기
 
@@ -14,11 +15,11 @@ pnpm test:e2e:install
 cp .env.e2e.example .env.e2e.local
 ```
 
-백엔드와 필요한 DB/의존 서비스를 먼저 실행한다. E2E는 백엔드를 자동 실행하거나 DB를 초기화하지 않는다.
+테스트 전용 PostgreSQL과 필요한 의존 서비스를 먼저 실행한다. E2E는 백엔드를 자동 실행하거나 DB를 초기화하지 않는다.
+인증 테스트는 계정과 스터디를 생성·삭제하므로 개인 개발 DB와 분리된 DB를 사용한다.
 백엔드의 기존 실행 환경에 다음 값을 적용한다. 기존 필수 설정값은 유지한다.
 
 ```dotenv
-SPRING_PROFILES_ACTIVE=local
 AUTH_WEB_REFRESH_COOKIE_SECURE=false
 FRONTEND_BASE_URL=http://localhost:3105
 FRONTEND_ALLOWED_ORIGINS=http://localhost:3105
@@ -27,7 +28,17 @@ FRONTEND_ALLOWED_ORIGINS=http://localhost:3105
 HTTP 로컬 환경에서 CSRF/refresh 쿠키를 사용할 수 있도록 `local` 프로필과
 `AUTH_WEB_REFRESH_COOKIE_SECURE=false`를 함께 설정한다. 백엔드는 local 이외 프로필에서
 secure=false를 허용하지 않는다. 다른 프론트도 함께 사용한다면 allowed origins에 기존 origin도 포함한다.
-개인 개발 데이터와 분리된 테스트용 DB를 권장한다.
+백엔드는 다음 명령으로 실행한다 (`backend` 디렉터리). `DB_URL` 등 기존 필수 설정은
+테스트 전용 DB를 가리키도록 준비한다.
+
+```bash
+./gradlew bootE2e
+```
+
+이 태스크는 `local,e2e` 프로필을 켜고 `127.0.0.1`에 바인딩한다.
+`src/e2e/java`의 테스트용 세션 발급 API는 이 태스크의 클래스패스에만 포함되며,
+일반 `bootRun`과 배포용 `bootJar`에는 포함되지 않는다. 기존 비인증 smoke 테스트만
+실행할 때는 일반 로컬 백엔드도 사용할 수 있다.
 
 `.env.e2e.local`의 `E2E_API_URL`은 기본 `http://localhost:8080`이다.
 `/api`를 붙이지 않는다. localhost, 127.0.0.1, ::1의 HTTP(S) origin만 허용한다.
@@ -39,6 +50,7 @@ pnpm test:e2e:ui                  # UI에서 테스트 선택/재실행
 pnpm test:e2e:debug               # 단계별 디버깅
 pnpm exec playwright test --list # 수집된 테스트 확인 (서버 불필요)
 pnpm exec playwright test -g '보호 페이지'
+pnpm exec playwright test specs/study/create-study.spec.ts # 스터디 생성만 확인
 pnpm test:e2e:report              # HTML 결과 보기
 pnpm type-check:e2e
 ```
@@ -66,8 +78,10 @@ e2e/
   fixtures/
     test.ts                  모든 spec의 공용 import 진입점
     api.fixture.ts           테스트별 독립 API 컨텍스트 생성/해제
+    auth.fixture.ts          테스트별 계정·세션 발급과 데이터 정리
   specs/
     smoke.spec.ts            비인증 화면, 실제 CSRF, 보호 경로 진입 예제
+    study/create-study.spec.ts  스터디 생성, 리드 권한, 새로고침 후 유지 검증
 ```
 
 업무별 테스트가 늘면 `specs/study/`, `specs/assignment/`처럼 나눈다.
@@ -104,28 +118,44 @@ test('CSRF 토큰을 발급받는다', async ({ api }) => {
 - 현재 worker=1/retries=0이다. 데이터 격리가 준비되면 병렬 실행을 늘린다.
   순차 실행도 이전 테스트의 데이터에 의존해도 된다는 의미는 아니다.
 
-## 인증 픽스처 연결 계획 (아직 구현하지 않음)
+## 인증 픽스처
+
+```typescript
+import { test, expect } from '../../fixtures/test';
+
+test('로그인 이후 기능', async ({ authenticatedPage: page }) => {
+  await page.goto('/studies');
+  await expect(page).toHaveURL('/studies');
+});
+```
+
+`authenticatedPage`는 test scope다. 기본 `page`나 기존 `api`를 로그인 상태로 바꾸지 않는다.
+
+1. `page.request`로 `/api/auth/csrf`를 호출해 브라우저와 CSRF 쿠키를 공유한다.
+2. CSRF 헤더와 함께 `POST /api/auth/e2e/session`을 호출한다. 백엔드는 매번 새 계정을
+   만들고 기존 `AuthTokenService.issue()`와 쿠키 발급 로직으로 실제 세션을 발급한다.
+   기존 사용자 ID를 받아 다른 계정으로 로그인하는 기능은 제공하지 않는다.
+3. 앱의 보호 페이지 진입 시 기존 CSRF → refresh 흐름으로 메모리 access token을 채운다.
+   픽스처는 브라우저에 access token을 직접 주입하지 않는다.
+4. `finally`에서 이 계정이 리드인 스터디를 조회·삭제하고 회원 탈퇴 API로 계정과 세션을
+   정리한다. 생성 직후 UI 검증이 실패해도 서버에서 스터디를 찾아 정리하며, 정리 실패는
+   테스트 실패로 보고한다. 정리에는 세션 발급 응답의 access token을 사용한다.
+
+테스트용 API는 별도 소스 세트에 있으며 `local`과 `e2e` 프로필이 모두 필요하다.
+`prod`/`production` 프로필에서는 활성화되지 않는다. CSRF와 CORS 검증은 유지한다.
+응답 형식은 기존 refresh 응답과 동일하며 HttpOnly refresh 쿠키를 설정한다.
 
 현재 앱은 메모리 access token과 HttpOnly refresh cookie를 사용한다.
-보호 페이지 진입 시 CSRF 발급 → refresh 요청으로 세션을 복원한다.
-`storageState`에는 메모리 access token이 저장되지 않으며,
-refresh token이 회전하므로 같은 state 파일을 여러 테스트에 반복 복제하는 방식은 사용하지 않는다.
-
-백엔드 팀과 다음을 합의한 뒤 `fixtures/auth.fixture.ts`를 구현한다.
-
-1. local/test 환경에서 독립된 테스트 계정·세션을 발급하는 수단과 요청/응답 계약.
-2. CSRF, refresh 쿠키, 실제 토큰 갱신 경로를 유지하는 로그인 방법.
-3. 테스트 계정과 생성 데이터의 정리 수단 및 소유권.
-
-인증이 필요한 spec만 명시적으로 인증 픽스처를 선택하게 한다. 기본 `page`를 전역 로그인 상태로 바꾸지 않는다.
-계정 확보는 필요하면 worker scope로 하되, 브라우저와 세션은 test scope로 격리한다.
-동일 계정의 서버 상태를 변경하는 테스트는 계정까지 분리하거나 데이터를 명확히 격리한다.
-로그아웃·세션 만료 테스트는 자신만의 세션을 사용한다.
-공용 진입점 `fixtures/test.ts`에서 픽스처를 합성해 기존 spec의 import를 유지한다.
-인증 상태 파일이 필요해지면 git에서 제외한 `e2e/.auth/`에 둔다.
+`storageState`에는 메모리 access token이 저장되지 않으며, refresh token이 회전하므로
+같은 인증 상태 파일을 여러 테스트에서 재사용하지 않는다. 계정도 테스트별로 분리한다.
 
 카카오 로그인 자체 검증과 로그인 이후 업무 흐름 검증은 분리한다.
-이번 구성은 수동 로그인 저장/자동 카카오 로그인/인증 우회를 구현하지 않는다.
+이 픽스처는 카카오 OAuth만 생략하며, 실제 백엔드의 인증·인가와 refresh를 사용한다.
+인증 응답을 MSW나 Playwright route로 대체하지 않는다.
+
+현재 정리 범위는 해당 계정이 리드인 스터디와 계정·세션이다. 파일 업로드 등 외부 자원을
+추가하는 테스트는 해당 자원의 정리를 별도로 준비해야 한다. 프로세스를 강제 종료하면
+정리가 실행되지 않을 수 있으므로, 남은 데이터는 실행별 전용 DB를 폐기해 처리한다.
 
 ## 데이터와 결과물
 

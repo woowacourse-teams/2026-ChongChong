@@ -1,3 +1,3 @@
-// 모든 spec은 이 진입점을 사용한다. 인증 픽스처 합성도 추후 이곳에서 한다.
-export { test } from './api.fixture';
+// 인증은 authenticatedPage를 요청한 spec에서만 준비한다. 기본 page는 비로그인 상태다.
+export { test } from './auth.fixture';
 export { expect } from '@playwright/test';
