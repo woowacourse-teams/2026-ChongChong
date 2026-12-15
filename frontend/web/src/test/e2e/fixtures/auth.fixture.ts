@@ -1,9 +1,8 @@
-import { expect, type Page } from '@playwright/test';
-import { test as base } from './api.fixture';
+import { test as base, expect, type Page } from '@playwright/test';
 
 export const test = base.extend<{ authenticatedPage: Page }>({
   authenticatedPage: async ({ page }, providePage) => {
-    // page.request shares cookies with this test's browser. The standalone api fixture does not.
+    // page.request shares cookies with this test's browser. The built-in request fixture does not.
     const csrfResponse = await page.request.get('/api/auth/csrf');
     expect(csrfResponse.status(), 'CSRF 발급').toBe(200);
     const csrf = await csrfResponse.json();

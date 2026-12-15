@@ -119,7 +119,6 @@ src/
     tsconfig.json            Jest 전역 타입과 분리된 타입 검사
     fixtures/
       test.ts                모든 E2E 테스트의 공용 import 진입점
-      api.fixture.ts         테스트별 독립 API 컨텍스트 생성/해제
       auth.fixture.ts        테스트별 계정·세션 발급과 데이터 정리
 ```
 
@@ -139,17 +138,17 @@ test('로그인 화면이 열린다', async ({ page }) => {
   await expect(page.getByRole('button', { name: '카카오로 계속하기' })).toBeVisible();
 });
 
-test('CSRF 토큰을 발급받는다', async ({ api }) => {
-  const response = await api.get('auth/csrf');
+test('CSRF 토큰을 발급받는다', async ({ request }) => {
+  const response = await request.get('/api/auth/csrf');
   expect(response.status()).toBe(200);
 });
 ```
 
 - spec은 `@playwright/test` 대신 공용 `src/test/e2e/fixtures/test`에서 test와 expect를 가져온다.
 - `page`/`context`는 Playwright의 테스트별 격리를 그대로 사용한다.
-- `api`는 `/api/`를 baseURL로 사용한다. **`auth/csrf`처럼 선행 `/` 없이** 요청한다.
-  `/auth/csrf`를 전달하면 URL 규칙상 `/api/`가 빠진다.
-- `api` 쿠키는 브라우저와 독립적이다. 브라우저 쿠키 공유가 필요하면 `page.request`를 쓰고
+- API 호출에는 Playwright 기본 `request` 픽스처를 사용한다. 테스트마다 자동으로 생성·정리된다.
+  `/api/auth/csrf`처럼 `/api`를 포함한 경로로 요청한다.
+- `request` 쿠키는 브라우저와 독립적이다. 브라우저 쿠키 공유가 필요하면 `page.request`를 쓰고
   `/api/auth/csrf`처럼 전체 경로를 전달한다. 쿠키 공유만으로 메모리 access token까지 공유되지는 않는다.
 - `use()` 앞에 준비를, `finally`에 해제를 둔다. API context dispose는 연결/메모리 해제이며 DB 데이터 삭제가 아니다.
 - 사용자 동작은 UI에서 수행하고 결과를 검증한다. API는 준비/정리와 필요한 서버 상태 검증에 쓴다.
@@ -168,7 +167,7 @@ test('로그인 이후 기능', async ({ authenticatedPage: page }) => {
 });
 ```
 
-`authenticatedPage`는 test scope다. 기본 `page`나 기존 `api`를 로그인 상태로 바꾸지 않는다.
+`authenticatedPage`는 test scope다. 기본 `page`나 기본 `request`를 로그인 상태로 바꾸지 않는다.
 
 1. `page.request`로 `/api/auth/csrf`를 호출해 브라우저와 CSRF 쿠키를 공유한다.
 2. CSRF 헤더와 함께 `POST /api/auth/e2e/session`을 호출한다. 백엔드는 매번 새 계정을
