@@ -1,0 +1,14 @@
+# Only build inputs enter the E2E image; never include local .env or credentials.
+**
+!gradlew
+!build.gradle
+!settings.gradle
+!gradle/
+!gradle/**
+!src/
+!src/main/
+!src/main/**
+!src/e2e/
+!src/e2e/**
+**/.env
+**/.env.*

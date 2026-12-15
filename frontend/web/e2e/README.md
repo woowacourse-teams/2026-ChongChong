@@ -4,67 +4,105 @@ Playwright + 실제 로컬 백엔드를 사용한다. MSW와 API 응답 가로�
 기본 `page`는 비로그인 상태에서 시작한다. `authenticatedPage`를 사용하는 테스트만
 독립된 계정과 실제 인증 세션을 발급받는다.
 
-## 시작하기
+## Docker Compose로 시작하기 (권장)
 
-아래 명령은 `frontend/web`에서 실행한다. 프로젝트의 Node/pnpm 환경을 사용한다
-(환경 파일 로딩에는 Node 22.15 이상이 필요하다).
+Docker Compose v2와 프로젝트의 Node/pnpm 환경이 필요하다.
+Java와 PostgreSQL은 컨테이너 안에서 준비되므로 로컬 설치나 백엔드 `.env`는 필요 없다.
+프론트와 Playwright는 로컬에서 실행한다 (Node 22.15 이상).
+
+아래 명령은 `frontend/web`에서 실행한다.
 
 ```bash
+# 최초 한 번
 pnpm install
 pnpm test:e2e:install
-cp .env.e2e.example .env.e2e.local
+
+# PostgreSQL과 E2E 백엔드 빌드·실행, healthcheck 통과까지 대기
+pnpm test:e2e:up
+
+# 실제 백엔드에 연결해서 실행
+pnpm test:e2e:docker
+# 스터디 생성만 실행
+pnpm test:e2e:docker specs/study/create-study.spec.ts
+# Playwright UI
+pnpm test:e2e:docker --ui
+
+# 사용이 끝나면 컨테이너와 테스트 DB 정리
+pnpm test:e2e:down
 ```
 
-테스트 전용 PostgreSQL과 필요한 의존 서비스를 먼저 실행한다. E2E는 백엔드를 자동 실행하거나 DB를 초기화하지 않는다.
-인증 테스트는 계정과 스터디를 생성·삭제하므로 개인 개발 DB와 분리된 DB를 사용한다.
-백엔드의 기존 실행 환경에 다음 값을 적용한다. 기존 필수 설정값은 유지한다.
-
-```dotenv
-AUTH_WEB_REFRESH_COOKIE_SECURE=false
-FRONTEND_BASE_URL=http://localhost:3105
-FRONTEND_ALLOWED_ORIGINS=http://localhost:3105
-```
-
-HTTP 로컬 환경에서 CSRF/refresh 쿠키를 사용할 수 있도록 `local` 프로필과
-`AUTH_WEB_REFRESH_COOKIE_SECURE=false`를 함께 설정한다. 백엔드는 local 이외 프로필에서
-secure=false를 허용하지 않는다. 다른 프론트도 함께 사용한다면 allowed origins에 기존 origin도 포함한다.
-백엔드는 다음 명령으로 실행한다 (`backend` 디렉터리). `DB_URL` 등 기존 필수 설정은
-테스트 전용 DB를 가리키도록 준비한다.
+저장소 루트에서 직접 실행해도 된다.
 
 ```bash
+docker compose -f deploy/config/docker-compose.e2e.yml up --build --wait --wait-timeout 180
+docker compose -f deploy/config/docker-compose.e2e.yml logs --tail=100 backend
+docker compose -f deploy/config/docker-compose.e2e.yml down --volumes
+```
+
+- PostgreSQL은 외부 포트를 열지 않고 Compose 내부에서만 사용한다.
+- 백엔드는 `127.0.0.1:8080`에 노출된다. 실행 전에 8080 포트를 사용하는 다른 백엔드를 종료한다.
+- `test:e2e:docker`는 `E2E_API_URL`을 명시하므로 기존 `.env.e2e.local` 설정보다 우선한다.
+- DB healthcheck 통과 후 백엔드가 시작하며, Flyway가 테이블을 준비한다.
+  `up --wait`는 백엔드 healthcheck까지 통과해야 성공한다.
+- DB는 임시 메모리 파일시스템에 저장된다. PostgreSQL 컨테이너를 중지하면 데이터가 사라진다.
+  같은 컨테이너를 계속 실행하는 동안에는 각 테스트 픽스처가 자신이 만든 데이터를 정리한다.
+- 첫 빌드는 JDK 이미지와 Gradle 의존성을 내려받아 시간이 걸린다. 이후 빌드는 캐시를 사용한다.
+  백엔드를 수정하면 `pnpm test:e2e:up`으로 다시 빌드한다.
+- 중간에 테스트가 실패해도 디버깅을 위해 컨테이너는 유지한다. 마친 뒤 `test:e2e:down`을 실행한다.
+
+Compose의 키와 비밀번호는 공개된 테스트 전용 값이다. 실제 카카오 로그인, S3 파일 업로드,
+외부 푸시 수신까지 구성한 환경은 아니다. 현재 비인증 smoke와 이미지 없는 스터디 생성 테스트를
+실행할 수 있으며, 외부 서비스가 필요한 테스트를 추가할 때 해당 의존성을 별도로 준비한다.
+
+E2E 백엔드는 `bootE2eJar`로 `build/e2e-libs/app-e2e.jar`에 따로 빌드한다.
+일반 배포용 `bootJar`와 `backend/Dockerfile`에는 테스트용 로그인 API가 포함되지 않는다.
+Docker 빌드 컨텍스트에도 개발자의 `.env`나 자격 증명을 포함하지 않는다.
+배포용 Dockerfile은 기존 `backend/.dockerignore`를 사용하고, E2E 빌드는
+`backend/Dockerfile.e2e.dockerignore`를 별도로 사용한다.
+
+## 직접 실행하는 백엔드 사용
+
+이미 준비된 테스트 전용 PostgreSQL과 백엔드 설정을 사용하려면 `backend`에서
+기존 필수 환경변수(`DB_URL`, JWT, AWS, 카카오 설정 등)를 제공하고 실행한다.
+
+```bash
+AUTH_WEB_REFRESH_COOKIE_SECURE=false \
+FRONTEND_BASE_URL=http://localhost:3105 \
+FRONTEND_ALLOWED_ORIGINS=http://localhost:3105 \
 ./gradlew bootE2e
 ```
 
-이 태스크는 `local,e2e` 프로필을 켜고 `127.0.0.1`에 바인딩한다.
-`src/e2e/java`의 테스트용 세션 발급 API는 이 태스크의 클래스패스에만 포함되며,
-일반 `bootRun`과 배포용 `bootJar`에는 포함되지 않는다. 기존 비인증 smoke 테스트만
-실행할 때는 일반 로컬 백엔드도 사용할 수 있다.
+`bootE2e`는 `local,e2e` 프로필과 `127.0.0.1` 바인딩을 설정한다.
+이 명령 자체가 DB나 필수 환경설정을 준비하지는 않는다.
+HTTP 환경에서 secure=false는 local 프로필에서만 허용된다.
 
-`.env.e2e.local`의 `E2E_API_URL`은 기본 `http://localhost:8080`이다.
-`/api`를 붙이지 않는다. localhost, 127.0.0.1, ::1의 HTTP(S) origin만 허용한다.
-셸 환경변수가 파일보다 우선하며 `.env.local`과 `.env.production`은 읽지 않는다.
+`frontend/web`에서 백엔드 origin을 지정하고 실행한다.
 
 ```bash
-pnpm test:e2e                     # 전체 실행
-pnpm test:e2e:ui                  # UI에서 테스트 선택/재실행
-pnpm test:e2e:debug               # 단계별 디버깅
-pnpm exec playwright test --list # 수집된 테스트 확인 (서버 불필요)
-pnpm exec playwright test -g '보호 페이지'
-pnpm exec playwright test specs/study/create-study.spec.ts # 스터디 생성만 확인
-pnpm test:e2e:report              # HTML 결과 보기
+E2E_API_URL=http://localhost:8080 pnpm test:e2e
+```
+
+또는 `.env.e2e.example`을 `.env.e2e.local`로 복사해 설정한다.
+`E2E_API_URL`에는 `/api`를 붙이지 않는다. localhost, 127.0.0.1, ::1의 HTTP(S) origin만 허용한다.
+셸 환경변수가 파일보다 우선하며 `.env.local`과 `.env.production`은 읽지 않는다.
+
+## 실행 동작과 결과 확인
+
+Playwright가 `http://localhost:3105`에 전용 Webpack 서버를 띄우고 종료한다.
+3105 포트가 사용 중이면 실패한다. 프론트는 3105의 `/api`로 요청하고
+Webpack이 선택한 실제 백엔드로 전달한다. 브라우저와 API 픽스처의 쿠키 host가 같아진다.
+`global-setup.ts`는 백엔드 `/actuator/health`의 `status: UP`을 확인한다.
+백엔드가 꺼져 있으면 skip이 아닌 오류로 처리한다.
+
+```bash
+pnpm exec playwright test --list # 서버 없이 테스트 목록 확인
+pnpm test:e2e:report             # HTML 결과 보기
 pnpm type-check:e2e
 ```
 
-Playwright가 `http://localhost:3105`에 전용 Webpack 서버를 띄우고 종료한다.
-3105 포트가 사용 중이면 실패하므로 다른 서버를 종료한 뒤 실행한다.
-기존 3005 개발 서버는 재사용하지 않는다. 프론트는 3105의 `/api`로 요청하며
-Webpack이 실제 백엔드로 전달한다. 동일 origin이므로 브라우저와 API 픽스처의 쿠키 host를 맞추기 쉽다.
-`global-setup.ts`가 백엔드의 `/actuator/health` 응답과 `status: UP`을 확인한다.
-백엔드가 꺼져 있으면 skip/성공으로 처리하지 않고 원인을 포함한 오류를 낸다.
-
-초기 실행 브라우저는 Chromium 하나다. 필요하면 config의 projects에 Firefox/WebKit을 추가하고
-해당 브라우저를 설치한다. CI에서도 백엔드 준비 후 `pnpm exec playwright install --with-deps chromium`,
-`pnpm test:e2e` 순서로 실행한다. 현재 CI 워크플로는 추가하지 않았다.
+초기 실행 브라우저는 Chromium 하나다. CI에서도 Compose를 준비한 뒤
+`pnpm exec playwright install --with-deps chromium`, `pnpm test:e2e:docker` 순서로 실행한다.
+CI 워크플로는 아직 추가하지 않았다.
 
 ## 파일 역할
 

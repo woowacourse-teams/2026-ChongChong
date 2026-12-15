@@ -1,0 +1,19 @@
+FROM eclipse-temurin:25-jdk-noble AS build
+WORKDIR /workspace
+COPY gradlew build.gradle settings.gradle ./
+COPY gradle ./gradle
+COPY src/main ./src/main
+COPY src/e2e ./src/e2e
+RUN --mount=type=cache,target=/root/.gradle sh ./gradlew --no-daemon bootE2eJar
+
+FROM eclipse-temurin:25-jre-noble
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && groupadd --system chongchong \
+    && useradd --system --gid chongchong --no-create-home chongchong
+WORKDIR /app
+COPY --from=build --chown=chongchong:chongchong /workspace/build/e2e-libs/app-e2e.jar ./app-e2e.jar
+USER chongchong
+EXPOSE 8080
+ENTRYPOINT ["java", "-jar", "/app/app-e2e.jar"]
