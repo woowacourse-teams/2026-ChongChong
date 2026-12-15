@@ -1,4 +1,5 @@
-import { test, expect } from '../../../../test/e2e/fixtures/test';
+import { expect } from '@playwright/test';
+import { test } from '../../../../test/e2e/fixtures/auth.fixture';
 
 test('스터디를 만든다', async ({ authenticatedPage: page }) => {
   const name = 'es-toolkit 원정대';
