@@ -1,7 +1,7 @@
 import process from 'node:process';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
-import { e2eEnv } from './env';
+import { CLIENT_URL, SERVER_URL } from './constants';
 
 export default defineConfig({
   testDir: '../../features',
@@ -25,7 +25,7 @@ export default defineConfig({
     ],
   ],
   use: {
-    baseURL: e2eEnv.baseURL,
+    baseURL: CLIENT_URL,
     locale: 'ko-KR',
     timezoneId: 'Asia/Seoul',
     trace: 'retain-on-failure',
@@ -36,12 +36,12 @@ export default defineConfig({
   webServer: {
     cwd: fileURLToPath(new URL('../../../', import.meta.url)),
     command: 'pnpm exec webpack serve --config webpack.e2e.js',
-    url: e2eEnv.baseURL,
+    url: CLIENT_URL,
     reuseExistingServer: false,
     timeout: 120_000,
     env: {
-      E2E_API_URL: e2eEnv.backendURL,
-      API_BASE_URL: e2eEnv.baseURL,
+      E2E_API_URL: SERVER_URL,
+      API_BASE_URL: CLIENT_URL,
     },
   },
 });

@@ -8,7 +8,7 @@ Playwright + 실제 로컬 백엔드를 사용한다. MSW와 API 응답 가로�
 
 Docker Compose v2와 프로젝트의 Node/pnpm 환경이 필요하다.
 Java와 PostgreSQL은 컨테이너 안에서 준비되므로 로컬 설치나 백엔드 `.env`는 필요 없다.
-프론트와 Playwright는 로컬에서 실행한다 (Node 22.15 이상).
+프론트와 Playwright는 프로젝트의 Node/pnpm 버전으로 로컬에서 실행한다.
 
 아래 명령은 `frontend/web`에서 실행한다.
 
@@ -41,7 +41,7 @@ docker compose -f deploy/config/docker-compose.e2e.yml down --volumes
 
 - PostgreSQL은 외부 포트를 열지 않고 Compose 내부에서만 사용한다.
 - 백엔드는 `127.0.0.1:8080`에 노출된다. 실행 전에 8080 포트를 사용하는 다른 백엔드를 종료한다.
-- `test:e2e:docker`는 `E2E_API_URL`을 명시하므로 기존 `.env.e2e.local` 설정보다 우선한다.
+- 기본 실행·Docker 실행·UI 모드는 모두 고정된 로컬 백엔드 주소를 사용한다.
 - DB healthcheck 통과 후 백엔드가 시작하며, Flyway가 테이블을 준비한다.
   `up --wait`는 백엔드 healthcheck까지 통과해야 성공한다.
 - DB는 임시 메모리 파일시스템에 저장된다. PostgreSQL 컨테이너를 중지하면 데이터가 사라진다.
@@ -76,15 +76,15 @@ FRONTEND_ALLOWED_ORIGINS=http://localhost:3105 \
 이 명령 자체가 DB나 필수 환경설정을 준비하지는 않는다.
 HTTP 환경에서 secure=false는 local 프로필에서만 허용된다.
 
-`frontend/web`에서 백엔드 origin을 지정하고 실행한다.
+`frontend/web`에서 실행한다. 백엔드는 8080 포트에서 실행 중이어야 한다.
 
 ```bash
-E2E_API_URL=http://localhost:8080 pnpm test:e2e
+pnpm test:e2e
 ```
 
-또는 `.env.e2e.example`을 `.env.e2e.local`로 복사해 설정한다.
-`E2E_API_URL`에는 `/api`를 붙이지 않는다. localhost, 127.0.0.1, ::1의 HTTP(S) origin만 허용한다.
-셸 환경변수가 파일보다 우선하며 `.env.local`과 `.env.production`은 읽지 않는다.
+주소는 `src/test/e2e/env.ts`에 프론트 `http://localhost:3105`, 백엔드
+`http://localhost:8080`으로 고정한다. `.env.e2e.local`이나 셸의 `E2E_API_URL`로
+덮어쓰지 않는다. Playwright가 이 주소를 Webpack 프록시에 전달한다.
 
 ## 실행 동작과 결과 확인
 
@@ -114,7 +114,7 @@ src/
     study/e2e.test.ts         스터디 생성, 리드 권한, 새로고침 후 유지 검증
   test/e2e/
     playwright.config.ts     실행 정책, 브라우저, 도메인별 E2E 수집
-    env.ts                   환경 파일 로딩과 로컬 API 주소 검증
+    env.ts                   프론트·백엔드의 고정 로컬 주소
     global-setup.ts           실제 백엔드 상태 확인
     tsconfig.json            Jest 전역 타입과 분리된 타입 검사
     fixtures/

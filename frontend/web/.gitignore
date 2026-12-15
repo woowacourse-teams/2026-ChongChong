@@ -3,4 +3,3 @@
 /playwright-report/
 /test-results/
 /src/test/e2e/.auth/
-!/.env.e2e.example
