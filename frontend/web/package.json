@@ -14,9 +14,12 @@
     "start:local": "webpack serve --config webpack.local.js",
     "type-check": "tsc --noemit",
     "lint": "eslint .",
-    "format": "prettier --write .",
-    "format:check": "prettier --check .",
-    "test": "jest"
+    "format": "pnpm --dir .. run format",
+    "format:check": "pnpm --dir .. run format:check",
+    "test": "jest",
+    "test:e2e": "playwright test --config src/test/e2e/playwright.config.ts",
+    "test:e2e:up": "docker compose -f ../../deploy/config/docker-compose.e2e.yml up --build --wait --wait-timeout 180",
+    "test:e2e:down": "docker compose -f ../../deploy/config/docker-compose.e2e.yml down --volumes"
   },
   "keywords": [],
   "author": "",
@@ -38,7 +41,9 @@
     },
     "testPathIgnorePatterns": [
       "/node_modules/",
-      "<rootDir>/scripts/images.test.mjs"
+      "<rootDir>/scripts/images.test.mjs",
+      "<rootDir>/src/test/e2e/",
+      "/e2e\\.test\\.ts$"
     ]
   },
   "msw": {
@@ -54,6 +59,7 @@
     "@babel/preset-typescript": "^8.0.1",
     "@eslint/js": "^10.0.1",
     "@msw/data": "^1.1.7",
+    "@playwright/test": "^1.65.2",
     "@sentry/webpack-plugin": "5.3.0",
     "@storybook/addon-docs": "10.6.7",
     "@storybook/react-webpack5": "10.6.7",

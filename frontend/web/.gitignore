@@ -1,2 +1,5 @@
 /dist/
 /storybook-static/
+/playwright-report/
+/test-results/
+/src/test/e2e/.auth/

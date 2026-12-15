@@ -1,0 +1,83 @@
+name: E2E CI
+
+on:
+  pull_request:
+    branches: [dev, prod]
+    paths:
+      - "frontend/**"
+      - "backend/**"
+      - "deploy/config/docker-compose.e2e.yml"
+      - ".github/workflows/e2e-ci.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: Chromium E2E
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          package_json_file: frontend/package.json
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: frontend/.nvmrc
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Typecheck E2E
+        run: pnpm --dir web exec tsc --project src/test/e2e/tsconfig.json
+
+      - name: Install Chromium and system dependencies
+        run: pnpm --dir web exec playwright install --with-deps chromium
+
+      - name: Start E2E backend and PostgreSQL
+        timeout-minutes: 15
+        run: pnpm --dir web test:e2e:up
+
+      - name: Run E2E tests
+        run: pnpm --dir web test:e2e --project=chromium --global-timeout=600000
+
+      - name: Collect backend and PostgreSQL logs
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/e2e-logs"
+          docker compose -f ../deploy/config/docker-compose.e2e.yml ps --all > "$RUNNER_TEMP/e2e-logs/containers.txt"
+          docker compose -f ../deploy/config/docker-compose.e2e.yml logs --no-color --timestamps > "$RUNNER_TEMP/e2e-logs/compose.log" 2>&1
+
+      - name: Stop E2E environment
+        if: always()
+        run: pnpm --dir web test:e2e:down
+
+      - name: Upload E2E reports and logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-results
+          path: |
+            frontend/web/playwright-report/
+            frontend/web/test-results/
+            ${{ runner.temp }}/e2e-logs/
+          if-no-files-found: ignore
+          retention-days: 7

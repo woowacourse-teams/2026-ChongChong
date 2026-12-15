@@ -1,0 +1,68 @@
+name: chongchong-e2e
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: chongchong_e2e
+      POSTGRES_USER: e2e
+      POSTGRES_PASSWORD: e2e
+    # Disposable test data: stopping this container discards the database.
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U e2e -d chongchong_e2e"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  backend:
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile.e2e
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"
+    environment:
+      # These are public test-only values. No developer or production .env is loaded.
+      SPRING_PROFILES_ACTIVE: local,e2e
+      DB_URL: jdbc:postgresql://postgres:5432/chongchong_e2e
+      DB_USERNAME: e2e
+      DB_PASSWORD: e2e
+      AUTH_WEB_REFRESH_COOKIE_SECURE: "false"
+      FRONTEND_BASE_URL: http://localhost:3105
+      FRONTEND_ALLOWED_ORIGINS: http://localhost:3105
+      AUTH_JWT_ISSUER: chongchong-e2e
+      AUTH_JWT_AUDIENCE: chongchong-e2e-api
+      AUTH_JWT_SECRET_BASE64: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
+      STUDY_INVITE_JWT_SECRET: MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTIzNDU2Nzg5MDE=
+      AUTH_KAKAO_REST_API_KEY: e2e-unused
+      AUTH_KAKAO_CLIENT_SECRET: e2e-unused
+      AUTH_KAKAO_REDIRECT_URI: http://localhost:3105/auth/kakao/callback
+      AWS_REGION: ap-northeast-2
+      AWS_S3_BUCKET: chongchong-e2e-unused
+      AWS_S3_UPLOAD_PREFIX: e2e/uploads/
+      AWS_ACCESS_KEY_ID: e2e-unused
+      AWS_SECRET_ACCESS_KEY: e2e-unused
+      AWS_EC2_METADATA_DISABLED: "true"
+      WEB_PUSH_NOTIFICATION_CLICK_TOKEN_SECRET: AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=
+      WEB_PUSH_VAPID_PUBLIC_KEY: BDcLQBzrmGYpdNmsaQrk9_uU9Q_wQb2ziEN5AIcoUq4bi2uKlC2UKcmfBuUdJj_NzcDu-ldeUpif_na9i-u3HKw
+      WEB_PUSH_VAPID_PRIVATE_KEY: 67yyNB109eqWbw7r3HcJCuwmLDaDROaI6DJH4nCWUYU
+      WEB_PUSH_VAPID_SUBJECT: mailto:e2e@example.com
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "curl",
+          "--fail",
+          "--silent",
+          "--max-time",
+          "3",
+          "http://localhost:8080/actuator/health",
+        ]
+      interval: 3s
+      timeout: 5s
+      start_period: 30s
+      retries: 30

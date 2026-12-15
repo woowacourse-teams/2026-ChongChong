@@ -22,6 +22,8 @@ pnpm install --frozen-lockfile
 
 아래 명령은 모두 `frontend/`를 기준으로 합니다. 루트의 기존 웹 실행·검사 명령은
 `web/`의 스크립트로 연결되어 있으며, 포맷 명령은 workspace 전체에 적용됩니다.
+`web/`에서 실행하는 `pnpm format`과 `pnpm format:check`도 `frontend/`의 명령으로
+연결됩니다. 포맷 제외 경로는 `frontend/.prettierignore`에서 관리합니다.
 
 ## 웹
 
@@ -56,6 +58,54 @@ pnpm --dir mobile android
 pnpm --dir mobile ios
 pnpm --dir mobile type-check
 ```
+
+## Tests
+
+### E2E
+
+Docker Desktop을 실행한 뒤, `frontend/web/`에서 진행합니다.
+
+1. 의존성과 테스트 브라우저 설치 (최초 한 번)
+
+   ```bash
+   pnpm install --frozen-lockfile
+   pnpm exec playwright install chromium
+   ```
+
+2. 테스트용 백엔드와 PostgreSQL 실행
+
+   ```bash
+   pnpm run test:e2e:up
+   ```
+
+3. 테스트 실행
+
+   ```bash
+   pnpm run test:e2e
+   ```
+
+4. 컨테이너 종료 및 테스트 DB 삭제
+
+   ```bash
+   pnpm run test:e2e:down
+   ```
+
+첫 빌드에는 시간이 걸릴 수 있습니다. 백엔드를 수정하면 `test:e2e:up`을 다시 실행합니다.
+테스트가 실패해도 컨테이너는 유지되며, PostgreSQL 컨테이너를 중지하면 테스트 DB가 삭제됩니다.
+
+UI 모드, 브라우저 표시, 디버깅 등 자세한 실행 방법은
+[Playwright 공식 실행 가이드](https://playwright.dev/docs/running-tests)를 참고하세요.
+`pnpm test:e2e` 뒤에 실행 옵션을 추가하면 됩니다.
+
+테스트 작성 시 다음 규칙을 따라주세요.
+
+- 도메인 폴더인 `web/src/features/` 아래에 `e2e.test.ts`로 작성합니다. Jest에서는 제외됩니다.
+- 공용 설정과 픽스처는 [web/src/test/e2e/](./web/src/test/e2e/)에 둡니다.
+- 인증이 필요한 테스트는 [auth.fixture.ts](./web/src/test/e2e/fixtures/auth.fixture.ts)의 `test`와
+  `authenticatedPage`를 사용합니다. `expect`는 `@playwright/test`에서 가져옵니다.
+  픽스처가 테스트마다 계정/세션을 생성하고 종료 시 리드인 스터디와 계정을 정리합니다.
+- 사용자 동작은 UI로 수행하고 `getByRole`, `getByLabel`로 요소를 찾습니다.
+  API 호출에는 기본 `request`를, 브라우저와 쿠키를 공유할 때는 `page.request`를 사용합니다.
 
 ## Storybook
 
