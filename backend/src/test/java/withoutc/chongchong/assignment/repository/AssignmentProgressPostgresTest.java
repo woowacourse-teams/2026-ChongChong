@@ -48,7 +48,7 @@ class AssignmentProgressPostgresTest extends PostgresContainerTest {
     }
 
     @Test
-    @DisplayName("집계 쿼리는 제출 대상 제외와 발송된 리마인더를 엔티티 계산과 같게 반영한다")
+    @DisplayName("집계 쿼리는 제외된 1명을 뺀 제출 대상 3명과 그중 제출한 1명을 세고, 발송된 리마인더를 뺀 다음 리마인드 시각을 엔티티 계산과 같게 반환한다")
     void progressMatchesEntityCalculation() {
         LocalDateTime now = LocalDateTime.now();
         Long assignmentId = new TransactionTemplate(transactionManager).execute(status -> {
@@ -73,8 +73,8 @@ class AssignmentProgressPostgresTest extends PostgresContainerTest {
                 .getFirst();
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
             Assignment assignment = assignmentRepository.findById(assignmentId).orElseThrow();
-            assertThat(progress.memberCount()).isEqualTo(assignment.getSubmissionCount()).isEqualTo(3);
-            assertThat(progress.completeCount()).isEqualTo(assignment.getSubmittedCount(now)).isEqualTo(1);
+            assertThat(progress.memberCount()).isEqualTo(3);
+            assertThat(progress.completeCount()).isEqualTo(1);
             assertThat(progress.nextRemindAt()).isEqualTo(assignment.getNextRemindAt());
         });
     }

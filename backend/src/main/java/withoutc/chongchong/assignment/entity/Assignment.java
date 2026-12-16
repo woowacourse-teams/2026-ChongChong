@@ -179,16 +179,6 @@ public class Assignment extends BaseEntity {
         return SubmissionVisibility.ALL_STUDY_MEMBERS.equals(submissionVisibility);
     }
 
-    public int getSubmissionCount() {
-        return Math.toIntExact(this.submissions.stream().filter(AssignmentSubmission::isAssigned).count());
-    }
-
-    public int getSubmittedCount(LocalDateTime now) {
-        return Math.toIntExact(this.submissions.stream()
-                .filter(AssignmentSubmission::isAssigned)
-                .filter(submission -> submission.isSubmit(now)).count());
-    }
-
     public List<LocalDateTime> getPendingRemindAts(LocalDateTime now) {
         return reminders.stream()
                 .filter(AssignmentReminder::isPending)

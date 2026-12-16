@@ -119,15 +119,6 @@ public class Notice extends BaseEntity {
         reminders.addAll(newReminders);
     }
 
-    public int getRecipientCount() {
-        return this.recipients.size();
-    }
-
-    public int getReadRecipientCount() {
-        return Math.toIntExact(this.recipients.stream().filter(
-                noticeRecipient -> NoticeReadStatus.READ.equals(noticeRecipient.readStatus())).count());
-    }
-
     public List<LocalDateTime> getPendingRemindAts(LocalDateTime now) {
         return reminders.stream()
                 .filter(NoticeReminder::isPending)

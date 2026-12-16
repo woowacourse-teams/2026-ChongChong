@@ -50,8 +50,12 @@ class AssignmentRepositoryTest {
                 List.of(fixture.firstMember(), fixture.secondMember()), 1);
         assignment.replaceSubmitters(List.of(fixture.firstMember()));
         assignmentRepository.flush();
-        assertThat(assignment.getSubmissionCount()).isEqualTo(1);
-        assertThat(assignment.getSubmittedCount(NOW)).isEqualTo(1);
+        assertThat(assignmentRepository.findProgressByIdIn(List.of(assignment.getId())))
+                .singleElement()
+                .satisfies(progress -> {
+                    assertThat(progress.memberCount()).isEqualTo(1);
+                    assertThat(progress.completeCount()).isEqualTo(1);
+                });
         assertThat(submissionRepository.findAllSubmitterStatusesByAssignmentId(assignment.getId())).hasSize(1);
         assertThat(submissionRepository.findUnsubmittedMembersByAssignmentId(assignment.getId())).isEmpty();
         assertThat(assignmentRepository.findIncompleteAssignmentSummariesByStudyId(fixture.study().getId())).isEmpty();

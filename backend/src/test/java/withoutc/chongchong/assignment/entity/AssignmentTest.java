@@ -209,19 +209,15 @@ class AssignmentTest {
     }
 
     @Test
-    @DisplayName("제출 수와 제출 완료 수를 계산하고 가장 이른 대기 리마인더를 반환한다")
-    void calculateSubmissionCountsAndNextReminderTest() {
+    @DisplayName("발송된 리마인더를 제외하고 가장 이른 대기 리마인더를 반환한다")
+    void calculateNextReminderTest() {
         Assignment assignment = createAssignment();
-        assignment.initializeSubmissions(List.of(memberWithId(1L), memberWithId(2L)));
-        assignment.getSubmissions().getFirst().submit(null, null, NOW);
 
         LocalDateTime firstRemindAt = NOW.plusHours(1);
         LocalDateTime nextRemindAt = NOW.plusHours(2);
         assignment.addReminders(List.of(firstRemindAt, nextRemindAt), NOW);
         assignment.getReminders().getFirst().markAsSent();
 
-        assertThat(assignment.getSubmissionCount()).isEqualTo(2);
-        assertThat(assignment.getSubmittedCount(NOW)).isEqualTo(1);
         assertThat(assignment.getNextRemindAt()).isEqualTo(nextRemindAt);
     }
 

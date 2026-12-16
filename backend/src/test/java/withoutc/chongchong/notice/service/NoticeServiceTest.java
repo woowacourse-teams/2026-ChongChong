@@ -43,6 +43,7 @@ import withoutc.chongchong.notice.controller.dto.NoticeSummaryResponse;
 import withoutc.chongchong.notice.controller.dto.NoticeUpdateRequest;
 import withoutc.chongchong.notice.entity.Notice;
 import withoutc.chongchong.notice.entity.NoticeReadStatus;
+import withoutc.chongchong.notice.entity.NoticeRecipient;
 import withoutc.chongchong.notice.exception.NoticeErrorCode;
 import withoutc.chongchong.notice.exception.NoticeException;
 import withoutc.chongchong.notice.policy.NoticeAccessPolicy;
@@ -158,8 +159,9 @@ class NoticeServiceTest {
         Notice notice = noticeCaptor.getValue();
         assertThat(response.noticeId()).isEqualTo(NOTICE_ID);
         assertThat(notice.getStudy()).isSameAs(study);
-        assertThat(notice.getRecipientCount()).isEqualTo(1);
-        assertThat(notice.getRecipients().getFirst().getMember()).isSameAs(member);
+        assertThat(notice.getRecipients()).singleElement()
+                .extracting(NoticeRecipient::getMember)
+                .isSameAs(member);
         assertThat(notice.getNextRemindAt()).isEqualTo(remindAt);
         verify(notificationService).createNoticeCreatedEventNotifications(notice, List.of(member));
     }

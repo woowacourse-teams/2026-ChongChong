@@ -46,7 +46,7 @@ class NoticeProgressPostgresTest extends PostgresContainerTest {
     }
 
     @Test
-    @DisplayName("집계 쿼리는 읽음 수신자와 발송된 리마인더를 엔티티 계산과 같게 반영한다")
+    @DisplayName("집계 쿼리는 수신자 4명 중 읽은 2명을 세고, 발송된 리마인더를 뺀 다음 리마인드 시각을 엔티티 계산과 같게 반환한다")
     void progressMatchesEntityCalculation() {
         LocalDateTime now = LocalDateTime.now();
         Long noticeId = new TransactionTemplate(transactionManager).execute(status -> {
@@ -69,8 +69,8 @@ class NoticeProgressPostgresTest extends PostgresContainerTest {
         NoticeProgressProjection progress = noticeRepository.findProgressByIdIn(List.of(noticeId)).getFirst();
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
             Notice notice = noticeRepository.findById(noticeId).orElseThrow();
-            assertThat(progress.recipientCount()).isEqualTo(notice.getRecipientCount()).isEqualTo(4);
-            assertThat(progress.readRecipientCount()).isEqualTo(notice.getReadRecipientCount()).isEqualTo(2);
+            assertThat(progress.recipientCount()).isEqualTo(4);
+            assertThat(progress.readRecipientCount()).isEqualTo(2);
             assertThat(progress.nextRemindAt()).isNotNull().isEqualTo(notice.getNextRemindAt());
         });
     }
