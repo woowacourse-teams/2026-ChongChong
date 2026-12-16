@@ -186,6 +186,54 @@ class AssignmentServiceTest {
     }
 
     @Test
+    @DisplayName("직접 고른 제출 대상에 잠금 전에 읽은 후보가 아닌 멤버가 있으면 과제를 생성하지 않는다")
+    void rejectCreateWhenSubmitterJoinedAfterCandidatesRead() {
+        StudyMember leader = mock(StudyMember.class);
+        StudyMember member = studyMember(MEMBER_ID, 2L);
+        StudyMember joinedMember = mock(StudyMember.class);
+        when(joinedMember.getId()).thenReturn(30L);
+        AssignmentCreateRequest request = new AssignmentCreateRequest(
+                "과제 제목", "과제 내용", "링크 제출", null, SubmissionVisibility.LEADER_ONLY,
+                NOW.plusDays(1), List.of(), null, List.of(MEMBER_ID, 30L)
+        );
+        when(studyMemberRepository.getByStudyIdAndUserIdOrThrow(STUDY_ID, USER_ID)).thenReturn(leader);
+        when(studyMemberRepository.findIdentitiesByStudyId(STUDY_ID)).thenReturn(List.of(
+                new StudyMemberIdentityProjection(MEMBER_ID, 2L)));
+        when(studyMemberRepository.findAllByStudyId(STUDY_ID)).thenReturn(List.of(member, joinedMember));
+
+        assertThatThrownBy(() -> assignmentService.createAssignment(USER_ID, STUDY_ID, request))
+                .isInstanceOf(AssignmentException.class)
+                .extracting(exception -> ((AssignmentException) exception).getErrorCode())
+                .isEqualTo(AssignmentErrorCode.INVALID_SUBMITTER_IDS);
+        verifyNoInteractions(assignmentRepository, notificationService);
+    }
+
+    @Test
+    @DisplayName("범위로 고른 제출 대상은 잠금 전에 읽은 후보가 아닌 멤버를 빼고 과제를 생성한다")
+    void excludeJoinedMemberWhenCreatingBySubmissionTarget() {
+        StudyMember leader = mock(StudyMember.class);
+        StudyMember member = studyMember(MEMBER_ID, 2L);
+        when(member.isLeader()).thenReturn(false);
+        StudyMember joinedMember = mock(StudyMember.class);
+        when(joinedMember.getId()).thenReturn(30L);
+        AssignmentCreateRequest request = new AssignmentCreateRequest(
+                "과제 제목", "과제 내용", "링크 제출", SubmissionTarget.MEMBERS_ONLY,
+                SubmissionVisibility.LEADER_ONLY, NOW.plusDays(1), List.of()
+        );
+        when(studyMemberRepository.getByStudyIdAndUserIdOrThrow(STUDY_ID, USER_ID)).thenReturn(leader);
+        when(studyRepository.getByIdForShareOrThrow(STUDY_ID)).thenReturn(mock(Study.class));
+        when(studyMemberRepository.findIdentitiesByStudyId(STUDY_ID)).thenReturn(List.of(
+                new StudyMemberIdentityProjection(MEMBER_ID, 2L)));
+        when(studyMemberRepository.findAllByStudyId(STUDY_ID)).thenReturn(List.of(member, joinedMember));
+
+        Assignment assignment = assignmentService.createAssignment(USER_ID, STUDY_ID, request);
+
+        assertThat(assignment.getSubmissions()).singleElement()
+                .satisfies(submission -> assertThat(submission.getMember()).isSameAs(member));
+        verify(notificationService).createAssignmentCreatedEventNotifications(assignment, List.of(member), USER_ID);
+    }
+
+    @Test
     @DisplayName("과제 수정 정책이 거부하면 과제를 조회하거나 수정하지 않는다")
     void rejectUpdateWhenPolicyDeniesTest() {
         StudyMember member = mock(StudyMember.class);
@@ -451,6 +499,15 @@ class AssignmentServiceTest {
 
     private Assignment assignmentWithId(Long assignmentId, Long studyId) {
         return AssignmentTestFixture.assignmentWithId(assignmentId, studyId, NOW);
+    }
+
+    private StudyMember studyMember(Long memberId, Long userId) {
+        StudyMember member = mock(StudyMember.class);
+        User user = mock(User.class);
+        when(user.getId()).thenReturn(userId);
+        when(member.getId()).thenReturn(memberId);
+        when(member.getUser()).thenReturn(user);
+        return member;
     }
 
     private void assertAccessDenied(ThrowingCallable callable) {
