@@ -30,7 +30,7 @@ public class AssignmentAccessPolicy {
         requireLeader(actor);
     }
 
-    public void requireCanReadSubmissionList(Assignment assignment, StudyMember actor) {
+    public void requireCanReadSubmissionList(StudyMember actor, Assignment assignment) {
         if (assignment.visibleToAllStudyMembers()) {
             return;
         }

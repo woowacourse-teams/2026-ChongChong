@@ -159,7 +159,7 @@ class AssignmentAccessPolicyTest {
                 visibility, now.plusDays(1), now);
         StudyMember actor = member(study, 1L, role);
 
-        Runnable action = () -> policy.requireCanReadSubmissionList(assignment, actor);
+        Runnable action = () -> policy.requireCanReadSubmissionList(actor, assignment);
         if (allowed) {
             assertThatCode(action::run).doesNotThrowAnyException();
         } else {

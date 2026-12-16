@@ -139,7 +139,7 @@ public class AssignmentSubmissionService {
     public SubmissionListResponse getSubmissionList(Long userId, Long studyId, Long assignmentId) {
         StudyMember actor = studyMemberRepository.getByStudyIdAndUserIdOrThrow(studyId, userId);
         Assignment assignment = assignmentRepository.getByIdAndStudyIdOrThrow(assignmentId, studyId);
-        assignmentAccessPolicy.requireCanReadSubmissionList(assignment, actor);
+        assignmentAccessPolicy.requireCanReadSubmissionList(actor, assignment);
 
         List<AssignmentSubmission> submissions = assignmentSubmissionRepository
                 .findAllByAssignmentIdAndSubmittedAtIsNotNull(assignmentId);

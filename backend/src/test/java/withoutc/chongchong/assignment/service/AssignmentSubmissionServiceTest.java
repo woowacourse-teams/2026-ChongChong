@@ -267,11 +267,11 @@ class AssignmentSubmissionServiceTest {
         when(studyMemberRepository.getByStudyIdAndUserIdOrThrow(STUDY_ID, USER_ID)).thenReturn(member);
         when(assignmentRepository.getByIdAndStudyIdOrThrow(ASSIGNMENT_ID, STUDY_ID)).thenReturn(assignment);
         doThrow(new AuthException(AuthErrorCode.ACCESS_DENIED))
-                .when(assignmentAccessPolicy).requireCanReadSubmissionList(assignment, member);
+                .when(assignmentAccessPolicy).requireCanReadSubmissionList(member, assignment);
 
         assertAccessDenied(() -> assignmentSubmissionService.getSubmissionList(USER_ID, STUDY_ID, ASSIGNMENT_ID));
 
-        verify(assignmentAccessPolicy).requireCanReadSubmissionList(assignment, member);
+        verify(assignmentAccessPolicy).requireCanReadSubmissionList(member, assignment);
         verifyNoInteractions(assignmentSubmissionRepository, profileImageUrlResolver);
     }
 
