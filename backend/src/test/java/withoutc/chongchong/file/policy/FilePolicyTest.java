@@ -7,8 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.NullSource;
-import org.junit.jupiter.params.provider.ValueSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import withoutc.chongchong.file.entity.FileUploadStatus;
 import withoutc.chongchong.file.exception.FileErrorCode;
 import withoutc.chongchong.file.exception.FileException;
@@ -25,11 +24,17 @@ class FilePolicyTest {
     }
 
     @ParameterizedTest
-    @NullSource
-    @ValueSource(longs = 2L)
-    @DisplayName("다른 사용자나 탈퇴한 소유자의 파일은 이미지 조회 URL을 발급하지 않는다")
-    void rejectsImageUrlForNotOwnedFile(Long ownerId) {
-        assertImageUrlRejected(ownerId, FileUploadStatus.COMPLETED, FileErrorCode.FILE_NOT_OWNED);
+    @EnumSource(FileUploadStatus.class)
+    @DisplayName("다른 사용자의 파일은 상태와 관계없이 소유하지 않은 파일로 거절한다")
+    void rejectsImageUrlForOtherOwnerRegardlessOfStatus(FileUploadStatus status) {
+        assertImageUrlRejected(2L, status, FileErrorCode.FILE_NOT_OWNED);
+    }
+
+    @ParameterizedTest
+    @EnumSource(FileUploadStatus.class)
+    @DisplayName("소유자가 탈퇴한 파일은 상태와 관계없이 소유하지 않은 파일로 거절한다")
+    void rejectsImageUrlForWithdrawnOwnerRegardlessOfStatus(FileUploadStatus status) {
+        assertImageUrlRejected(null, status, FileErrorCode.FILE_NOT_OWNED);
     }
 
     @Test
@@ -38,12 +43,10 @@ class FilePolicyTest {
         assertImageUrlRejected(1L, FileUploadStatus.PENDING, FileErrorCode.FILE_UPLOAD_NOT_COMPLETED);
     }
 
-    @ParameterizedTest
-    @NullSource
-    @ValueSource(longs = {1L, 2L})
-    @DisplayName("삭제 예정 파일은 소유자와 관계없이 없는 파일로 거절한다")
-    void rejectsImageUrlForDeletingFile(Long ownerId) {
-        assertImageUrlRejected(ownerId, FileUploadStatus.DELETE_PENDING, FileErrorCode.FILE_NOT_FOUND);
+    @Test
+    @DisplayName("본인의 삭제 예정 파일은 없는 파일로 거절한다")
+    void rejectsImageUrlForDeletingFile() {
+        assertImageUrlRejected(1L, FileUploadStatus.DELETE_PENDING, FileErrorCode.FILE_NOT_FOUND);
     }
 
     private void assertImageUrlRejected(Long ownerId, FileUploadStatus status, FileErrorCode errorCode) {

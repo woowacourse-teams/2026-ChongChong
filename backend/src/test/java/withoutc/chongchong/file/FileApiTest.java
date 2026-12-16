@@ -501,6 +501,21 @@ class FileApiTest extends PostgresContainerTest {
     }
 
     @Test
+    @DisplayName("다른 사용자의 삭제 예정 파일도 삭제 예정임을 드러내지 않고 403으로 거절한다")
+    void rejectsImageUrlForOtherOwnersDeletingFile() {
+        Long fileId = createCompletedFile("image/png");
+        FileMetadata file = fileRepository.findById(fileId).orElseThrow();
+        file.markForDeletion();
+        fileRepository.saveAndFlush(file);
+        Long otherId = userRepository.saveAndFlush(User.create("다른 사용자", null)).getId();
+
+        Response response = imageUrl(otherId, fileId);
+
+        response.then().statusCode(403);
+        assertThat(response.jsonPath().getString("code")).isEqualTo("FILE_NOT_OWNED");
+    }
+
+    @Test
     @DisplayName("업로드가 완료되지 않은 파일은 이미지 조회 URL을 받을 수 없다")
     void rejectsImageUrlForPendingFile() {
         Long fileId = fileRepository.saveAndFlush(FileMetadata.create(userRepository.findById(userId).orElseThrow(),
