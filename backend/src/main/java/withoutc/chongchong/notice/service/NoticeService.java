@@ -86,7 +86,6 @@ public class NoticeService {
 
     @Transactional
     public void delete(Long userId, Long studyId, Long noticeId) {
-        studyMemberRepository.requireExistsByStudyIdAndUserId(studyId, userId);
         StudyMember actor = studyMemberRepository.getByStudyIdAndUserIdOrThrow(studyId, userId);
         noticeAccessPolicy.requireCanDeleteNotice(actor);
 
@@ -100,7 +99,6 @@ public class NoticeService {
 
     @Transactional
     public void update(Long userId, Long studyId, Long noticeId, NoticeUpdateRequest request) {
-        studyMemberRepository.requireExistsByStudyIdAndUserId(studyId, userId);
         StudyMember actor = studyMemberRepository.getByStudyIdAndUserIdOrThrow(studyId, userId);
         noticeAccessPolicy.requireCanUpdateNotice(actor);
 

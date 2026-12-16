@@ -98,9 +98,9 @@ public class AssignmentService {
 
     @Transactional
     public void update(Long userId, Long studyId, Long assignmentId, AssignmentUpdateRequest request) {
-        studyMemberRepository.requireExistsByStudyIdAndUserId(studyId, userId);
         List<StudyMemberIdentityProjection> candidates = List.of();
         if (request.submitterIds() != null) {
+            studyMemberRepository.requireExistsByStudyIdAndUserId(studyId, userId);
             candidates = studyMemberUserLocker.lockMemberUsers(studyId, userId);
         }
         StudyMember actor = studyMemberRepository.getByStudyIdAndUserIdOrThrow(studyId, userId);
@@ -132,7 +132,6 @@ public class AssignmentService {
 
     @Transactional
     public void delete(Long userId, Long studyId, Long assignmentId) {
-        studyMemberRepository.requireExistsByStudyIdAndUserId(studyId, userId);
         StudyMember actor = studyMemberRepository.getByStudyIdAndUserIdOrThrow(studyId, userId);
         assignmentAccessPolicy.requireCanDeleteAssignment(actor);
 
