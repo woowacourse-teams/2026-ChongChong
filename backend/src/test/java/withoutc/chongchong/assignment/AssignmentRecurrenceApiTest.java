@@ -243,6 +243,80 @@ class AssignmentRecurrenceApiTest {
     }
 
     @Test
+    @DisplayName("중복되거나 다른 스터디의 멤버를 제출 대상으로 고르면 수정하지 않고 거부한다")
+    void rejectInvalidSubmitterIdsOnUpdate() {
+        Map<String, Object> body = createBody();
+        body.put("submissionTarget", "MEMBERS_ONLY");
+        Map<String, Object> created = createRecurrence(body);
+        Study otherStudy = studyRepository.save(Study.create("다른 스터디", "설명", false));
+        StudyMember otherMember = studyMemberRepository.save(
+                StudyMember.create(otherStudy, memberUser, "다른 스터디원", null, StudyMemberRole.MEMBER));
+
+        for (List<Long> submitterIds : List.of(List.of(member.getId(), member.getId()),
+                List.of(otherMember.getId()))) {
+            givenLeader().contentType(ContentType.JSON).body(Map.of("submitterIds", submitterIds))
+                    .when().patch(DETAIL_PATH, study.getId(), created.get("recurrenceId"))
+                    .then().statusCode(400)
+                    .body("code", equalTo("INVALID_SUBMITTER_IDS"));
+        }
+
+        givenLeader().when().get(COLLECTION_PATH, study.getId())
+                .then().statusCode(200)
+                .body("recurrences[0].submissionTarget", equalTo("MEMBERS_ONLY"))
+                .body("recurrences[0].submitterIds", empty());
+    }
+
+    @Test
+    @DisplayName("다른 스터디의 반복 과제는 그 스터디 리더여도 이 스터디 경로로 수정하거나 삭제할 수 없다")
+    void notFoundRecurrenceOfOtherStudy() {
+        Study otherStudy = studyRepository.save(Study.create("다른 스터디", "설명", false));
+        studyMemberRepository.save(StudyMember.create(otherStudy, leaderUser, "리더", null, StudyMemberRole.LEADER));
+        Map<String, Object> body = createBody();
+        body.put("submissionTarget", "MEMBERS_AND_LEADER");
+        Object otherRecurrenceId = givenLeader().contentType(ContentType.JSON).body(body)
+                .when().post(COLLECTION_PATH, otherStudy.getId())
+                .then().statusCode(201)
+                .extract().path("recurrenceId");
+
+        givenLeader().contentType(ContentType.JSON).body(Map.of("title", "새 제목"))
+                .when().patch(DETAIL_PATH, study.getId(), otherRecurrenceId)
+                .then().statusCode(404)
+                .body("code", equalTo("ASSIGNMENT_RECURRENCE_NOT_FOUND"));
+        givenLeader().when().delete(DETAIL_PATH, study.getId(), otherRecurrenceId)
+                .then().statusCode(404)
+                .body("code", equalTo("ASSIGNMENT_RECURRENCE_NOT_FOUND"));
+
+        givenLeader().when().get(COLLECTION_PATH, otherStudy.getId())
+                .then().statusCode(200)
+                .body("recurrences", hasSize(1))
+                .body("recurrences[0].title", equalTo("알고리즘 풀이"));
+    }
+
+    @Test
+    @DisplayName("제목이나 내용을 공백으로 바꾸면 수정하지 않고 거부한다")
+    void rejectBlankTemplateOnUpdate() {
+        Map<String, Object> body = createBody();
+        body.put("submissionTarget", "MEMBERS_ONLY");
+        Map<String, Object> created = createRecurrence(body);
+
+        givenLeader().contentType(ContentType.JSON).body(Map.of("title", " ", "intervalWeeks", 2,
+                        "nextCloseAt", format(closeAt.plusWeeks(2))))
+                .when().patch(DETAIL_PATH, study.getId(), created.get("recurrenceId"))
+                .then().statusCode(400)
+                .body("code", equalTo("INVALID_TITLE"));
+        givenLeader().contentType(ContentType.JSON).body(Map.of("content", " "))
+                .when().patch(DETAIL_PATH, study.getId(), created.get("recurrenceId"))
+                .then().statusCode(400)
+                .body("code", equalTo("INVALID_CONTENT"));
+
+        givenLeader().when().get(COLLECTION_PATH, study.getId())
+                .then().statusCode(200)
+                .body("recurrences[0].title", equalTo("알고리즘 풀이"))
+                .body("recurrences[0].content", equalTo("이번 주 문제를 풀어요."))
+                .body("recurrences[0].intervalWeeks", equalTo(1));
+    }
+
+    @Test
     // 회차의 recurrence_id를 NULL로 바꾸는 FK 동작은 H2 스키마에 없어 AssignmentRecurrencePostgresMigrationTest에서 검증한다.
     @DisplayName("반복 과제를 삭제해도 생성된 회차는 남는다")
     void deleteRecurrenceKeepsOccurrences() {
