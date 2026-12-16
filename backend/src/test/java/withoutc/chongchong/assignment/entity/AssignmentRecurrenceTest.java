@@ -76,6 +76,20 @@ class AssignmentRecurrenceTest {
     }
 
     @Test
+    @DisplayName("직접 선택한 규칙은 제출 대상 범위 없이 고른 멤버로 회차를 만든다")
+    void createOccurrenceWithSelectedSubmitters() {
+        AssignmentRecurrence recurrence = AssignmentRecurrence.startWith(firstOccurrence(List.of()), 1,
+                SubmitterMode.SELECTED);
+        ReflectionTestUtils.setField(recurrence, "id", 10L);
+
+        Assignment occurrence = recurrence.createOccurrence(submitters, FIRST_CLOSE_AT);
+
+        assertThat(recurrence.getSubmissionTarget()).isNull();
+        assertThat(occurrence.getSubmissionTarget()).isEqualTo(SubmissionTarget.MEMBERS_ONLY);
+        assertThat(occurrence.getSubmitterIds()).containsExactlyInAnyOrder(1L, 2L);
+    }
+
+    @Test
     @DisplayName("회차를 늦게 만들어 이미 지난 리마인드는 만들지 않는다")
     void dropPastRemindAts() {
         AssignmentRecurrence recurrence = startedRecurrence();

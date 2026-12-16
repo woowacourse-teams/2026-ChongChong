@@ -242,6 +242,27 @@ class AssignmentTest {
         assertThat(assignment.getSubmitterIds()).containsExactly(leader.getId());
     }
 
+    @Test
+    @DisplayName("제출 대상 범위 없이 직접 고른 제출 대상으로 만들면 고른 대상으로 범위를 정한다")
+    void createWithSelectedSubmittersWithoutSubmissionTargetTest() {
+        StudyMember leader = memberWithId(1L);
+        when(leader.isLeader()).thenReturn(true);
+        StudyMember member = memberWithId(2L);
+
+        Assignment withLeader = createAssignmentWithSubmitters(List.of(leader, member));
+        Assignment membersOnly = createAssignmentWithSubmitters(List.of(member));
+
+        assertThat(withLeader.getSubmissionTarget()).isEqualTo(SubmissionTarget.MEMBERS_AND_LEADER);
+        assertThat(withLeader.getSubmitterIds()).containsExactlyInAnyOrder(1L, 2L);
+        assertThat(membersOnly.getSubmissionTarget()).isEqualTo(SubmissionTarget.MEMBERS_ONLY);
+        assertThat(membersOnly.getSubmitterIds()).containsExactly(2L);
+    }
+
+    private Assignment createAssignmentWithSubmitters(List<StudyMember> submitters) {
+        return Assignment.create(study, "과제 제목", "과제 내용", "링크 제출", null,
+                SubmissionVisibility.LEADER_ONLY, NOW.plusDays(1), NOW, submitters);
+    }
+
     private Assignment createAssignment() {
         return createAssignment("과제 제목", "과제 내용", "링크 제출", NOW.plusDays(1));
     }
