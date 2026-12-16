@@ -12,7 +12,7 @@ description: 총총 백엔드 변경(diff·PR)이 ADR 0025(0046)·0026(0068)·00
 
 입력은 두 가지이며 서로 다르다. 리뷰 맨 위에 둘 다 SHA로 적는다.
 
-- **diff 기준(base)**: 기능 PR은 `dev`. 먼저 `git fetch origin dev`를 하고, PR 번호가 오면 `gh pr view <번호> --json baseRefOid,headRefOid`로 base·head SHA를 얻어 `gh pr diff <번호>`를 본다. 번호가 없으면 `git diff origin/dev...HEAD`.
+- **diff 기준(base)**: 기능 PR은 `dev`. 먼저 `git fetch origin dev`를 하고, PR 번호가 오면 `gh pr view <번호> --json baseRefOid,headRefOid`로 base·head SHA를 얻어 `gh pr diff <번호>`를 본다. head SHA가 로컬에 없으면(`git cat-file -e <head>` 실패) `git fetch origin pull/<번호>/head`로 가져온다. 번호가 없으면 `git diff origin/dev...HEAD`.
 - **롤백 대상 릴리스**: 배포 실패 시 돌아갈 이전 앱의 SHA. dev 최신과 같다고 가정하지 않는다. 사람이 준 값 → PR 본문의 "대상 이전 릴리스" 순으로 쓰고, 둘 다 없으면 ADR-0060 질문은 "확인 필요"로 둔다.
 - ADR과 코드는 head SHA 기준으로 읽는다(`git show <head>:backend/docs/adr/...`). 오래된 로컬 파일을 근거로 삼지 않는다.
 - 기준 문서: `backend/docs/adr/`의 0025, 0026, 0031, 0054, 0021, 0060과 예외를 정한 0046, 0068. 외부 호출 시간 제한은 0021(카카오)·0071(S3). 인용하는 ADR 머리의 `상태`·`대체`·`일부 대체 관계` 줄을 따라가 예외를 확인한다. 질문이 애매하면 해당 ADR의 "결정" 절을 읽고 판단한다.
@@ -72,7 +72,7 @@ description: 총총 백엔드 변경(diff·PR)이 ADR 0025(0046)·0026(0068)·00
 60-1 diff 기준(dev)에 이미 있는 마이그레이션 파일(SQL 또는 Java)을 수정·삭제·이름 변경했는가? (위반 = 예. 단, 되돌림 PR이 "그 버전은 아직 어떤 DB에도 적용되지 않았다"를 근거와 함께 밝히면 "확인 필요". dev에 있는 파일은 dev 배포(ADR-0016)로 dev DB에 적용된 것으로 본다. ADR-0060:18 문장은 "수정하지 않는다"이므로, 삭제·이름 변경까지 넣은 것은 ADR보다 넓은 판정이다)
 60-2 컬럼 삭제·이름 변경·타입 축소·enum 의미 변경을 한 번에 했는가(추가 → 공존 → 사용 종료 → 삭제로 나누지 않았는가)? (위반 = 예)
 60-3 새 NOT NULL 컬럼에 DEFAULT가 없어 이를 모르는 이전 앱의 INSERT가 실패하는가? (위반 = 예)
-60-4 UNIQUE·CHECK·NOT NULL·FK 제약을 지우거나 느슨하게 했는데, 롤백 대상 릴리스(위 입력 SHA) 코드에서 그 제약에 기대는 곳(Optional 단건 조회, getSingleResult, 한 건만 온다는 가정, Map 키 중복 가정)을 확인한 기록이 PR에 없는가? 직접 `git grep <패턴> <롤백 대상 SHA> -- backend/src/main`으로 그런 곳이 있으면 함께 적는다. 롤백 대상 SHA가 없으면 "확인 필요". (위반 = 예)
+60-4 UNIQUE·CHECK·NOT NULL·FK 제약을 지우거나 느슨하게 했는데, 롤백 대상 릴리스(위 입력 SHA) 코드에서 그 제약에 기대는 곳(Optional 단건 조회, getSingleResult, 한 건만 온다는 가정, Map 키 중복 가정)을 확인한 기록이 PR에 없는가? 직접 `git grep <패턴> <롤백 대상 SHA> -- ':(top)backend/src/main'`(실행 위치와 관계없이 저장소 루트 기준)으로 그런 곳이 있으면 함께 적는다. 롤백 대상 SHA가 없으면 "확인 필요". (위반 = 예)
 60-5 새 앱만 쓸 수 있는 값(기본값이 아닌 새 컬럼 값, 새 enum 상수·상태, NULL, 한 키당 여러 행)이 생기는데, 그 행을 이전 앱이 읽을 때 조회 결과·집계·리마인더 대상이 어떻게 해석되는지 PR에 없는가? (위반 = 예)
 60-6 쿼리·워커가 새 컬럼을 필터 조건(WHERE assigned = true 등)으로 쓰기 시작해, 이전 앱의 같은 쿼리·워커가 다른 집합을 고르게 되는가? 그런데 PR에 해석 기록이 없는가? (위반 = 예)
 60-7 PR에 스키마·쿼리·제약·저장 값·데이터 변환·워커 표, 대상 이전 릴리스 SHA, 검증 명령·결과 또는 "확인하지 못한 범위"가 없는가? 또는 health UP·Flyway 성공만 근거인가? (위반 = 예)

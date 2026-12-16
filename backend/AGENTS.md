@@ -24,7 +24,7 @@ Codex는 Git 루트부터 실행한 디렉터리까지의 AGENTS.md만 읽는다
 | 전체 테스트 + 명세 커버리지 | `./gradlew test` (끝나면 `verifyOpenApiCoverage`가 자동 실행) |
 | 일부 테스트 | `./gradlew test --tests 'withoutc.chongchong.study.*'` (이때 커버리지 검사는 건너뜀) |
 | CI와 같은 검사 | `./gradlew test bootJar -Pci` (Docker 필요: PostgreSQL 테스트) |
-| 명세 lint·bundle | `cd docs/openapi && npm ci && npm run lint && npm run bundle` |
+| 명세 검사(CI `API documentation` job과 같음) | `cd docs/openapi && npm ci && npm test && npm run lint && npm run bundle && npm run build` |
 
 - Docker가 없으면 PostgreSQL 테스트는 건너뛴다(`disabledWithoutDocker`). CI에서는 돈다. "로컬 통과"라고 쓸 때 Docker 유무를 함께 적는다.
 - 아래 규칙 중 일부는 ArchUnit(`src/test/java/withoutc/chongchong/architecture/AdrArchitectureTest.java`)이 `./gradlew test`에서 검사한다.
