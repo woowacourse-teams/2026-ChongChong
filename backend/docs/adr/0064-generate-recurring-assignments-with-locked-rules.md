@@ -134,6 +134,8 @@
   발송은 `NotificationDeliveryWorker`가 맡는다([0038](0038-separate-logical-notifications-and-web-push-delivery.md)).
 - `UNIQUE(recurrence_id, occurrence_date)` 위반은 "이미 생성됨"으로 본다. 위반으로 Transaction이 중단되므로,
   새 Transaction에서 규칙을 다시 잠그고 `next_publish_at`과 `next_occurrence_date`를 그 회차 다음으로 옮긴 뒤 경고 로그를 남긴다.
+  위반한 제약은 Hibernate가 DB 오류에서 꺼낸 제약 이름이 `uk_assignments_recurrence_occurrence`인지로 판별한다.
+  다른 무결성 위반이나 제약 이름을 알 수 없는 위반은 건너뛸 회차가 없으므로 아래의 일반 실패로 처리한다.
 - 첫 회차는 리더 요청이므로 일반 과제 생성 경로(`AssignmentService.createAssignment`)로 만들고 잘못된 입력을 400으로 돌려준다.
   이후 회차는 시스템이 만들므로 문제가 있으면 건너뛰고 로그를 남긴다. 두 경로는 검증 실패와 생성 알림의 의미가 달라 분리한다.
 
