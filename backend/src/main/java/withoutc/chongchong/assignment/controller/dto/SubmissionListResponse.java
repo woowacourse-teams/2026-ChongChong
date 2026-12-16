@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 import java.util.List;
 import withoutc.chongchong.assignment.entity.AssignmentSubmission;
 import withoutc.chongchong.assignment.entity.SubmissionStatus;
-import withoutc.chongchong.study.entity.StudyMember;
 
 public record SubmissionListResponse(
         List<SubmissionSummary> submissions
@@ -20,12 +19,12 @@ public record SubmissionListResponse(
             SubmissionStatus submissionStatus,
             LocalDateTime createdAt
     ) {
-        public static SubmissionSummary of(LocalDateTime now, AssignmentSubmission submission) {
-            StudyMember member = submission.getMember();
+        public static SubmissionSummary of(LocalDateTime now, AssignmentSubmission submission,
+                                           String profileImageUrl) {
             return new SubmissionSummary(
                     submission.getId(),
-                    member.getName(),
-                    member.getProfileImageUrl(),
+                    submission.getMember().getName(),
+                    profileImageUrl,
                     submission.submissionStatus(now),
                     submission.getSubmittedAt()
             );

@@ -133,8 +133,7 @@ public class AssignmentSubmissionService {
         StudyMember submitter = submission.getMember();
         String profileImageUrl = profileImageUrlResolver.resolveForMembers(List.of(submitter.getId()))
                 .get(submitter.getId());
-        return new SubmissionDetailResponse(submission.getId(), submitter.getName(), profileImageUrl,
-                submission.getSubmittedAt(), submission.getContent(), submission.getLink(), attachments);
+        return SubmissionDetailResponse.of(submission, profileImageUrl, attachments);
     }
 
     public SubmissionListResponse getSubmissionList(Long userId, Long studyId, Long assignmentId) {
@@ -148,10 +147,10 @@ public class AssignmentSubmissionService {
                 submissions.stream().map(submission -> submission.getMember().getId()).toList());
 
         LocalDateTime now = LocalDateTime.now(clock);
-        return SubmissionListResponse.from(submissions.stream().map(
-                submission -> new SubmissionSummary(submission.getId(), submission.getMember().getName(),
-                        imageUrls.get(submission.getMember().getId()), submission.submissionStatus(now),
-                        submission.getSubmittedAt())).toList());
+        return SubmissionListResponse.from(submissions.stream()
+                .map(submission -> SubmissionSummary.of(now, submission,
+                        imageUrls.get(submission.getMember().getId())))
+                .toList());
     }
 
     private List<AssignmentAttachmentResponse> createAttachmentResponses(AssignmentSubmission submission) {
