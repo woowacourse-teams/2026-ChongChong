@@ -519,9 +519,12 @@ class FileApiTest extends PostgresContainerTest {
         FileMetadata deleting = fileRepository.findById(deletingId).orElseThrow();
         deleting.markForDeletion();
         fileRepository.saveAndFlush(deleting);
+        Long deletedId = fileRepository.saveAndFlush(FileMetadata.create(userRepository.findById(userId).orElseThrow(),
+                "사진.png", "uploads/deleted-image", "image/png", 1024)).getId();
+        fileRepository.deleteById(deletedId);
 
         Response deletingResponse = imageUrl(userId, deletingId);
-        Response deletedResponse = imageUrl(userId, Long.MAX_VALUE);
+        Response deletedResponse = imageUrl(userId, deletedId);
 
         deletingResponse.then().statusCode(404);
         assertThat(deletingResponse.jsonPath().getString("code")).isEqualTo("FILE_NOT_FOUND");
