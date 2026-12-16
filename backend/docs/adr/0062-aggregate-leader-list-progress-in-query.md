@@ -132,6 +132,11 @@ Hibernate Statistics로 실행된 SQL 수를 세어 확인했다.
   `(notice_id, member_id)`, `(assignment_id, member_id)` 유니크 인덱스를 사용할 수 있지만,
   `notice_reminders.notice_id`와 `assignment_reminders.assignment_id`에는 인덱스가 없다. 리마인더 행이 많아지면
   실행 계획을 확인해야 한다.
+  - 해결됨: 로컬 PostgreSQL 16 측정에서 리마인더 서브쿼리가 항목마다 리마인더 테이블 전체를 순차 스캔해, 집계 시간이
+    DB 전체 리마인더 수에 비례했다(리마인더 30만 행에서 과제 143ms, 공지 141ms). V37에서 두 부모 ID에 일반 인덱스
+    (`idx_assignment_reminders_assignment_id`, `idx_notice_reminders_notice_id`)를 추가했고, 같은 조건에서 0.3~0.5ms로
+    줄었다. 부모 삭제 시 `ON DELETE CASCADE`와 리마인더 잠금 조회도 이 인덱스를 쓰므로 `PENDING` 부분 인덱스 대신
+    일반 인덱스를 택했다.
 
 ## 미확정 사항
 
@@ -148,4 +153,4 @@ Hibernate Statistics로 실행된 SQL 수를 세어 확인했다.
      무관한지 검증하고, 스터디원 수별 응답 시간을 측정
    - `NoticeProgressPostgresTest`, `AssignmentProgressPostgresTest`: 읽음·제출 대상 제외·발송된 리마인더가 있을 때
      집계 결과와 엔티티 계산 비교
-5. 리마인더 테이블의 `EXPLAIN ANALYZE`를 확인하고 부모 ID 인덱스 필요 여부 판단
+5. 리마인더 테이블의 `EXPLAIN ANALYZE`를 확인하고 부모 ID 인덱스 필요 여부 판단 (완료: V37에서 인덱스 추가)
