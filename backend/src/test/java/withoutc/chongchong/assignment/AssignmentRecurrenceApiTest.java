@@ -299,8 +299,7 @@ class AssignmentRecurrenceApiTest {
         body.put("submissionTarget", "MEMBERS_ONLY");
         Map<String, Object> created = createRecurrence(body);
 
-        givenLeader().contentType(ContentType.JSON).body(Map.of("title", " ", "intervalWeeks", 2,
-                        "nextCloseAt", format(closeAt.plusWeeks(2))))
+        givenLeader().contentType(ContentType.JSON).body(Map.of("title", " "))
                 .when().patch(DETAIL_PATH, study.getId(), created.get("recurrenceId"))
                 .then().statusCode(400)
                 .body("code", equalTo("INVALID_TITLE"));
@@ -312,7 +311,26 @@ class AssignmentRecurrenceApiTest {
         givenLeader().when().get(COLLECTION_PATH, study.getId())
                 .then().statusCode(200)
                 .body("recurrences[0].title", equalTo("알고리즘 풀이"))
-                .body("recurrences[0].content", equalTo("이번 주 문제를 풀어요."))
+                .body("recurrences[0].content", equalTo("이번 주 문제를 풀어요."));
+    }
+
+    @Test
+    @DisplayName("템플릿을 바꾼 뒤 일정 검증에 실패하면 바꾼 템플릿도 되돌린다")
+    void rollbackTemplateWhenScheduleIsInvalid() {
+        Map<String, Object> body = createBody();
+        body.put("submissionTarget", "MEMBERS_ONLY");
+        Map<String, Object> created = createRecurrence(body);
+
+        givenLeader().contentType(ContentType.JSON)
+                .body(Map.of("title", "새 제목", "submitterIds", List.of(member.getId()), "intervalWeeks", 2))
+                .when().patch(DETAIL_PATH, study.getId(), created.get("recurrenceId"))
+                .then().statusCode(400)
+                .body("code", equalTo("INVALID_CLOSE_AT"));
+
+        givenLeader().when().get(COLLECTION_PATH, study.getId())
+                .then().statusCode(200)
+                .body("recurrences[0].title", equalTo("알고리즘 풀이"))
+                .body("recurrences[0].submissionTarget", equalTo("MEMBERS_ONLY"))
                 .body("recurrences[0].intervalWeeks", equalTo(1));
     }
 
