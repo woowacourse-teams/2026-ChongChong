@@ -102,7 +102,7 @@ public class Assignment extends BaseEntity {
         return assignment;
     }
 
-    // 직접 고른 제출 대상으로 만들 때는 submissionTarget을 비워 두고, 제출 대상을 정한 뒤 범위가 정해졌는지 확인한다.
+    // 제출 대상 범위는 고른 제출 대상으로 정한다. 제출 대상을 직접 고를 때는 submissionTarget에 null을 넘긴다.
     public static Assignment create(Study study, String title, String content, String submissionMethod,
                                     SubmissionTarget submissionTarget, SubmissionVisibility submissionVisibility,
                                     LocalDateTime closeAt, LocalDateTime now, List<StudyMember> submitters) {

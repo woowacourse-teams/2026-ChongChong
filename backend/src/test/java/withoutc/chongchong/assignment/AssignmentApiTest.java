@@ -131,7 +131,13 @@ class AssignmentApiTest {
                 .then().statusCode(403);
         testAuthRequest.givenAuthenticatedUser(memberUser.getId()).port(port)
                 .when().get("/studies/{studyId}/assignments/{assignmentId}/submissions/my", study.getId(), assignment.getId())
-                .then().statusCode(200).body("assigned", equalTo(false)).body("content", equalTo("보존할 내용"));
+                .then().statusCode(200).body("assigned", equalTo(false)).body("content", equalTo("보존할 내용"))
+                .body("submissionStatus", equalTo("SUBMITTED"));
+        testAuthRequest.givenAuthenticatedUser(memberUser.getId()).port(port)
+                .when().get("/studies/{studyId}/assignments", study.getId())
+                .then().statusCode(200)
+                .body("assignments.find { it.id == %s }.submissionStatus".formatted(assignment.getId()),
+                        equalTo("NOT_ASSIGNED"));
         testAuthRequest.givenAuthenticatedUser(leaderUser.getId()).port(port)
                 .contentType(ContentType.JSON).body(Map.of("submitterIds", List.of(member.getId(), secondMember.getId())))
                 .when().patch("/studies/{studyId}/assignments/{assignmentId}", study.getId(), assignment.getId())
