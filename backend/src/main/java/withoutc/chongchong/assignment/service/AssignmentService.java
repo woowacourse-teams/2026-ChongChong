@@ -36,7 +36,6 @@ import withoutc.chongchong.assignment.repository.projection.AssignmentProgressPr
 import withoutc.chongchong.assignment.repository.projection.AssignmentSubmitterStatusProjection;
 import withoutc.chongchong.comment.repository.CommentRepository;
 import withoutc.chongchong.file.entity.FileMetadata;
-import withoutc.chongchong.file.service.FileUrlGenerator;
 import withoutc.chongchong.global.pagination.CursorPageRequest;
 import withoutc.chongchong.global.pagination.CursorPageResponse;
 import withoutc.chongchong.notification.entity.ResourceType;
@@ -60,7 +59,7 @@ public class AssignmentService {
     private final StudyRepository studyRepository;
     private final NotificationService notificationService;
     private final AssignmentAttachmentService assignmentAttachmentService;
-    private final FileUrlGenerator fileUrlGenerator;
+    private final AssignmentAttachmentResponseAssembler attachmentResponseAssembler;
     private final StudyMemberUserLocker studyMemberUserLocker;
     private final CommentRepository commentRepository;
 
@@ -223,14 +222,8 @@ public class AssignmentService {
 
     private List<AssignmentAttachmentResponse> createAttachmentResponses(Assignment assignment) {
         return assignment.getAttachments().stream()
-                .map(attachment -> {
-                    FileMetadata file = attachment.getFile();
-                    String imageUrl = fileUrlGenerator.generateImageUrl(
-                            file.getObjectKey(), file.getContentType());
-                    String downloadUrl = fileUrlGenerator.generateDownloadUrl(
-                            file.getObjectKey(), file.getOriginalFileName());
-                    return AssignmentAttachmentResponse.of(file, attachment.getSortOrder(), imageUrl, downloadUrl);
-                })
+                .map(attachment -> attachmentResponseAssembler.assemble(attachment.getFile(),
+                        attachment.getSortOrder()))
                 .toList();
     }
 

@@ -91,7 +91,7 @@ class AssignmentSubmissionServiceTest {
                 studyMemberRepository,
                 notificationService,
                 mock(AssignmentAttachmentService.class),
-                mock(FileUrlGenerator.class),
+                new AssignmentAttachmentResponseAssembler(mock(FileUrlGenerator.class)),
                 userRepository,
                 new StudyMemberUserLocker(studyMemberRepository, userRepository),
                 new AssignmentAttachmentPolicy(),
