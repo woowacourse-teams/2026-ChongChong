@@ -119,6 +119,22 @@ public class AssignmentSubmission extends BaseEntity {
         return SubmissionStatus.from(submittedAt, assignment.getCloseAt(), now);
     }
 
+    // 과제 목록은 제출 대상이 아니면 제출 기록이 있어도 NOT_ASSIGNED로 보여 준다.
+    public SubmissionStatus submissionStatusForList(LocalDateTime now) {
+        if (!assigned) {
+            return SubmissionStatus.NOT_ASSIGNED;
+        }
+        return submissionStatus(now);
+    }
+
+    // 본인 제출 조회는 대상에서 빠졌어도 제출 기록이 있으면 제출 상태를 보여 준다.
+    public SubmissionStatus submissionStatusForSubmitter(LocalDateTime now) {
+        if (!assigned && !isSubmitted()) {
+            return SubmissionStatus.NOT_ASSIGNED;
+        }
+        return submissionStatus(now);
+    }
+
     private AssignmentSubmission(StudyMember member, Assignment assignment, String content, String link,
                                  LocalDateTime submittedAt) {
         this.member = member;
