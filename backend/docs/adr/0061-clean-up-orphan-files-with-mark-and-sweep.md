@@ -153,7 +153,12 @@ file:
 이를 막기 위해 PostgreSQL 카탈로그(`pg_constraint`)에서 `file_metadata(id)`를 참조하는 외래 키를 모두 조회하고,
 정리 작업이 검사하는 참조 목록과 일치하는지 단언하는 테스트를 둔다.
 정리 쿼리는 `FileReferences` 목록에서 참조 조건을 조립한다. 첨부 연결 시 쓰는 `existsAnyUsageByFileId`는
-기존 `FileMetaDataUsageRepositoryTest`가 참조별로 검증한다.
+`FileMetaDataUsageRepositoryTest`가 `FileReferences` 목록의 참조마다 파일을 연결해 사용 중으로 조회되는지 검증한다.
+목록에 새 참조를 추가하고 연결 검사에 반영하지 않으면 이 테스트가 실패한다.
+
+- 수정(2026-12-16): 처음에는 `existsAnyUsageByFileId`를 기존 테스트가 참조별로 검증한다고만 적었다. 그 테스트는
+  당시 5종 참조를 각각 확인했지만 `FileReferences` 목록과 연결되어 있지 않아, 새 참조를 목록에만 추가하면
+  카탈로그 테스트는 통과하고 첨부 연결 검사에서는 빠질 수 있었다. 목록을 기준으로 검증하도록 테스트를 바꿨다.
 
 ## 선택 이유
 
