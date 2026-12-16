@@ -84,8 +84,7 @@ public class AssignmentService {
         assignmentAccessPolicy.requireCanCreateAssignment(actor);
         Study study = studyRepository.getByIdForShareOrThrow(studyId);
 
-        List<StudyMember> submitters = getSubmitters(studyId, request.submissionTarget(), request.submitterIds()).stream()
-                .filter(member -> candidates.stream().anyMatch(candidate -> candidate.matches(member))).toList();
+        List<StudyMember> submitters = getSubmitters(studyId, request, candidates);
 
         LocalDateTime now = LocalDateTime.now(clock);
         Assignment assignment = Assignment.create(study, request.title(), request.content(), request.submissionMethod(),
@@ -116,8 +115,7 @@ public class AssignmentService {
         List<StudyMember> submitters = null;
         SubmissionTarget submissionTarget = request.submissionTarget();
         if (request.submitterIds() != null) {
-            submitters = getSubmittersByIds(studyId, request.submitterIds());
-            validateSubmitterCandidates(submitters, candidates);
+            submitters = getSubmittersByIds(studyId, request.submitterIds(), candidates);
             submissionTarget = null;
         }
 
@@ -260,11 +258,17 @@ public class AssignmentService {
                 .toList();
     }
 
-    private List<StudyMember> getSubmitters(Long studyId, SubmissionTarget submissionTarget,
-                                           List<Long> submitterIds) {
-        if (submitterIds != null) {
-            return getSubmittersByIds(studyId, submitterIds);
+    // 범위로 고른 대상은 잠금 전에 읽은 후보 중 지금도 남아 있는 멤버만 넣는다.
+    private List<StudyMember> getSubmitters(Long studyId, AssignmentCreateRequest request,
+                                           List<StudyMemberIdentityProjection> candidates) {
+        if (request.submitterIds() != null) {
+            return getSubmittersByIds(studyId, request.submitterIds(), candidates);
         }
+        return getSubmittersByTarget(studyId, request.submissionTarget()).stream()
+                .filter(member -> candidates.stream().anyMatch(candidate -> candidate.matches(member))).toList();
+    }
+
+    private List<StudyMember> getSubmittersByTarget(Long studyId, SubmissionTarget submissionTarget) {
         if (submissionTarget == null) {
             throw new AssignmentException(AssignmentErrorCode.INVALID_SUBMITTER_IDS);
         }
@@ -275,13 +279,16 @@ public class AssignmentService {
                 .filter(studyMember -> !studyMember.isLeader()).toList();
     }
 
-    private List<StudyMember> getSubmittersByIds(Long studyId, List<Long> submitterIds) {
+    // 직접 고른 대상에 잠금 전에 읽은 후보가 아닌 멤버(그 사이 가입한 멤버)가 있으면 생성·수정 모두 거부한다.
+    private List<StudyMember> getSubmittersByIds(Long studyId, List<Long> submitterIds,
+                                                 List<StudyMemberIdentityProjection> candidates) {
         List<StudyMember> members = studyMemberRepository.findAllByStudyId(studyId).stream()
                 .filter(member -> submitterIds.contains(member.getId())).toList();
         if (submitterIds.isEmpty() || new HashSet<>(submitterIds).size() != submitterIds.size()
                 || members.size() != submitterIds.size()) {
             throw new AssignmentException(AssignmentErrorCode.INVALID_SUBMITTER_IDS);
         }
+        validateSubmitterCandidates(members, candidates);
         return members;
     }
 
