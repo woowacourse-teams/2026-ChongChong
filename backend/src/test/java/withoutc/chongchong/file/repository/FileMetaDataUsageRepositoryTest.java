@@ -184,14 +184,15 @@ class FileMetaDataUsageRepositoryTest extends PostgresContainerTest {
     }
 
     private void link(Reference reference, FileMetadata file) {
-        switch (reference.table()) {
-            case "notice_attachments" -> {
+        // 같은 테이블에 새 참조 컬럼이 생겨도 기존 연결 방법으로 통과하지 않도록 테이블과 컬럼으로 고른다.
+        switch (reference.table() + "." + reference.column()) {
+            case "notice_attachments.file_id" -> {
                 Notice notice = Notice.create(saveStudy(), "공지 제목", "공지 내용");
                 notice.addAttachments(List.of(file));
                 entityManager.persist(notice);
             }
-            case "assignment_attachments" -> saveAssignment(saveStudy()).addAttachments(List.of(file));
-            case "submission_attachments" -> {
+            case "assignment_attachments.file_id" -> saveAssignment(saveStudy()).addAttachments(List.of(file));
+            case "submission_attachments.file_id" -> {
                 Study study = saveStudy();
                 StudyMember member = StudyMember.create(study, file.getOwner(), "제출자", null, StudyMemberRole.MEMBER);
                 entityManager.persist(member);
@@ -199,7 +200,7 @@ class FileMetaDataUsageRepositoryTest extends PostgresContainerTest {
                 submission.addAttachments(List.of(file));
                 entityManager.persist(submission);
             }
-            case "studies" -> {
+            case "studies.image_file_id" -> {
                 Study study = saveStudy();
                 entityManager.flush();
                 entityManager.createNativeQuery("UPDATE studies SET image_file_id = :fileId WHERE id = :studyId")
@@ -207,7 +208,7 @@ class FileMetaDataUsageRepositoryTest extends PostgresContainerTest {
                         .setParameter("studyId", study.getId())
                         .executeUpdate();
             }
-            case "users" -> file.getOwner().changeProfileImage(file);
+            case "users.profile_image_file_id" -> file.getOwner().changeProfileImage(file);
             default -> fail("%s 참조를 existsAnyUsageByFileId에 추가하고 이 테스트에 연결 방법을 추가해야 한다", reference);
         }
     }
