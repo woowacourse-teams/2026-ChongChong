@@ -36,6 +36,7 @@ import withoutc.chongchong.study.entity.StudyMember;
 public class Notice extends BaseEntity {
 
     private static final int MAX_TITLE_LENGTH = 100;
+    private static final int MAX_CONTENT_LENGTH = 10000;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -134,12 +135,19 @@ public class Notice extends BaseEntity {
     }
 
     private Notice(Study study, String title, String content) {
+        validateStudy(study);
         validateTitle(title);
         validateContent(content);
 
         this.study = study;
         this.title = title;
         this.content = content;
+    }
+
+    private static void validateStudy(Study study) {
+        if (study == null) {
+            throw new NoticeException(NoticeErrorCode.INVALID_NOTICE);
+        }
     }
 
     private static void validateTitle(String title) {
@@ -149,7 +157,7 @@ public class Notice extends BaseEntity {
     }
 
     private static void validateContent(String content) {
-        if (content == null || content.isBlank() || content.length() > 10000) {
+        if (content == null || content.isBlank() || content.length() > MAX_CONTENT_LENGTH) {
             throw new NoticeException(NoticeErrorCode.INVALID_CONTENT);
         }
     }

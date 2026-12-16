@@ -38,6 +38,9 @@ import withoutc.chongchong.study.entity.StudyMember;
 )
 public class AssignmentSubmission extends BaseEntity {
 
+    private static final int MAX_CONTENT_LENGTH = 10000;
+    private static final int MAX_LINK_LENGTH = 10000;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -141,13 +144,13 @@ public class AssignmentSubmission extends BaseEntity {
     }
 
     private void validateContent(String content) {
-        if (content != null && content.length() > 10000) {
+        if (content != null && content.length() > MAX_CONTENT_LENGTH) {
             throw new AssignmentException(AssignmentErrorCode.INVALID_CONTENT);
         }
     }
 
     private void validateLink(String link) {
-        if (link != null && link.length() > 10000) {
+        if (link != null && link.length() > MAX_LINK_LENGTH) {
             throw new AssignmentException(AssignmentErrorCode.INVALID_LINK);
         }
     }

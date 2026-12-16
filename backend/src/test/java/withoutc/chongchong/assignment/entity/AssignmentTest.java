@@ -28,6 +28,23 @@ class AssignmentTest {
     private final Study study = mock(Study.class);
 
     @Test
+    @DisplayName("과제 생성 시 스터디나 제출물 공개 범위가 없으면 거부한다")
+    void createWithoutRequiredValuesTest() {
+        assertErrorCode(() -> Assignment.create(null, "과제 제목", "과제 내용", "링크 제출",
+                SubmissionTarget.MEMBERS_ONLY, SubmissionVisibility.LEADER_ONLY, NOW.plusDays(1), NOW),
+                "INVALID_ASSIGNMENT");
+        assertErrorCode(() -> Assignment.create(study, "과제 제목", "과제 내용", "링크 제출",
+                SubmissionTarget.MEMBERS_ONLY, null, NOW.plusDays(1), NOW), "INVALID_ASSIGNMENT");
+    }
+
+    @Test
+    @DisplayName("제출 대상을 고르지 않고 만들 때 제출 대상 범위가 없으면 거부한다")
+    void createWithoutSubmissionTargetTest() {
+        assertErrorCode(() -> Assignment.create(study, "과제 제목", "과제 내용", "링크 제출", null,
+                SubmissionVisibility.LEADER_ONLY, NOW.plusDays(1), NOW), "INVALID_SUBMITTER_IDS");
+    }
+
+    @Test
     @DisplayName("과제 생성 시 제목, 내용, 제출 방법을 검증한다")
     void createWithInvalidTextTest() {
         assertInvalidCreate(" ", "과제 내용", "링크 제출", AssignmentErrorCode.INVALID_TITLE);

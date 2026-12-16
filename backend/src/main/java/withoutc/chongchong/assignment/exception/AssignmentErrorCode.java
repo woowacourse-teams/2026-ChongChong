@@ -13,6 +13,8 @@ public enum AssignmentErrorCode implements ErrorCode {
 
     INVALID_SUBMITTER_CHOICE(HttpStatus.BAD_REQUEST, "INVALID_SUBMITTER_CHOICE", "제출 대상 범위와 멤버 선택 중 하나만 보내 주세요."),
 
+    INVALID_ASSIGNMENT(HttpStatus.BAD_REQUEST, "INVALID_ASSIGNMENT", "과제의 필수 정보가 올바르지 않습니다."),
+
     INVALID_TITLE(HttpStatus.BAD_REQUEST, "INVALID_TITLE", "과제 제목이 올바르지 않습니다."),
 
     INVALID_CONTENT(HttpStatus.BAD_REQUEST, "INVALID_CONTENT", "과제 내용이 올바르지 않습니다."),
