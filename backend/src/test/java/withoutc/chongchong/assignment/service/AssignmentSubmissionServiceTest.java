@@ -17,6 +17,7 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,6 +27,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import withoutc.chongchong.assignment.controller.dto.AssignmentSubmitRequest;
 import withoutc.chongchong.assignment.controller.dto.AssignmentSubmitResponse;
+import withoutc.chongchong.assignment.controller.dto.SubmissionDetailResponse;
+import withoutc.chongchong.assignment.controller.dto.SubmissionListResponse.SubmissionSummary;
+import withoutc.chongchong.assignment.controller.dto.SubmissionListResponse;
 import withoutc.chongchong.assignment.entity.Assignment;
 import withoutc.chongchong.assignment.entity.AssignmentSubmission;
 import withoutc.chongchong.assignment.entity.SubmissionStatus;
@@ -257,6 +261,50 @@ class AssignmentSubmissionServiceTest {
 
         verify(assignmentAccessPolicy).requireCanReadSubmission(actor, assignment, submission);
         verifyNoInteractions(profileImageUrlResolver);
+    }
+
+    @Test
+    @DisplayName("제출물 상세의 프로필 이미지는 프로필 이미지 URL 해석 결과를 사용한다")
+    void getSubmissionDetailUsesResolvedProfileImageTest() {
+        Assignment assignment = assignmentWithId(ASSIGNMENT_ID);
+        StudyMember actor = studyMember(assignment, MEMBER_ID, StudyMemberRole.LEADER, "리더");
+        StudyMember owner = studyMember(assignment, 21L, StudyMemberRole.MEMBER, "제출자");
+        AssignmentSubmission submission = submissionWithId(300L, owner, assignment);
+        submission.submit("제출 내용", "https://example.com", NOW);
+        when(studyMemberRepository.getByStudyIdAndUserIdOrThrow(STUDY_ID, USER_ID)).thenReturn(actor);
+        when(assignmentRepository.getByIdAndStudyIdOrThrow(ASSIGNMENT_ID, STUDY_ID)).thenReturn(assignment);
+        when(assignmentSubmissionRepository.getByIdAndAssignmentIdOrThrow(300L, ASSIGNMENT_ID))
+                .thenReturn(submission);
+        when(profileImageUrlResolver.resolveForMembers(List.of(21L)))
+                .thenReturn(Map.of(21L, "https://cdn.example.com/profile-21.png"));
+
+        SubmissionDetailResponse response = assignmentSubmissionService.getSubmissionDetail(
+                USER_ID, STUDY_ID, ASSIGNMENT_ID, 300L);
+
+        assertThat(response.profileImage()).isEqualTo("https://cdn.example.com/profile-21.png");
+    }
+
+    @Test
+    @DisplayName("제출 목록의 프로필 이미지는 프로필 이미지 URL 해석 결과를 사용한다")
+    void getSubmissionListUsesResolvedProfileImageTest() {
+        Assignment assignment = assignmentWithId(ASSIGNMENT_ID);
+        StudyMember actor = studyMember(assignment, MEMBER_ID, StudyMemberRole.LEADER, "리더");
+        StudyMember owner = studyMember(assignment, 21L, StudyMemberRole.MEMBER, "제출자");
+        AssignmentSubmission submission = submissionWithId(300L, owner, assignment);
+        submission.submit("제출 내용", "https://example.com", NOW);
+        when(studyMemberRepository.getByStudyIdAndUserIdOrThrow(STUDY_ID, USER_ID)).thenReturn(actor);
+        when(assignmentRepository.getByIdAndStudyIdOrThrow(ASSIGNMENT_ID, STUDY_ID)).thenReturn(assignment);
+        when(assignmentSubmissionRepository.findAllByAssignmentIdAndSubmittedAtIsNotNull(ASSIGNMENT_ID))
+                .thenReturn(List.of(submission));
+        when(profileImageUrlResolver.resolveForMembers(List.of(21L)))
+                .thenReturn(Map.of(21L, "https://cdn.example.com/profile-21.png"));
+
+        SubmissionListResponse response = assignmentSubmissionService.getSubmissionList(
+                USER_ID, STUDY_ID, ASSIGNMENT_ID);
+
+        assertThat(response.submissions())
+                .extracting(SubmissionSummary::profileImage)
+                .containsExactly("https://cdn.example.com/profile-21.png");
     }
 
     @Test
