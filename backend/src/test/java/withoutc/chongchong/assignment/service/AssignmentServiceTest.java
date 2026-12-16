@@ -60,6 +60,7 @@ import withoutc.chongchong.study.exception.StudyMemberException;
 import withoutc.chongchong.study.repository.StudyMemberRepository;
 import withoutc.chongchong.study.repository.StudyRepository;
 import withoutc.chongchong.study.repository.projection.StudyMemberIdentityProjection;
+import withoutc.chongchong.study.service.StudyMemberUserLocker;
 import withoutc.chongchong.user.repository.UserRepository;
 import withoutc.chongchong.user.entity.User;
 import withoutc.chongchong.user.service.UserProfileImageUrlResolver;
@@ -114,7 +115,7 @@ class AssignmentServiceTest {
                 notificationService,
                 mock(AssignmentAttachmentService.class),
                 mock(FileUrlGenerator.class),
-                userRepository,
+                new StudyMemberUserLocker(studyMemberRepository, userRepository),
                 commentRepository,
                 clock,
                 assignmentAccessPolicy,

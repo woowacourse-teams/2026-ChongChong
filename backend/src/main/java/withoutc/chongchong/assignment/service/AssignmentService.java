@@ -6,7 +6,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -47,7 +46,7 @@ import withoutc.chongchong.study.entity.StudyMember;
 import withoutc.chongchong.study.repository.StudyMemberRepository;
 import withoutc.chongchong.study.repository.StudyRepository;
 import withoutc.chongchong.study.repository.projection.StudyMemberIdentityProjection;
-import withoutc.chongchong.user.repository.UserRepository;
+import withoutc.chongchong.study.service.StudyMemberUserLocker;
 import withoutc.chongchong.user.service.UserProfileImageUrlResolver;
 
 @Service
@@ -62,7 +61,7 @@ public class AssignmentService {
     private final NotificationService notificationService;
     private final AssignmentAttachmentService assignmentAttachmentService;
     private final FileUrlGenerator fileUrlGenerator;
-    private final UserRepository userRepository;
+    private final StudyMemberUserLocker studyMemberUserLocker;
     private final CommentRepository commentRepository;
 
     private final Clock clock;
@@ -77,9 +76,7 @@ public class AssignmentService {
     @Transactional
     public Assignment createAssignment(Long userId, Long studyId, AssignmentCreateRequest request) {
         studyMemberRepository.requireExistsByStudyIdAndUserId(studyId, userId);
-        List<StudyMemberIdentityProjection> candidates = studyMemberRepository.findIdentitiesByStudyId(studyId);
-        userRepository.findAllByIdInForShare(Stream.concat(Stream.of(userId), candidates.stream()
-                .map(StudyMemberIdentityProjection::userId)).distinct().sorted().toList());
+        List<StudyMemberIdentityProjection> candidates = studyMemberUserLocker.lockMemberUsers(studyId, userId);
         StudyMember actor = studyMemberRepository.getByStudyIdAndUserIdOrThrow(studyId, userId);
         assignmentAccessPolicy.requireCanCreateAssignment(actor);
         Study study = studyRepository.getByIdForShareOrThrow(studyId);
@@ -104,9 +101,7 @@ public class AssignmentService {
         studyMemberRepository.requireExistsByStudyIdAndUserId(studyId, userId);
         List<StudyMemberIdentityProjection> candidates = List.of();
         if (request.submitterIds() != null) {
-            candidates = studyMemberRepository.findIdentitiesByStudyId(studyId);
-            userRepository.findAllByIdInForShare(Stream.concat(Stream.of(userId), candidates.stream()
-                    .map(StudyMemberIdentityProjection::userId)).distinct().sorted().toList());
+            candidates = studyMemberUserLocker.lockMemberUsers(studyId, userId);
         }
         StudyMember actor = studyMemberRepository.getByStudyIdAndUserIdOrThrow(studyId, userId);
         assignmentAccessPolicy.requireCanUpdateAssignment(actor);
