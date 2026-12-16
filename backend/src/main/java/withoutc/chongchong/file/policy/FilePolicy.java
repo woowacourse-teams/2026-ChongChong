@@ -35,6 +35,18 @@ public class FilePolicy {
         }
     }
 
+    public void validateImageUrlIssuance(Long userId, Long ownerId, FileUploadStatus status) {
+        if (status == FileUploadStatus.DELETE_PENDING) {
+            throw new FileException(FileErrorCode.FILE_NOT_FOUND);
+        }
+        if (ownerId == null || !ownerId.equals(userId)) {
+            throw new FileException(FileErrorCode.FILE_NOT_OWNED);
+        }
+        if (!isCompleted(status)) {
+            throw new FileException(FileErrorCode.FILE_UPLOAD_NOT_COMPLETED);
+        }
+    }
+
     public void validateActualSize(long expectedSize, long actualSize) {
         if (expectedSize != actualSize) {
             throw new FileException(FileErrorCode.FILE_SIZE_MISMATCH);

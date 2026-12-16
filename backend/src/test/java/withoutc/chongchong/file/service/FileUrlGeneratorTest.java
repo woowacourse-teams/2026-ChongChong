@@ -6,11 +6,15 @@ import java.net.URI;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.Arrays;
 import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -21,6 +25,7 @@ import software.amazon.awssdk.auth.credentials.AwsBasicCredentials;
 import software.amazon.awssdk.auth.credentials.StaticCredentialsProvider;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
+import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 
 class FileUrlGeneratorTest {
 
@@ -46,6 +51,32 @@ class FileUrlGeneratorTest {
             String decodedUrl = URLDecoder.decode(url, StandardCharsets.UTF_8);
             assertThat(decodedUrl).contains("response-content-disposition=inline",
                     "response-content-type=" + contentType, "X-Amz-Signature=");
+        }
+    }
+
+    @Test
+    @DisplayName("이미지 서명 결과의 만료 시각은 URL에 서명한 유효기간과 일치한다")
+    void presignsImageWithSignedExpiration() {
+        try (S3Presigner presigner = S3Presigner.builder()
+                .region(Region.AP_NORTHEAST_2)
+                .credentialsProvider(StaticCredentialsProvider.create(
+                        AwsBasicCredentials.create("test-access-key", "test-secret-key")))
+                .build()) {
+            FileUrlGenerator generator = new FileUrlGenerator(presigner);
+            ReflectionTestUtils.setField(generator, "bucket", "test-bucket");
+            ReflectionTestUtils.setField(generator, "urlValidity", Duration.ofMinutes(10));
+
+            PresignedGetObjectRequest presigned = generator.presignImage("test/object", "image/png").orElseThrow();
+
+            Map<String, String> query = Arrays.stream(presigned.url().getQuery().split("&"))
+                    .map(part -> part.split("=", 2))
+                    .collect(Collectors.toMap(part -> part[0], part -> part[1]));
+            Instant signedAt = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
+                    .parse(query.get("X-Amz-Date"), Instant::from);
+            assertThat(query.get("X-Amz-Expires")).isEqualTo("600");
+            assertThat(Duration.between(signedAt.plusSeconds(600), presigned.expiration()))
+                    .isBetween(Duration.ZERO, Duration.ofSeconds(1));
+            assertThat(generator.presignImage("test/object", "application/pdf")).isEmpty();
         }
     }
 
