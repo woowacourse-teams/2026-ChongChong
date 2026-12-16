@@ -90,6 +90,7 @@ class AdrArchitectureTest {
 
     // [ADR] ADR-0013 현재 시각은 TimeConfig의 Clock으로 얻는다.
     // 아래 API 목록만 잡는 부분 검사다. 목록 밖의 시스템 시계 사용(예: Clock.systemUTC())은 잡지 않는다.
+    // callMethod에 인자 타입을 주지 않았으므로 인자 없는 now()만 잡는다. now(ZoneId) 오버로드도 시스템 시계를 쓰지만 잡지 않는다.
     @ArchTest
     static final ArchRule 현재_시각은_Clock으로_얻는다 = noClasses()
             .should().callMethod(java.time.LocalDateTime.class, "now")
