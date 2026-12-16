@@ -1,6 +1,7 @@
 package withoutc.chongchong.file.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.fail;
 
 import jakarta.persistence.EntityManager;
 import java.time.LocalDateTime;
@@ -10,6 +11,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
 import withoutc.chongchong.assignment.entity.Assignment;
@@ -18,6 +20,7 @@ import withoutc.chongchong.assignment.entity.SubmissionTarget;
 import withoutc.chongchong.assignment.entity.SubmissionVisibility;
 import withoutc.chongchong.file.entity.FileMetadata;
 import withoutc.chongchong.file.entity.FileUploadStatus;
+import withoutc.chongchong.file.repository.FileReferences.Reference;
 import withoutc.chongchong.notice.entity.Notice;
 import withoutc.chongchong.study.entity.Study;
 import withoutc.chongchong.study.entity.StudyMember;
@@ -144,6 +147,21 @@ class FileMetaDataUsageRepositoryTest extends PostgresContainerTest {
         assertThat(fileRepository.existsUserProfileImageByFileId(file.getId())).isFalse();
     }
 
+    // 정리 작업은 FileReferences 목록으로 참조를 검사하고, 첨부 연결은 existsAnyUsageByFileId의 JPQL로 검사한다.
+    // FileReferencesCatalogTest가 외래 키와 FileReferences를 맞추고, 이 테스트가 FileReferences와 JPQL을 맞춘다.
+    @ParameterizedTest
+    @MethodSource("cleanupReferences")
+    @DisplayName("정리 작업의 참조 목록에 있는 모든 참조를 첨부 연결 검사도 사용 중으로 조회한다")
+    void findEveryCleanupReferenceAsUsage(Reference reference) {
+        FileMetadata file = saveFile(FileUploadStatus.COMPLETED);
+        entityManager.flush();
+        link(reference, file);
+        entityManager.flush();
+        entityManager.clear();
+
+        assertThat(fileRepository.existsAnyUsageByFileId(file.getId())).isTrue();
+    }
+
     private void assertOnlyRequestedFileLinked(FileMetadata linkedFile) {
         FileMetadata unlinkedFile = saveFile(FileUploadStatus.COMPLETED);
         entityManager.flush();
@@ -159,6 +177,40 @@ class FileMetaDataUsageRepositoryTest extends PostgresContainerTest {
 
         assertThat(fileRepository.existsAnyUsageByFileId(fileId)).isFalse();
         assertThat(entityManager.find(FileMetadata.class, fileId).getStatus()).isEqualTo(FileUploadStatus.COMPLETED);
+    }
+
+    private static List<Reference> cleanupReferences() {
+        return FileReferences.ALL;
+    }
+
+    private void link(Reference reference, FileMetadata file) {
+        // 같은 테이블에 새 참조 컬럼이 생겨도 기존 연결 방법으로 통과하지 않도록 테이블과 컬럼으로 고른다.
+        switch (reference.table() + "." + reference.column()) {
+            case "notice_attachments.file_id" -> {
+                Notice notice = Notice.create(saveStudy(), "공지 제목", "공지 내용");
+                notice.addAttachments(List.of(file));
+                entityManager.persist(notice);
+            }
+            case "assignment_attachments.file_id" -> saveAssignment(saveStudy()).addAttachments(List.of(file));
+            case "submission_attachments.file_id" -> {
+                Study study = saveStudy();
+                StudyMember member = StudyMember.create(study, file.getOwner(), "제출자", null, StudyMemberRole.MEMBER);
+                entityManager.persist(member);
+                AssignmentSubmission submission = AssignmentSubmission.create(member, saveAssignment(study));
+                submission.addAttachments(List.of(file));
+                entityManager.persist(submission);
+            }
+            case "studies.image_file_id" -> {
+                Study study = saveStudy();
+                entityManager.flush();
+                entityManager.createNativeQuery("UPDATE studies SET image_file_id = :fileId WHERE id = :studyId")
+                        .setParameter("fileId", file.getId())
+                        .setParameter("studyId", study.getId())
+                        .executeUpdate();
+            }
+            case "users.profile_image_file_id" -> file.getOwner().changeProfileImage(file);
+            default -> fail("%s 참조를 existsAnyUsageByFileId에 추가하고 이 테스트에 연결 방법을 추가해야 한다", reference);
+        }
     }
 
     private FileMetadata saveFile(FileUploadStatus status) {
