@@ -21,7 +21,7 @@ import withoutc.chongchong.study.entity.StudyMember;
 import withoutc.chongchong.study.repository.StudyMemberRepository;
 import withoutc.chongchong.study.repository.StudyRepository;
 import withoutc.chongchong.study.repository.projection.StudyMemberIdentityProjection;
-import withoutc.chongchong.user.repository.UserRepository;
+import withoutc.chongchong.study.service.StudyMemberUserLocker;
 
 // 직전 회차가 마감된 반복 규칙마다 다음 회차를 만든다(ADR-0064).
 @Service
@@ -33,7 +33,7 @@ public class AssignmentRecurrenceGenerationService {
     private final AssignmentRepository assignmentRepository;
     private final StudyMemberRepository studyMemberRepository;
     private final StudyRepository studyRepository;
-    private final UserRepository userRepository;
+    private final StudyMemberUserLocker studyMemberUserLocker;
     private final NotificationService notificationService;
     private final AssignmentRecurrenceLogger logger;
     private final Clock clock;
@@ -46,7 +46,7 @@ public class AssignmentRecurrenceGenerationService {
     // 잠금 순서는 과제 생성·스터디 삭제와 같은 유저 → 스터디 → 규칙이다. 규칙을 먼저 잠그면 스터디 삭제와 교착될 수 있다.
     @Transactional
     public void generate(AssignmentRecurrenceCandidate candidate) {
-        List<StudyMemberIdentityProjection> members = lockMembers(candidate.studyId());
+        List<StudyMemberIdentityProjection> members = studyMemberUserLocker.lockMemberUsers(candidate.studyId());
         if (studyRepository.findByIdForShare(candidate.studyId()).isEmpty()) {
             return;
         }
@@ -86,13 +86,6 @@ public class AssignmentRecurrenceGenerationService {
         LocalDateTime now = LocalDateTime.now(clock);
         assignmentRecurrenceRepository.findDueByIdForUpdate(candidate.recurrenceId(), now)
                 .forEach(recurrence -> recurrence.postponeGeneration(now.plus(delay)));
-    }
-
-    private List<StudyMemberIdentityProjection> lockMembers(Long studyId) {
-        List<StudyMemberIdentityProjection> members = studyMemberRepository.findIdentitiesByStudyId(studyId);
-        userRepository.findAllByIdInForShare(members.stream().map(StudyMemberIdentityProjection::userId)
-                .distinct().sorted().toList());
-        return members;
     }
 
     // 대상이 0명이면 회차를 만들지 않고 넘어간다.

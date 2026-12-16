@@ -60,6 +60,7 @@ import withoutc.chongchong.study.exception.StudyMemberException;
 import withoutc.chongchong.study.repository.StudyMemberRepository;
 import withoutc.chongchong.study.repository.StudyRepository;
 import withoutc.chongchong.study.repository.projection.StudyMemberIdentityProjection;
+import withoutc.chongchong.study.service.StudyMemberUserLocker;
 import withoutc.chongchong.user.repository.UserRepository;
 import withoutc.chongchong.user.entity.User;
 
@@ -116,7 +117,7 @@ class NoticeServiceTest {
                 notificationService,
                 noticeAttachmentService,
                 fileUrlGenerator,
-                userRepository,
+                new StudyMemberUserLocker(studyMemberRepository, userRepository),
                 commentRepository,
                 noticeAccessPolicy,
                 clock

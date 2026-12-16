@@ -3,7 +3,6 @@ package withoutc.chongchong.notice.service;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.stream.Stream;
 import java.util.Map;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
@@ -37,7 +36,7 @@ import withoutc.chongchong.study.entity.Study;
 import withoutc.chongchong.study.entity.StudyMember;
 import withoutc.chongchong.study.repository.StudyMemberRepository;
 import withoutc.chongchong.study.repository.projection.StudyMemberIdentityProjection;
-import withoutc.chongchong.user.repository.UserRepository;
+import withoutc.chongchong.study.service.StudyMemberUserLocker;
 import withoutc.chongchong.study.repository.StudyRepository;
 
 @RequiredArgsConstructor
@@ -51,7 +50,7 @@ public class NoticeService {
     private final NotificationService notificationService;
     private final NoticeAttachmentService noticeAttachmentService;
     private final FileUrlGenerator fileUrlGenerator;
-    private final UserRepository userRepository;
+    private final StudyMemberUserLocker studyMemberUserLocker;
     private final CommentRepository commentRepository;
 
     private final NoticeAccessPolicy noticeAccessPolicy;
@@ -60,9 +59,7 @@ public class NoticeService {
     @Transactional
     public NoticeCreateResponse create(Long userId, Long studyId, NoticeCreateRequest request) {
         studyMemberRepository.requireExistsByStudyIdAndUserId(studyId, userId);
-        List<StudyMemberIdentityProjection> candidates = studyMemberRepository.findIdentitiesByStudyId(studyId);
-        userRepository.findAllByIdInForShare(Stream.concat(Stream.of(userId), candidates.stream()
-                .map(StudyMemberIdentityProjection::userId)).distinct().sorted().toList());
+        List<StudyMemberIdentityProjection> candidates = studyMemberUserLocker.lockMemberUsers(studyId, userId);
         StudyMember actor = studyMemberRepository.getByStudyIdAndUserIdOrThrow(studyId, userId);
         noticeAccessPolicy.requireCanCreateNotice(actor);
         Study study = studyRepository.getByIdForShareOrThrow(studyId);
@@ -89,7 +86,6 @@ public class NoticeService {
 
     @Transactional
     public void delete(Long userId, Long studyId, Long noticeId) {
-        studyMemberRepository.requireExistsByStudyIdAndUserId(studyId, userId);
         StudyMember actor = studyMemberRepository.getByStudyIdAndUserIdOrThrow(studyId, userId);
         noticeAccessPolicy.requireCanDeleteNotice(actor);
 
@@ -103,7 +99,6 @@ public class NoticeService {
 
     @Transactional
     public void update(Long userId, Long studyId, Long noticeId, NoticeUpdateRequest request) {
-        studyMemberRepository.requireExistsByStudyIdAndUserId(studyId, userId);
         StudyMember actor = studyMemberRepository.getByStudyIdAndUserIdOrThrow(studyId, userId);
         noticeAccessPolicy.requireCanUpdateNotice(actor);
 
