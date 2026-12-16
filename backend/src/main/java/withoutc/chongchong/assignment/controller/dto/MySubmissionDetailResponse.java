@@ -42,7 +42,7 @@ public record MySubmissionDetailResponse(
     }
 
     private static SubmissionStatus getSubmissionStatus(AssignmentSubmission submission, LocalDateTime now) {
-        if (!submission.isAssigned() && submission.getSubmittedAt() == null) {
+        if (!submission.isAssigned() && !submission.isSubmitted()) {
             return SubmissionStatus.NOT_ASSIGNED;
         }
         return submission.submissionStatus(now);

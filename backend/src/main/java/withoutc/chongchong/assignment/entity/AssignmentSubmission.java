@@ -137,10 +137,8 @@ public class AssignmentSubmission extends BaseEntity {
         return ownerId != null && ownerId.equals(member.getId());
     }
 
-    public boolean isSubmit(LocalDateTime now) {
-        SubmissionStatus status = submissionStatus(now);
-
-        return status == SubmissionStatus.SUBMITTED || status == SubmissionStatus.LATE_SUBMITTED;
+    public boolean isSubmitted() {
+        return submittedAt != null;
     }
 
     private void validateContent(String content) {

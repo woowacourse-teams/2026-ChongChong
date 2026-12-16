@@ -109,7 +109,7 @@ class AssignmentSubmissionConcurrencyTest extends PostgresContainerTest {
 
         assertThat(assignmentSubmissionRepository.findById(fixture.submissionId()))
                 .get()
-                .extracting(submission -> submission.getSubmittedAt() != null)
+                .extracting(AssignmentSubmission::isSubmitted)
                 .isEqualTo(true);
         assertThat(notificationRepository.findAll())
                 .filteredOn(notification -> notification.getType() == NotificationType.NEW)

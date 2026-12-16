@@ -131,7 +131,7 @@ class AssignmentSubmissionTest {
 
         assertThat(submission.submissionStatus(closeAt)).isEqualTo(SubmissionStatus.NOT_SUBMITTED);
         assertThat(submission.submissionStatus(closeAt.plusNanos(1))).isEqualTo(SubmissionStatus.MISSING);
-        assertThat(submission.isSubmit(closeAt.plusNanos(1))).isFalse();
+        assertThat(submission.isSubmitted()).isFalse();
     }
 
     @Test
@@ -142,7 +142,7 @@ class AssignmentSubmissionTest {
         submission.submit(null, null, closeAt);
 
         assertThat(submission.submissionStatus(closeAt.plusDays(1))).isEqualTo(SubmissionStatus.SUBMITTED);
-        assertThat(submission.isSubmit(closeAt.plusDays(1))).isTrue();
+        assertThat(submission.isSubmitted()).isTrue();
     }
 
     @Test
@@ -154,7 +154,7 @@ class AssignmentSubmissionTest {
         submission.submit("수정 내용", null, submittedAt.plusHours(1));
 
         assertThat(submission.submissionStatus(submittedAt.plusHours(1))).isEqualTo(SubmissionStatus.LATE_SUBMITTED);
-        assertThat(submission.isSubmit(submittedAt.plusHours(1))).isTrue();
+        assertThat(submission.isSubmitted()).isTrue();
         assertThat(submission.getSubmittedAt()).isEqualTo(submittedAt);
         assertThat(submission.getContent()).isEqualTo("수정 내용");
     }
