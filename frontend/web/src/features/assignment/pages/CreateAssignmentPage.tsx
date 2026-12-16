@@ -15,6 +15,7 @@ export default function CreateAssignmentPage() {
       <TopHeader left={<PrevButton />} middle={<TopHeader.Title>과제</TopHeader.Title>} />
       <Main>
         <AssignmentFormFunnel
+          draftScope={{ studyId, kind: 'assignment', mode: 'create' }}
           studyId={studyId}
           mode="create"
           onSubmit={mutate}

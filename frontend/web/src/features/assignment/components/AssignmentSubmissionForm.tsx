@@ -1,3 +1,9 @@
+import { z } from 'zod';
+import FormDraft, {
+  useDraftAutosave,
+  completedDraftAttachments,
+} from '../../../shared/modules/drafts/FormDraft';
+import type { DraftScope } from '../../../shared/modules/drafts/storage';
 import { Heading, Paragraph } from '../../../shared/ui/Typography';
 import { useState } from 'react';
 import AttachmentField from '../../../shared/widgets/attachments/AttachmentField';
@@ -14,6 +20,7 @@ import type { AssignmentSubmissionValue } from '../types';
 import { usePostHog } from '@posthog/react';
 
 interface Props {
+  draftScope?: DraftScope;
   initialValues?: AssignmentSubmissionValue;
   initialAttachments?: Attachment[];
   isSubmitting?: boolean;
@@ -48,7 +55,33 @@ const submitButtonStyle = {
   marginTop: tokens.spacing[5],
 } satisfies CSSProperties;
 
-export default function AssignmentSubmissionForm({
+const draftSchema = z.object({
+  content: z.string().max(ASSIGNMENT_SUBMISSION_CONTENT.length).nullish(),
+  link: z.string().max(ASSIGNMENT_SUBMISSION_LINK.length).optional(),
+});
+
+export default function AssignmentSubmissionForm(props: Props) {
+  if (!props.draftScope) return <AssignmentSubmissionFormFields {...props} />;
+  return (
+    <FormDraft
+      scope={props.draftScope}
+      schema={draftSchema}
+      initialValues={props.initialValues ?? emptyValues}
+      initialAttachments={props.initialAttachments}
+    >
+      {({ values, attachments }) => (
+        <AssignmentSubmissionFormFields
+          {...props}
+          initialValues={values}
+          initialAttachments={attachments}
+        />
+      )}
+    </FormDraft>
+  );
+}
+
+function AssignmentSubmissionFormFields({
+  draftScope,
   initialValues = emptyValues,
   initialAttachments,
   isSubmitting = false,
@@ -60,7 +93,7 @@ export default function AssignmentSubmissionForm({
     initialAttachments,
     kind: 'file',
     contentType: 'submission',
-    mode: initialValues === emptyValues ? 'create' : 'edit',
+    mode: draftScope?.mode ?? (initialValues === emptyValues ? 'create' : 'edit'),
   });
   const [submissionError, setSubmissionError] = useState<string>();
   const [content, handleContentChange] = useInputState(
@@ -75,6 +108,14 @@ export default function AssignmentSubmissionForm({
     return value;
   });
   const posthog = usePostHog();
+
+  const draftEvents = useDraftAutosave(
+    {
+      values: { content, link },
+      attachments: completedDraftAttachments(attachments.items),
+    },
+    {},
+  );
 
   const submitAssignment: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
@@ -102,7 +143,7 @@ export default function AssignmentSubmissionForm({
         내 제출
       </Heading>
 
-      <form css={formStyle} onSubmit={submitAssignment}>
+      <form {...draftEvents} css={formStyle} onSubmit={submitAssignment}>
         <TextAreaField
           id="assignment-submission-content"
           name="content"

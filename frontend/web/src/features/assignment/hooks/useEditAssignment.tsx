@@ -1,3 +1,4 @@
+import { useClearDraft } from '../../../shared/modules/drafts/FormDraft';
 import calendarQueries from '../../calendar/queries';
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { useMemo } from 'react';
@@ -17,14 +18,22 @@ interface Params {
 }
 
 export default function useEditAssignment({ studyId, assignmentId }: Params) {
+  const clearDraft = useClearDraft({
+    studyId,
+    kind: 'assignment',
+    mode: 'edit',
+    targetId: assignmentId,
+  });
   const toast = useToast();
   const posthog = usePostHog();
   const queryClient = useQueryClient();
   const completeFunnel = useCompleteFunnel();
   const { mutate, isPending, error } = useMutation({
+    onMutate: () => ({ clearDraft }),
     mutationFn: (values: UpdateAssignmentFormValues) =>
       updateAssignment(studyId, assignmentId, values),
-    onSuccess: (_data, values) => {
+    onSuccess: (_data, values, draftContext) => {
+      draftContext?.clearDraft();
       posthog?.capture('assignment_saved', {
         content_type: 'assignment',
         mode: 'edit',

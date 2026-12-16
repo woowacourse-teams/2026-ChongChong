@@ -12,6 +12,22 @@ const uploadRequest = z.object({
 let nextFileId = 1;
 
 export const handlers = [
+  // Provisional image URL renewal contract, pending backend deployment.
+  http.get(`${API_URL}/files/:fileId/image-url`, ({ request, params }) => {
+    const user = findUserFromHeader(request.headers);
+    if (!user) return new HttpResponse(null, { status: 401 });
+    const file = fileTable.findFirst((q) => q.where({ id: Number(params.fileId) }));
+    if (!file) return new HttpResponse(null, { status: 404 });
+    if (file.ownerUserId !== user.id) return new HttpResponse(null, { status: 403 });
+    if (file.status !== 'COMPLETED') return new HttpResponse(null, { status: 409 });
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.contentType))
+      return new HttpResponse(null, { status: 400 });
+    return HttpResponse.json({
+      fileId: file.id,
+      imageUrl: `${MOCK_UPLOAD_ORIGIN}/images/${file.id}`,
+      expiresAt: new Date(Date.now() + 600_000).toISOString(),
+    });
+  }),
   http.get(`${MOCK_UPLOAD_ORIGIN}/files/:fileId`, ({ params }) => {
     const file = fileTable.findFirst((q) => q.where({ id: Number(params.fileId) }));
     if (!file?.body || file.status !== 'COMPLETED') return new HttpResponse(null, { status: 404 });

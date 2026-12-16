@@ -1,3 +1,10 @@
+import { useLocation, useNavigate } from 'react-router';
+import { z } from 'zod';
+import FormDraft, {
+  useDraftAutosave,
+  completedDraftAttachments,
+} from '../../../shared/modules/drafts/FormDraft';
+import type { DraftScope } from '../../../shared/modules/drafts/storage';
 import { Suspense, useState } from 'react';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { ValidationError } from '../../../shared/api/error';
@@ -32,6 +39,7 @@ const STEP_FIELDS = {
 } satisfies Record<AssignmentStep, string[]>;
 
 interface AssignmentFormFunnelProps {
+  draftScope?: DraftScope;
   studyId: number;
   mode: 'create' | 'edit';
   initialValues?: Partial<CreateAssignmentFormValues>;
@@ -44,7 +52,49 @@ interface AssignmentFormFunnelProps {
   ) => void;
 }
 
-export default function AssignmentFormFunnel({
+const draftSchema = z.object({
+  title: z.string().max(ASSIGNMENT_TITLE.length).optional(),
+  content: z.string().max(ASSIGNMENT_CONTENT.length).optional(),
+  submissionMethod: z.string().max(ASSIGNMENT_CONTENT.length).optional(),
+  closeAt: z.string().optional(),
+  remindAts: z.array(z.string()).nullish(),
+  submitterIds: z.array(z.number().int().positive()).optional(),
+  submissionVisibility: z.enum(['ALL_STUDY_MEMBERS', 'LEADER_ONLY']).optional(),
+});
+
+export default function AssignmentFormFunnel(props: AssignmentFormFunnelProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const resetStep = () => {
+    void navigate(
+      { pathname: location.pathname, search: location.search, hash: location.hash },
+      {
+        replace: true,
+        state: { ...location.state, funnel: { ...location.state?.funnel, step: '내용' } },
+      },
+    );
+  };
+  if (!props.draftScope) return <AssignmentFormFunnelFields {...props} />;
+  return (
+    <FormDraft
+      scope={props.draftScope}
+      onReady={resetStep}
+      schema={draftSchema}
+      initialValues={props.initialValues ?? emptyValues}
+      initialAttachments={props.initialAttachments}
+    >
+      {({ values, attachments }) => (
+        <AssignmentFormFunnelFields
+          {...props}
+          initialValues={values}
+          initialAttachments={attachments}
+        />
+      )}
+    </FormDraft>
+  );
+}
+
+function AssignmentFormFunnelFields({
   studyId,
   mode,
   initialValues = emptyValues,
@@ -113,6 +163,22 @@ export default function AssignmentFormFunnel({
     if (delta < 0) history.go(delta);
   }
 
+  const draftEvents = useDraftAutosave(
+    {
+      values: {
+        title,
+        content,
+        submissionMethod,
+        closeAt,
+        remindAts,
+        submitterIds,
+        submissionVisibility,
+      },
+      attachments: completedDraftAttachments(attachments.items),
+    },
+    { closeAt, remindAts, submitterIds, submissionVisibility },
+  );
+
   const handleSubmit = () => {
     if (isSubmitting || !attachments.isReady || !submitterIds?.length) return;
 
@@ -134,7 +200,7 @@ export default function AssignmentFormFunnel({
   };
 
   return (
-    <>
+    <div css={{ display: 'contents' }} {...draftEvents}>
       {step === '내용' && (
         <AssignmentContentStep
           step={stepNumber}
@@ -195,6 +261,6 @@ export default function AssignmentFormFunnel({
           submitLabel={mode === 'edit' ? '과제 수정하기' : '과제 만들기'}
         />
       )}
-    </>
+    </div>
   );
 }

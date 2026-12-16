@@ -1,10 +1,11 @@
 import { http, HttpResponse } from 'msw';
 import { API_URL } from '../../../../config';
 import { AUTH_URLS } from '../urls';
+import { createMockAccessToken } from '../../../mocks/auth';
 
 const mockLoginResponse = {
   tokenType: 'Bearer',
-  accessToken: '1',
+  accessToken: createMockAccessToken(1),
   accessTokenExpiresAt: new Date('9999-12-31T23:59:59Z').toISOString(),
 };
 

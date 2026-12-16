@@ -40,6 +40,7 @@ function Content() {
 
   return (
     <AssignmentFormFunnel
+      draftScope={{ studyId, kind: 'assignment', mode: 'edit', targetId: assignmentId }}
       key={assignmentId}
       studyId={studyId}
       mode="edit"

@@ -1,3 +1,4 @@
+import { useClearDraft } from '../../../shared/modules/drafts/FormDraft';
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -15,14 +16,17 @@ interface Params {
 }
 
 export default function useCreateAssignment({ studyId }: Params) {
+  const clearDraft = useClearDraft({ studyId, kind: 'assignment', mode: 'create' });
   const queryClient = useQueryClient();
   const completeFunnel = useCompleteFunnel();
   const toast = useToast();
   const posthog = usePostHog();
 
   const { mutate, isPending, error } = useMutation({
+    onMutate: () => ({ clearDraft }),
     mutationFn: (body: CreateAssignmentFormValues) => createAssignment(studyId, body),
-    onSuccess: ({ assignmentId }, body) => {
+    onSuccess: ({ assignmentId }, body, draftContext) => {
+      draftContext?.clearDraft();
       queryClient.invalidateQueries({
         queryKey: assignmentQueries.lists(studyId),
       });

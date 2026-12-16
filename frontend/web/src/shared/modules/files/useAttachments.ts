@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Attachment, AttachmentItem } from './types';
 import { usePostHog } from '@posthog/react';
-import { AttachmentUploadError, uploadAttachment } from './api';
+import { AttachmentUploadError, getFileImageUrl, uploadAttachment } from './api';
 import { getFileContentType, validateAttachments } from './validation';
 
 interface Options {
@@ -20,6 +20,8 @@ export function useAttachments({ initialAttachments = [], kind, contentType, mod
       .map((file) => ({
         id: `existing-${file.fileId}`,
         name: file.originalFileName,
+        contentType: file.contentType,
+        size: file.size,
         imageUrl: file.imageUrl ?? undefined,
         fileId: file.fileId,
         status: 'completed',
@@ -36,6 +38,33 @@ export function useAttachments({ initialAttachments = [], kind, contentType, mod
     return () => {
       mounted.current = false;
     };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const images = currentItems.current.filter(
+      (item) =>
+        item.status === 'completed' &&
+        !item.imageUrl &&
+        ['image/jpeg', 'image/png', 'image/webp'].includes(item.contentType ?? ''),
+    );
+    images.forEach((item) => {
+      if (item.status !== 'completed') return;
+      void getFileImageUrl(item.fileId, controller.signal)
+        .then(({ imageUrl }) => {
+          if (controller.signal.aborted) return;
+          const next = currentItems.current.map((current) =>
+            current.id === item.id ? { ...current, imageUrl } : current,
+          );
+          currentItems.current = next;
+          setItems(next);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted)
+            setError('이미지 미리보기를 불러오지 못했어요. 작성 내용과 첨부 파일은 유지돼요.');
+        });
+    });
+    return () => controller.abort();
   }, []);
 
   function updateItems(next: AttachmentItem[]) {
@@ -66,6 +95,8 @@ export function useAttachments({ initialAttachments = [], kind, contentType, mod
     const added = files.map((file): AttachmentItem => ({
       id: `new-${nextId.current++}`,
       name: file.name,
+      contentType: getFileContentType(file),
+      size: file.size,
       previewFile: ['image/jpeg', 'image/png', 'image/webp'].includes(getFileContentType(file))
         ? file
         : undefined,

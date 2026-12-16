@@ -1,3 +1,4 @@
+import { useClearDraft } from '../../../shared/modules/drafts/FormDraft';
 import calendarQueries from '../../calendar/queries';
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { usePostHog } from '@posthog/react';
@@ -40,6 +41,7 @@ export default function EditNoticePage() {
 
 function Content() {
   const { studyId, noticeId } = useIntegerParams(['studyId', 'noticeId']);
+  const clearDraft = useClearDraft({ studyId, kind: 'notice', mode: 'edit', targetId: noticeId });
   const { data: notice } = useSuspenseQuery(noticeQueries.detail(studyId, noticeId));
   const { move } = usePageNavigation();
   const queryClient = useQueryClient();
@@ -47,9 +49,11 @@ function Content() {
   const posthog = usePostHog();
 
   const { mutate, isPending, error } = useMutation({
+    onMutate: () => ({ clearDraft }),
     mutationFn: (values: UpdateNoticeValue) => updateNotice(studyId, noticeId, values),
 
-    onSuccess: async (_data, values) => {
+    onSuccess: async (_data, values, draftContext) => {
+      draftContext?.clearDraft();
       posthog?.capture('notice_saved', {
         content_type: 'notice',
         mode: 'edit',
@@ -80,6 +84,7 @@ function Content() {
 
   return (
     <NoticeForm
+      draftScope={{ studyId, kind: 'notice', mode: 'edit', targetId: noticeId }}
       submitLabel="수정하기"
       isSubmitting={isPending}
       fieldErrors={fieldErrors}

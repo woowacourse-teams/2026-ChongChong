@@ -36,6 +36,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   server.resetHandlers();
+  // Browser drafts belong to one test's session, just like the mock database rows below.
+  localStorage.clear();
   commentTable.clear();
   userTable.clear();
   studyTable.clear();

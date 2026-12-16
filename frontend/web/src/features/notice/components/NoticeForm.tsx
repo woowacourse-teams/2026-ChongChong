@@ -1,3 +1,9 @@
+import { z } from 'zod';
+import FormDraft, {
+  useDraftAutosave,
+  completedDraftAttachments,
+} from '../../../shared/modules/drafts/FormDraft';
+import type { DraftScope } from '../../../shared/modules/drafts/storage';
 import { CSSProperties, memo, useState } from 'react';
 import type { SubmitEventHandler } from 'react';
 import Button from '../../../shared/ui/Button';
@@ -24,6 +30,7 @@ const formStyle = {
 } satisfies CSSProperties;
 
 interface NoticeFormProps {
+  draftScope?: DraftScope;
   initialValues?: NoticeFormValues;
   initialAttachments?: Attachment[];
   submitLabel: string;
@@ -37,7 +44,30 @@ const emptyValues: NoticeFormValues = {
   content: '',
 };
 
-export default function NoticeForm({
+const draftSchema = z.object({
+  title: z.string().max(NOTICE_TITLE.length),
+  content: z.string().max(NOTICE_CONTENT.length),
+  remindAts: z.array(z.string()).nullish(),
+});
+
+export default function NoticeForm(props: NoticeFormProps) {
+  if (!props.draftScope) return <NoticeFormFields {...props} />;
+  return (
+    <FormDraft
+      scope={props.draftScope}
+      schema={draftSchema}
+      initialValues={props.initialValues ?? emptyValues}
+      initialAttachments={props.initialAttachments}
+    >
+      {({ values, attachments }) => (
+        <NoticeFormFields {...props} initialValues={values} initialAttachments={attachments} />
+      )}
+    </FormDraft>
+  );
+}
+
+function NoticeFormFields({
+  draftScope,
   initialValues = emptyValues,
   initialAttachments,
   submitLabel,
@@ -49,7 +79,7 @@ export default function NoticeForm({
     initialAttachments,
     kind: 'image',
     contentType: 'notice',
-    mode: initialValues === emptyValues ? 'create' : 'edit',
+    mode: draftScope?.mode ?? (initialValues === emptyValues ? 'create' : 'edit'),
   });
   const [title, handleTitleChange] = useInputState(initialValues.title, (value, prevValue) => {
     if (value.length > NOTICE_TITLE.length) return prevValue;
@@ -65,6 +95,14 @@ export default function NoticeForm({
   const posthog = usePostHog();
   const [remindAts, setRemindAts] = useState(initialValues.remindAts);
 
+  const draftEvents = useDraftAutosave(
+    {
+      values: { title, content, remindAts },
+      attachments: completedDraftAttachments(attachments.items),
+    },
+    { remindAts },
+  );
+
   const submitNotice: SubmitEventHandler<HTMLFormElement> = (event) => {
     event.preventDefault();
     if (isSubmitting || !attachments.isReady) return;
@@ -77,7 +115,7 @@ export default function NoticeForm({
   };
 
   return (
-    <form css={formStyle} onSubmit={submitNotice}>
+    <form {...draftEvents} css={formStyle} onSubmit={submitNotice}>
       <InputField
         id="notice-title"
         label="제목"

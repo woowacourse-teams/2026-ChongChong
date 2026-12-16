@@ -1,3 +1,4 @@
+import { useClearDraft } from '../../../shared/modules/drafts/FormDraft';
 import CommentsPanel from '../../../shared/widgets/comments/CommentsPanel';
 import { Heading } from '../../../shared/ui/Typography';
 import { usePostHog } from '@posthog/react';
@@ -78,6 +79,12 @@ export default function CompletedAssignmentSubmission({
   studyId,
   submission,
 }: Props) {
+  const clearDraft = useClearDraft({
+    studyId,
+    kind: 'submission',
+    mode: 'edit',
+    targetId: assignmentId,
+  });
   const queryClient = useQueryClient();
   const [isEditing, setIsEditing] = useState(false);
   const toast = useToast();
@@ -86,10 +93,12 @@ export default function CompletedAssignmentSubmission({
   const href = submission.link?.startsWith('http') ? submission.link : `https://${submission.link}`;
 
   const { mutate, isPending, error } = useMutation({
+    onMutate: () => ({ clearDraft }),
     mutationFn: (values: AssignmentSubmissionValue) =>
       updateAssignmentSubmission(studyId, assignmentId, submission.submissionId, values),
 
-    onSuccess: async (_data, values) => {
+    onSuccess: async (_data, values, draftContext) => {
+      draftContext?.clearDraft();
       posthog?.capture('assignment_submission_saved', {
         content_type: 'submission',
         mode: 'edit',
@@ -125,6 +134,7 @@ export default function CompletedAssignmentSubmission({
 
   return isEditing ? (
     <AssignmentSubmissionForm
+      draftScope={{ studyId, kind: 'submission', mode: 'edit', targetId: assignmentId }}
       key={`${studyId}-${assignmentId}-${submission.submissionId}`}
       initialAttachments={submission.attachments}
       initialValues={{ content: submission.content ?? '', link: submission.link ?? '' }}

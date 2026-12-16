@@ -1,3 +1,4 @@
+import { useClearDraft } from '../../../shared/modules/drafts/FormDraft';
 import { usePostHog } from '@posthog/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ValidationError } from '../../../shared/api/error';
@@ -17,14 +18,22 @@ interface Props {
 }
 
 export default function MyAssignmentSubmission({ studyId, assignmentId, submission }: Props) {
+  const clearDraft = useClearDraft({
+    studyId,
+    kind: 'submission',
+    mode: 'create',
+    targetId: assignmentId,
+  });
   const queryClient = useQueryClient();
   const toast = useToast();
   const posthog = usePostHog();
 
   const { mutate, isPending, error } = useMutation({
+    onMutate: () => ({ clearDraft }),
     mutationFn: (values: AssignmentSubmissionValue) =>
       createAssignmentSubmission(studyId, assignmentId, values),
-    onSuccess: async (_data, values) => {
+    onSuccess: async (_data, values, draftContext) => {
+      draftContext?.clearDraft();
       posthog?.capture('assignment_submission_saved', {
         content_type: 'submission',
         mode: 'create',
@@ -56,6 +65,7 @@ export default function MyAssignmentSubmission({ studyId, assignmentId, submissi
     />
   ) : (
     <AssignmentSubmissionForm
+      draftScope={{ studyId, kind: 'submission', mode: 'create', targetId: assignmentId }}
       key={`${studyId}-${assignmentId}`}
       isSubmitting={isPending}
       onSubmit={mutate}

@@ -1,3 +1,4 @@
+import { useClearDraft } from '../../../shared/modules/drafts/FormDraft';
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { usePostHog } from '@posthog/react';
 import usePageNavigation from '../../../shared/hooks/usePageNavigation';
@@ -18,15 +19,18 @@ import StatusToast from '../../../shared/ui/toasts/StatusToast';
 
 export default function CreateNoticePage() {
   const { studyId } = useIntegerParams(['studyId']);
+  const clearDraft = useClearDraft({ studyId, kind: 'notice', mode: 'create' });
   const { move } = usePageNavigation();
   const queryClient = useQueryClient();
   const toast = useToast();
   const posthog = usePostHog();
 
   const { mutate, isPending, error } = useMutation({
+    onMutate: () => ({ clearDraft }),
     mutationFn: (values: NoticeFormValues) => createNotice(studyId, values),
 
-    onSuccess: async ({ noticeId }, values) => {
+    onSuccess: async ({ noticeId }, values, draftContext) => {
+      draftContext?.clearDraft();
       posthog?.capture('notice_saved', {
         content_type: 'notice',
         mode: 'create',
@@ -54,6 +58,7 @@ export default function CreateNoticePage() {
       <TopHeader left={<PrevButton />} middle={<TopHeader.Title>공지</TopHeader.Title>} />
       <Main>
         <NoticeForm
+          draftScope={{ studyId, kind: 'notice', mode: 'create' }}
           submitLabel="공지 올리기"
           isSubmitting={isPending}
           fieldErrors={fieldErrors}
