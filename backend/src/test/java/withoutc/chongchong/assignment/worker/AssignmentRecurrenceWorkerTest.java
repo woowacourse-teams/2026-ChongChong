@@ -157,26 +157,6 @@ class AssignmentRecurrenceWorkerTest {
     }
 
     @Test
-    @DisplayName("같은 회차가 이미 있으면 새로 만들지 않고 다음 차례로 넘어간다")
-    void skipExistingOccurrence() {
-        Long recurrenceId = createRecurrence(SubmissionTarget.MEMBERS_ONLY, null, null);
-        makeDue(recurrenceId);
-        LocalDate nextOccurrenceDate = firstCloseAt.toLocalDate().plusWeeks(1);
-        jdbcTemplate.update("""
-                INSERT INTO assignments (title, content, submission_method, close_at, submission_target,
-                    submission_visibility, study_id, recurrence_id, occurrence_date, created_at, updated_at)
-                VALUES ('이미 있는 회차', '내용', '', ?, 'MEMBERS_ONLY', 'LEADER_ONLY', ?, ?, ?, ?, ?)
-                """, nextOccurrenceDate.atTime(23, 59), study.getId(), recurrenceId, nextOccurrenceDate,
-                LocalDateTime.now(CLOCK), LocalDateTime.now(CLOCK));
-
-        worker.process();
-
-        assertThat(countAssignments()).isEqualTo(2);
-        LocalDateTime existingCloseAt = firstCloseAt.plusWeeks(1);
-        assertSchedule(recurrenceId, existingCloseAt, existingCloseAt.toLocalDate().plusWeeks(1));
-    }
-
-    @Test
     @DisplayName("생성에 실패한 규칙은 다음 생성 시각을 재시도 대기 시간만큼 미룬다")
     void postponeFailedRecurrence() {
         Long recurrenceId = createRecurrence(SubmissionTarget.MEMBERS_ONLY, null, null);

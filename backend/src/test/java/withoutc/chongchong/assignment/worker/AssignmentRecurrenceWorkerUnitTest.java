@@ -10,8 +10,10 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.sql.SQLException;
 import java.time.Duration;
 import java.util.List;
+import org.hibernate.exception.ConstraintViolationException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -54,12 +56,38 @@ class AssignmentRecurrenceWorkerUnitTest {
     @DisplayName("같은 회차가 이미 있으면 미루지 않고 그 회차를 건너뛴다")
     void skipExistingOccurrence() {
         when(generationService.findDueCandidates(100)).thenReturn(List.of(FIRST));
-        doThrow(new DataIntegrityViolationException("중복")).when(generationService).generate(FIRST);
+        doThrow(violation("uk_assignments_recurrence_occurrence")).when(generationService).generate(FIRST);
 
         worker(true).process();
 
         verify(generationService).skipExistingOccurrence(FIRST);
         verify(generationService, never()).postpone(any(), any());
+    }
+
+    @Test
+    @DisplayName("회차 유니크 제약이 아닌 무결성 위반은 건너뛰지 않고 미룬 뒤 다음 규칙을 처리한다")
+    void postponeOtherIntegrityViolation() {
+        when(generationService.findDueCandidates(100)).thenReturn(List.of(FIRST, SECOND));
+        doThrow(violation("ck_assignments_recurrence_occurrence_date")).when(generationService).generate(FIRST);
+
+        worker(true).process();
+
+        verify(logger).generationFailed(any(), any());
+        verify(generationService).postpone(FIRST, Duration.ofMinutes(10));
+        verify(generationService, never()).skipExistingOccurrence(any());
+        verify(generationService).generate(SECOND);
+    }
+
+    @Test
+    @DisplayName("제약 이름을 알 수 없는 무결성 위반은 미룬다")
+    void postponeIntegrityViolationWithoutConstraintName() {
+        when(generationService.findDueCandidates(100)).thenReturn(List.of(FIRST));
+        doThrow(new DataIntegrityViolationException("원인 없음")).when(generationService).generate(FIRST);
+
+        worker(true).process();
+
+        verify(generationService).postpone(FIRST, Duration.ofMinutes(10));
+        verify(generationService, never()).skipExistingOccurrence(any());
     }
 
     @Test
@@ -86,6 +114,12 @@ class AssignmentRecurrenceWorkerUnitTest {
         assertThatThrownBy(() -> new AssignmentRecurrenceProperties(true, Duration.ofMinutes(1), 0,
                 Duration.ofMinutes(10)))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    // 저장소는 Hibernate가 DB 오류에서 꺼낸 제약 이름을 원인으로 감싸 던진다.
+    private static DataIntegrityViolationException violation(String constraintName) {
+        return new DataIntegrityViolationException("무결성 위반",
+                new ConstraintViolationException("무결성 위반", new SQLException(), constraintName));
     }
 
     private AssignmentRecurrenceWorker worker(boolean enabled) {

@@ -1,6 +1,7 @@
 package withoutc.chongchong.assignment.worker;
 
 import lombok.RequiredArgsConstructor;
+import org.hibernate.exception.ConstraintViolationException;
 import org.springframework.context.ApplicationListener;
 import org.springframework.context.event.ContextClosedEvent;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -16,6 +17,8 @@ import withoutc.chongchong.assignment.service.AssignmentRecurrenceGenerationServ
 @Component
 @RequiredArgsConstructor
 public class AssignmentRecurrenceWorker implements ApplicationListener<ContextClosedEvent> {
+
+    private static final String OCCURRENCE_CONSTRAINT = "uk_assignments_recurrence_occurrence";
 
     private final AssignmentRecurrenceGenerationService generationService;
     private final AssignmentRecurrenceProperties properties;
@@ -46,13 +49,28 @@ public class AssignmentRecurrenceWorker implements ApplicationListener<ContextCl
     private void generate(AssignmentRecurrenceCandidate candidate) {
         try {
             generationService.generate(candidate);
-        } catch (DataIntegrityViolationException exception) {
-            logger.occurrenceExists(candidate.recurrenceId(), exception);
-            recover(() -> generationService.skipExistingOccurrence(candidate), candidate);
         } catch (RuntimeException exception) {
+            if (isExistingOccurrence(exception)) {
+                logger.occurrenceExists(candidate.recurrenceId(), exception);
+                recover(() -> generationService.skipExistingOccurrence(candidate), candidate);
+                return;
+            }
             logger.generationFailed(candidate.recurrenceId(), exception);
             recover(() -> generationService.postpone(candidate, properties.retryDelay()), candidate);
         }
+    }
+
+    // 회차 유니크 제약 위반만 이미 생성된 회차로 본다. 다른 무결성 위반은 건너뛸 회차가 없으므로 일반 실패처럼 미룬다.
+    private static boolean isExistingOccurrence(RuntimeException exception) {
+        if (!(exception instanceof DataIntegrityViolationException)) {
+            return false;
+        }
+        for (Throwable cause = exception.getCause(); cause != null; cause = cause.getCause()) {
+            if (cause instanceof ConstraintViolationException violation) {
+                return OCCURRENCE_CONSTRAINT.equalsIgnoreCase(violation.getConstraintName());
+            }
+        }
+        return false;
     }
 
     // 실패한 트랜잭션은 이미 롤백됐으므로 복구는 새 트랜잭션에서 한다. 복구마저 실패하면 다음 주기에 다시 시도한다.

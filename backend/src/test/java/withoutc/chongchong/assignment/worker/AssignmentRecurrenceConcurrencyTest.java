@@ -11,6 +11,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -121,7 +122,9 @@ class AssignmentRecurrenceConcurrencyTest extends PostgresContainerTest {
     void deleteStudyWhileGenerating() throws Exception {
         CountDownLatch firstGenerated = new CountDownLatch(1);
         CountDownLatch releaseFirst = new CountDownLatch(1);
+        AtomicInteger workerPid = new AtomicInteger();
         CompletableFuture<Void> worker = CompletableFuture.runAsync(() -> inTransaction(() -> {
+            workerPid.set(jdbcTemplate.queryForObject("SELECT pg_backend_pid()", Integer.class));
             generationService.generate(candidate);
             firstGenerated.countDown();
             await(releaseFirst);
@@ -130,7 +133,7 @@ class AssignmentRecurrenceConcurrencyTest extends PostgresContainerTest {
 
         CompletableFuture<Void> deletion = CompletableFuture.runAsync(
                 () -> studyService.deleteStudy(leaderUser.getId(), candidate.studyId()), executor);
-        Thread.sleep(300);
+        awaitLockWait(workerPid.get());
         assertThat(deletion).isNotDone();
         releaseFirst.countDown();
 
@@ -139,6 +142,25 @@ class AssignmentRecurrenceConcurrencyTest extends PostgresContainerTest {
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM assignment_recurrences", Integer.class))
                 .isZero();
         assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM assignments", Integer.class)).isZero();
+    }
+
+    private void awaitLockWait(int workerPid) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+        while (!hasLockWaiter(workerPid) && System.nanoTime() < deadline) {
+            Thread.sleep(20);
+        }
+        assertThat(hasLockWaiter(workerPid)).as("스터디 삭제가 워커 트랜잭션의 잠금을 기다려야 한다").isTrue();
+    }
+
+    private boolean hasLockWaiter(int workerPid) {
+        return Boolean.TRUE.equals(jdbcTemplate.queryForObject("""
+                SELECT EXISTS (
+                    SELECT 1 FROM pg_stat_activity
+                    WHERE datname = current_database()
+                      AND wait_event_type = 'Lock'
+                      AND ? = ANY(pg_blocking_pids(pid))
+                )
+                """, Boolean.class, workerPid));
     }
 
     private void inTransaction(Runnable runnable) {
