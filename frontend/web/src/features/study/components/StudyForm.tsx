@@ -46,19 +46,23 @@ export default function StudyForm({
   initialValues = defaultInitialValues,
 }: Props) {
   const profile = useStudyProfileImage({ initialImageUrl: initialValues.imageUrl, fieldErrors });
-  const [nameValue, handleNameValue] = useInputState(initialValues.name, (value, prevValue) => {
-    if (value.length > STUDY_NAME.length) return prevValue;
-    return value;
+  const [nameValue, handleNameValue] = useInputState(initialValues.name, {
+    transformValue: (value, prevValue) => {
+      if (value.length > STUDY_NAME.length) return prevValue;
+      return value;
+    },
   });
   const [descriptionValue, handleDescriptionValue] = useInputState(
     initialValues.description ?? '',
-    (value, prevValue) => {
-      if (value.length > STUDY_DESCRIPTION.length) return prevValue;
-      return value;
+    {
+      transformValue: (value, prevValue) => {
+        if (value.length > STUDY_DESCRIPTION.length) return prevValue;
+        return value;
+      },
     },
   );
   const posthog = usePostHog();
-  const [isPublic, , , toggle] = useBooleanState(initialValues.isPublic);
+  const [isPublic, { toggle }] = useBooleanState(initialValues.isPublic);
 
   function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();

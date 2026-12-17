@@ -100,9 +100,11 @@ const actionStyle = {
 export default function CommentEditor(props: Props) {
   const [content, handleContentChange] = useInputState(
     props.mode === 'edit' ? props.comment.content : '',
-    (value, prevValue) => {
-      if (value.trim().length > 1000) return prevValue;
-      return value;
+    {
+      transformValue: (value, prevValue) => {
+        if (value.trim().length > 1000) return prevValue;
+        return value;
+      },
     },
   );
   const queryClient = useQueryClient();
