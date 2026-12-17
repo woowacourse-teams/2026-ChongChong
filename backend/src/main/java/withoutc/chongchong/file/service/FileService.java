@@ -7,7 +7,9 @@ import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
+import withoutc.chongchong.file.controller.dto.FileImageUrlResponse;
 import withoutc.chongchong.file.controller.dto.PresignedUrlCreateRequest;
 import withoutc.chongchong.file.controller.dto.PresignedUrlCreateResponse;
 import withoutc.chongchong.file.entity.FileMetadata;
@@ -73,5 +75,16 @@ public class FileService {
         } catch (PessimisticLockingFailureException e) {
             throw new FileException(FileErrorCode.FILE_UPLOAD_BUSY, e);
         }
+    }
+
+    public FileImageUrlResponse reissueImageUrl(Long userId, Long fileId) {
+        FileMetadata file = fileMetaDataRepository.getByIdOrThrow(fileId);
+        filePolicy.validateImageUrlIssuance(userId, file.getOwnerId(), file.getStatus());
+
+        PresignedGetObjectRequest presignedRequest = fileUrlGenerator
+                .presignImage(file.getObjectKey(), file.getContentType())
+                .orElseThrow(() -> new FileException(FileErrorCode.UNSUPPORTED_IMAGE_FILE_TYPE));
+
+        return FileImageUrlResponse.from(file.getId(), presignedRequest);
     }
 }

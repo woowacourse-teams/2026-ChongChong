@@ -32,6 +32,11 @@ public interface FileMetaDataRepository extends JpaRepository<FileMetadata, Long
                 .orElseThrow(() -> new FileException(FileErrorCode.FILE_NOT_FOUND));
     }
 
+    default FileMetadata getByIdOrThrow(Long fileId) {
+        return findById(fileId)
+                .orElseThrow(() -> new FileException(FileErrorCode.FILE_NOT_FOUND));
+    }
+
     default FileMetadata getByIdForUpdateOrThrow(Long fileId) {
         return findByIdForUpdate(fileId)
                 .orElseThrow(() -> new FileException(FileErrorCode.FILE_NOT_FOUND));

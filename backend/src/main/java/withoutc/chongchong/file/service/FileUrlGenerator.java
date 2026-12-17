@@ -2,6 +2,7 @@ package withoutc.chongchong.file.service;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Optional;
 import java.util.Set;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,6 +10,7 @@ import org.springframework.http.ContentDisposition;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 import software.amazon.awssdk.services.s3.presigner.model.GetObjectPresignRequest;
+import software.amazon.awssdk.services.s3.presigner.model.PresignedGetObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PresignedPutObjectRequest;
 import software.amazon.awssdk.services.s3.presigner.model.PutObjectPresignRequest;
 
@@ -40,8 +42,14 @@ public class FileUrlGenerator {
     }
 
     public String generateImageUrl(String objectKey, String contentType) {
+        return presignImage(objectKey, contentType)
+                .map(presigned -> presigned.url().toString())
+                .orElse(null);
+    }
+
+    public Optional<PresignedGetObjectRequest> presignImage(String objectKey, String contentType) {
         if (!IMAGE_CONTENT_TYPES.contains(contentType)) {
-            return null;
+            return Optional.empty();
         }
         GetObjectPresignRequest request = GetObjectPresignRequest.builder()
                 .signatureDuration(urlValidity)
@@ -51,7 +59,7 @@ public class FileUrlGenerator {
                         .responseContentType(contentType)
                         .responseContentDisposition("inline"))
                 .build();
-        return s3Presigner.presignGetObject(request).url().toString();
+        return Optional.of(s3Presigner.presignGetObject(request));
     }
 
     public String generateDownloadUrl(String objectKey, String originalFileName) {

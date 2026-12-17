@@ -30,6 +30,8 @@ paths:
     $ref: './paths/files/presigned-url.yaml'
   /api/files/{fileId}/complete:
     $ref: './paths/files/complete.yaml'
+  /api/files/{fileId}/image-url:
+    $ref: './paths/files/image-url.yaml'
   /api/auth/csrf:
     $ref: './paths/auth/csrf.yaml'
   /api/auth/login:

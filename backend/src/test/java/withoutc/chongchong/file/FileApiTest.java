@@ -13,7 +13,13 @@ import static withoutc.chongchong.global.config.ApiPathConfig.API_PREFIX;
 import io.restassured.http.ContentType;
 import io.restassured.response.Response;
 import java.net.URI;
+import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.OptionalLong;
@@ -22,6 +28,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,6 +42,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.annotation.DirtiesContext;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -431,6 +439,125 @@ class FileApiTest extends PostgresContainerTest {
         assertThat(fileRepository.count()).isZero();
     }
 
+    @Test
+    @DisplayName("게시물에 연결하지 않은 완료 이미지도 fileId로 새 조회 URL과 서명 만료 시각을 받는다")
+    void reissueImageUrlForUnlinkedFile() {
+        Long fileId = createCompletedFile("image/png");
+        Instant before = Instant.now();
+
+        Response response = imageUrl(userId, fileId);
+
+        response.then().statusCode(200);
+        assertThat(response.jsonPath().getLong("fileId")).isEqualTo(fileId);
+        URI url = URI.create(response.jsonPath().getString("imageUrl"));
+        Map<String, String> query = queryOf(url);
+        assertThat(url.getPath()).isEqualTo("/uploads/image");
+        assertThat(query.get("X-Amz-Signature")).isNotBlank();
+        assertThat(query.get("X-Amz-Expires")).isEqualTo("180");
+        assertThat(query.get("response-content-type")).isEqualTo("image/png");
+        assertThat(query.get("response-content-disposition")).isEqualTo("inline");
+        Instant expiresAt = Instant.parse(response.jsonPath().getString("expiresAt"));
+        assertThat(expiresAt).isBetween(before.plusSeconds(179), Instant.now().plusSeconds(181));
+        assertThat(Duration.between(signedExpiration(query), expiresAt)).isBetween(Duration.ZERO, Duration.ofSeconds(1));
+        assertThat(fileRepository.findById(fileId).orElseThrow().getStatus()).isEqualTo(FileUploadStatus.COMPLETED);
+    }
+
+    @Test
+    @DisplayName("이전 조회 URL이 만료된 뒤 다시 요청하면 새 서명과 만료 시각을 받는다")
+    void reissueImageUrlAfterExpiration() throws InterruptedException {
+        Long fileId = createCompletedFile("image/webp");
+        Duration urlValidity = (Duration) ReflectionTestUtils.getField(generator, "urlValidity");
+        ReflectionTestUtils.setField(generator, "urlValidity", Duration.ofSeconds(1));
+        try {
+            Response first = imageUrl(userId, fileId);
+            Instant firstExpiresAt = Instant.parse(first.jsonPath().getString("expiresAt"));
+            Thread.sleep(Math.max(0, Duration.between(Instant.now(), firstExpiresAt).toMillis()) + 1100);
+            assertThat(Instant.now()).isAfter(firstExpiresAt);
+
+            Response second = imageUrl(userId, fileId);
+
+            second.then().statusCode(200);
+            Instant secondExpiresAt = Instant.parse(second.jsonPath().getString("expiresAt"));
+            assertThat(secondExpiresAt).isAfter(Instant.now()).isAfter(firstExpiresAt);
+            assertThat(second.jsonPath().getString("imageUrl")).isNotEqualTo(first.jsonPath().getString("imageUrl"));
+            assertThat(URI.create(second.jsonPath().getString("imageUrl")).getPath()).isEqualTo("/uploads/image");
+        } finally {
+            ReflectionTestUtils.setField(generator, "urlValidity", urlValidity);
+        }
+    }
+
+    @Test
+    @DisplayName("다른 사용자와 비인증 사용자는 이미지 조회 URL을 받을 수 없다")
+    void rejectsImageUrlForOtherOwnerAndAnonymous() {
+        Long fileId = createCompletedFile("image/jpeg");
+        Long otherId = userRepository.saveAndFlush(User.create("다른 사용자", null)).getId();
+
+        Response response = imageUrl(otherId, fileId);
+
+        response.then().statusCode(403);
+        assertThat(response.jsonPath().getString("code")).isEqualTo("FILE_NOT_OWNED");
+        given().port(port).basePath(API_PREFIX).get("/files/{fileId}/image-url", fileId)
+                .then().statusCode(401);
+    }
+
+    @Test
+    @DisplayName("다른 사용자의 삭제 예정 파일도 삭제 예정임을 드러내지 않고 403으로 거절한다")
+    void rejectsImageUrlForOtherOwnersDeletingFile() {
+        Long fileId = createCompletedFile("image/png");
+        FileMetadata file = fileRepository.findById(fileId).orElseThrow();
+        file.markForDeletion();
+        fileRepository.saveAndFlush(file);
+        Long otherId = userRepository.saveAndFlush(User.create("다른 사용자", null)).getId();
+
+        Response response = imageUrl(otherId, fileId);
+
+        response.then().statusCode(403);
+        assertThat(response.jsonPath().getString("code")).isEqualTo("FILE_NOT_OWNED");
+    }
+
+    @Test
+    @DisplayName("업로드가 완료되지 않은 파일은 이미지 조회 URL을 받을 수 없다")
+    void rejectsImageUrlForPendingFile() {
+        Long fileId = fileRepository.saveAndFlush(FileMetadata.create(userRepository.findById(userId).orElseThrow(),
+                "사진.png", "uploads/image", "image/png", 1024)).getId();
+
+        Response response = imageUrl(userId, fileId);
+
+        response.then().statusCode(409);
+        assertThat(response.jsonPath().getString("code")).isEqualTo("FILE_UPLOAD_NOT_COMPLETED");
+    }
+
+    @Test
+    @DisplayName("삭제 예정이거나 삭제된 파일은 이미지 조회 URL을 받을 수 없다")
+    void rejectsImageUrlForDeletingOrDeletedFile() {
+        Long deletingId = createCompletedFile("image/png");
+        FileMetadata deleting = fileRepository.findById(deletingId).orElseThrow();
+        deleting.markForDeletion();
+        fileRepository.saveAndFlush(deleting);
+        Long deletedId = fileRepository.saveAndFlush(FileMetadata.create(userRepository.findById(userId).orElseThrow(),
+                "사진.png", "uploads/deleted-image", "image/png", 1024)).getId();
+        fileRepository.deleteById(deletedId);
+
+        Response deletingResponse = imageUrl(userId, deletingId);
+        Response deletedResponse = imageUrl(userId, deletedId);
+
+        deletingResponse.then().statusCode(404);
+        assertThat(deletingResponse.jsonPath().getString("code")).isEqualTo("FILE_NOT_FOUND");
+        deletedResponse.then().statusCode(404);
+        assertThat(deletedResponse.jsonPath().getString("code")).isEqualTo("FILE_NOT_FOUND");
+    }
+
+    @Test
+    @DisplayName("이미지 조회를 지원하지 않는 형식은 조회 URL을 받을 수 없다")
+    void rejectsImageUrlForUnsupportedType() {
+        Long fileId = createCompletedFile("application/pdf");
+
+        Response response = imageUrl(userId, fileId);
+
+        response.then().statusCode(400);
+        assertThat(response.jsonPath().getString("code")).isEqualTo("UNSUPPORTED_IMAGE_FILE_TYPE");
+    }
+
     private Response request(Long ownerId, Object body) {
         return testAuthRequest.givenAuthenticatedUser(ownerId).port(port)
                 .contentType(ContentType.JSON).body(body).post("/files/presigned-url");
@@ -439,6 +566,31 @@ class FileApiTest extends PostgresContainerTest {
     private Long createPendingFile(long size) {
         return fileRepository.saveAndFlush(FileMetadata.create(userRepository.findById(userId).orElseThrow(),
                 "파일.pdf", "uploads/test", "application/pdf", size)).getId();
+    }
+
+    private Long createCompletedFile(String contentType) {
+        FileMetadata file = FileMetadata.create(userRepository.findById(userId).orElseThrow(),
+                "사진", "uploads/image", contentType, 1024);
+        file.completeUpload();
+        return fileRepository.saveAndFlush(file).getId();
+    }
+
+    private Response imageUrl(Long ownerId, Long fileId) {
+        return testAuthRequest.givenAuthenticatedUser(ownerId).port(port)
+                .get("/files/{fileId}/image-url", fileId);
+    }
+
+    private Map<String, String> queryOf(URI url) {
+        return Arrays.stream(url.getRawQuery().split("&"))
+                .map(part -> part.split("=", 2))
+                .collect(Collectors.toMap(part -> part[0],
+                        part -> URLDecoder.decode(part[1], StandardCharsets.UTF_8)));
+    }
+
+    private Instant signedExpiration(Map<String, String> query) {
+        Instant signedAt = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC)
+                .parse(query.get("X-Amz-Date"), Instant::from);
+        return signedAt.plusSeconds(Long.parseLong(query.get("X-Amz-Expires")));
     }
 
     private Response complete(Long ownerId, Long fileId) {
