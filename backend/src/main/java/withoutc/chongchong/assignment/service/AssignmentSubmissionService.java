@@ -26,7 +26,6 @@ import withoutc.chongchong.assignment.policy.AssignmentAttachmentPolicy;
 import withoutc.chongchong.assignment.repository.AssignmentRepository;
 import withoutc.chongchong.assignment.repository.AssignmentSubmissionRepository;
 import withoutc.chongchong.file.entity.FileMetadata;
-import withoutc.chongchong.file.service.FileUrlGenerator;
 import withoutc.chongchong.notification.service.NotificationService;
 import withoutc.chongchong.study.entity.StudyMember;
 import withoutc.chongchong.study.entity.StudyMemberRole;
@@ -46,7 +45,7 @@ public class AssignmentSubmissionService {
     private final StudyMemberRepository studyMemberRepository;
     private final NotificationService notificationService;
     private final AssignmentAttachmentService assignmentAttachmentService;
-    private final FileUrlGenerator fileUrlGenerator;
+    private final AssignmentAttachmentResponseAssembler attachmentResponseAssembler;
     private final UserRepository userRepository;
     private final StudyMemberUserLocker studyMemberUserLocker;
 
@@ -134,14 +133,13 @@ public class AssignmentSubmissionService {
         StudyMember submitter = submission.getMember();
         String profileImageUrl = profileImageUrlResolver.resolveForMembers(List.of(submitter.getId()))
                 .get(submitter.getId());
-        return new SubmissionDetailResponse(submission.getId(), submitter.getName(), profileImageUrl,
-                submission.getSubmittedAt(), submission.getContent(), submission.getLink(), attachments);
+        return SubmissionDetailResponse.of(submission, profileImageUrl, attachments);
     }
 
     public SubmissionListResponse getSubmissionList(Long userId, Long studyId, Long assignmentId) {
         StudyMember actor = studyMemberRepository.getByStudyIdAndUserIdOrThrow(studyId, userId);
         Assignment assignment = assignmentRepository.getByIdAndStudyIdOrThrow(assignmentId, studyId);
-        assignmentAccessPolicy.requireCanReadSubmissionList(assignment, actor);
+        assignmentAccessPolicy.requireCanReadSubmissionList(actor, assignment);
 
         List<AssignmentSubmission> submissions = assignmentSubmissionRepository
                 .findAllByAssignmentIdAndSubmittedAtIsNotNull(assignmentId);
@@ -149,22 +147,16 @@ public class AssignmentSubmissionService {
                 submissions.stream().map(submission -> submission.getMember().getId()).toList());
 
         LocalDateTime now = LocalDateTime.now(clock);
-        return SubmissionListResponse.from(submissions.stream().map(
-                submission -> new SubmissionSummary(submission.getId(), submission.getMember().getName(),
-                        imageUrls.get(submission.getMember().getId()), submission.submissionStatus(now),
-                        submission.getSubmittedAt())).toList());
+        return SubmissionListResponse.from(submissions.stream()
+                .map(submission -> SubmissionSummary.of(now, submission,
+                        imageUrls.get(submission.getMember().getId())))
+                .toList());
     }
 
     private List<AssignmentAttachmentResponse> createAttachmentResponses(AssignmentSubmission submission) {
         return submission.getAttachments().stream()
-                .map(attachment -> {
-                    FileMetadata file = attachment.getFile();
-                    String imageUrl = fileUrlGenerator.generateImageUrl(
-                            file.getObjectKey(), file.getContentType());
-                    String downloadUrl = fileUrlGenerator.generateDownloadUrl(
-                            file.getObjectKey(), file.getOriginalFileName());
-                    return AssignmentAttachmentResponse.of(file, attachment.getSortOrder(), imageUrl, downloadUrl);
-                })
+                .map(attachment -> attachmentResponseAssembler.assemble(attachment.getFile(),
+                        attachment.getSortOrder()))
                 .toList();
     }
 
