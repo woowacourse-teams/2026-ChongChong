@@ -63,16 +63,17 @@ export default function AssignmentSubmissionForm({
     mode: initialValues === emptyValues ? 'create' : 'edit',
   });
   const [submissionError, setSubmissionError] = useState<string>();
-  const [content, handleContentChange] = useInputState(
-    initialValues.content ?? '',
-    (value, prevValue) => {
+  const [content, handleContentChange] = useInputState(initialValues.content, {
+    transformValue: (value, prevValue) => {
       if (value.length > ASSIGNMENT_SUBMISSION_CONTENT.length) return prevValue;
       return value;
     },
-  );
-  const [link, handleLinkChange] = useInputState(initialValues.link ?? '', (value, prevValue) => {
-    if (value.length > ASSIGNMENT_SUBMISSION_LINK.length) return prevValue;
-    return value;
+  });
+  const [link, handleLinkChange] = useInputState(initialValues.link, {
+    transformValue: (value, prevValue) => {
+      if (value.length > ASSIGNMENT_SUBMISSION_LINK.length) return prevValue;
+      return value;
+    },
   });
   const posthog = usePostHog();
 

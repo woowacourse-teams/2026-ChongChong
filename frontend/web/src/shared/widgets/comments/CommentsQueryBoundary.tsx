@@ -21,7 +21,7 @@ export default function CommentsQueryBoundary({
 }: PropsWithChildren<{ focusCommentId?: number | null }>) {
   return (
     <QueryErrorResetBoundary>
-      {({ reset }) => (
+      {({ reset }: { reset: () => void }) => (
         <ErrorBoundary
           onReset={reset}
           resetKeys={[focusCommentId]}

@@ -20,7 +20,7 @@ export default function useInfiniteScroll({ hasNextPage, fetchNextPage, isFetchi
     [hasNextPage, fetchNextPage, isFetching],
   );
 
-  const callbackRef = useIntersectionObserver(fetchNext, { rootMargin: '200px' });
+  const callbackRef = useIntersectionObserver({ onIntersect: fetchNext, rootMargin: '200px' });
 
   return callbackRef;
 }
