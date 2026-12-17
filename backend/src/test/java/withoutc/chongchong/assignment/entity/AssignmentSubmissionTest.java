@@ -131,7 +131,7 @@ class AssignmentSubmissionTest {
 
         assertThat(submission.submissionStatus(closeAt)).isEqualTo(SubmissionStatus.NOT_SUBMITTED);
         assertThat(submission.submissionStatus(closeAt.plusNanos(1))).isEqualTo(SubmissionStatus.MISSING);
-        assertThat(submission.isSubmit(closeAt.plusNanos(1))).isFalse();
+        assertThat(submission.isSubmitted()).isFalse();
     }
 
     @Test
@@ -142,7 +142,7 @@ class AssignmentSubmissionTest {
         submission.submit(null, null, closeAt);
 
         assertThat(submission.submissionStatus(closeAt.plusDays(1))).isEqualTo(SubmissionStatus.SUBMITTED);
-        assertThat(submission.isSubmit(closeAt.plusDays(1))).isTrue();
+        assertThat(submission.isSubmitted()).isTrue();
     }
 
     @Test
@@ -154,9 +154,35 @@ class AssignmentSubmissionTest {
         submission.submit("수정 내용", null, submittedAt.plusHours(1));
 
         assertThat(submission.submissionStatus(submittedAt.plusHours(1))).isEqualTo(SubmissionStatus.LATE_SUBMITTED);
-        assertThat(submission.isSubmit(submittedAt.plusHours(1))).isTrue();
+        assertThat(submission.isSubmitted()).isTrue();
         assertThat(submission.getSubmittedAt()).isEqualTo(submittedAt);
         assertThat(submission.getContent()).isEqualTo("수정 내용");
+    }
+
+    @Test
+    @DisplayName("과제 목록은 제출 대상에서 빠지면 제출 기록이 있어도 대상 아님으로 보여 준다")
+    void submissionStatusForListTest() {
+        AssignmentSubmission notSubmitted = createSubmission();
+        AssignmentSubmission submitted = createSubmission();
+        submitted.submit("내용", null, NOW);
+        notSubmitted.unassign();
+        submitted.unassign();
+
+        assertThat(notSubmitted.submissionStatusForList(NOW)).isEqualTo(SubmissionStatus.NOT_ASSIGNED);
+        assertThat(submitted.submissionStatusForList(NOW)).isEqualTo(SubmissionStatus.NOT_ASSIGNED);
+    }
+
+    @Test
+    @DisplayName("본인 제출 조회는 제출 대상에서 빠져도 제출 기록이 있으면 제출 상태를 보여 준다")
+    void submissionStatusForSubmitterTest() {
+        AssignmentSubmission notSubmitted = createSubmission();
+        AssignmentSubmission submitted = createSubmission();
+        submitted.submit("내용", null, NOW);
+        notSubmitted.unassign();
+        submitted.unassign();
+
+        assertThat(notSubmitted.submissionStatusForSubmitter(NOW)).isEqualTo(SubmissionStatus.NOT_ASSIGNED);
+        assertThat(submitted.submissionStatusForSubmitter(NOW)).isEqualTo(SubmissionStatus.SUBMITTED);
     }
 
     private AssignmentSubmission createSubmission() {

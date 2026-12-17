@@ -24,7 +24,6 @@ import withoutc.chongchong.assignment.controller.dto.AssignmentUpdateRequest;
 import withoutc.chongchong.assignment.entity.Assignment;
 import withoutc.chongchong.assignment.entity.AssignmentSort;
 import withoutc.chongchong.assignment.entity.AssignmentAttachment;
-import withoutc.chongchong.assignment.entity.AssignmentSubmission;
 import withoutc.chongchong.assignment.entity.SubmissionStatus;
 import withoutc.chongchong.assignment.entity.SubmissionTarget;
 import withoutc.chongchong.assignment.exception.AssignmentErrorCode;
@@ -294,13 +293,6 @@ public class AssignmentService {
         }
     }
 
-    private SubmissionStatus getAssignmentListSubmissionStatus(AssignmentSubmission submission, LocalDateTime now) {
-        if (!submission.isAssigned()) {
-            return SubmissionStatus.NOT_ASSIGNED;
-        }
-        return submission.submissionStatus(now);
-    }
-
     private List<AssignmentSummaryResponse> createAssignmentSummaries(StudyMember member,
                                                                       List<Assignment> assignments) {
 
@@ -313,7 +305,7 @@ public class AssignmentService {
         Map<Long, SubmissionStatus> submissionStatusByAssignmentId = assignmentSubmissionRepository
                 .findAllByAssignmentIdInAndMemberId(assignmentIds, member.getId())
                 .stream().collect(Collectors.toMap(submission -> submission.getAssignment().getId(),
-                        submission -> getAssignmentListSubmissionStatus(submission, now)));
+                        submission -> submission.submissionStatusForList(now)));
 
         if (member.isLeader()) {
             Map<Long, AssignmentProgressProjection> progressByAssignmentId = assignmentRepository

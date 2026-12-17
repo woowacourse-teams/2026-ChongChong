@@ -67,7 +67,7 @@ public class AssignmentSubmissionService {
                 assignmentId, actor.getId());
         assignmentAccessPolicy.requireCanSubmitAssignment(actor, submission);
         LocalDateTime now = LocalDateTime.now(clock);
-        boolean isFirstSubmit = !submission.isSubmit(now);
+        boolean isFirstSubmit = !submission.isSubmitted();
 
         List<FileMetadata> files = prepareAttachments(userId, submission, request);
         assignmentAttachmentPolicy.validateSubmission(request.content(), request.link(), files);

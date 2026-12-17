@@ -59,7 +59,7 @@ public class CommentTargetResolver {
 
     void requireCanCreate(StudyMember actor, ResolvedTarget target) {
         requireCanRead(actor, target);
-        if (target.submission() != null && target.submission().getSubmittedAt() == null) {
+        if (target.submission() != null && !target.submission().isSubmitted()) {
             throw new CommentException(CommentErrorCode.TARGET_NOT_READY);
         }
     }

@@ -38,6 +38,9 @@ import withoutc.chongchong.study.entity.StudyMember;
 )
 public class AssignmentSubmission extends BaseEntity {
 
+    private static final int MAX_CONTENT_LENGTH = 10000;
+    private static final int MAX_LINK_LENGTH = 10000;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -116,6 +119,22 @@ public class AssignmentSubmission extends BaseEntity {
         return SubmissionStatus.from(submittedAt, assignment.getCloseAt(), now);
     }
 
+    // 과제 목록은 제출 대상이 아니면 제출 기록이 있어도 NOT_ASSIGNED로 보여 준다.
+    public SubmissionStatus submissionStatusForList(LocalDateTime now) {
+        if (!assigned) {
+            return SubmissionStatus.NOT_ASSIGNED;
+        }
+        return submissionStatus(now);
+    }
+
+    // 본인 제출 조회는 대상에서 빠졌어도 제출 기록이 있으면 제출 상태를 보여 준다.
+    public SubmissionStatus submissionStatusForSubmitter(LocalDateTime now) {
+        if (!assigned && !isSubmitted()) {
+            return SubmissionStatus.NOT_ASSIGNED;
+        }
+        return submissionStatus(now);
+    }
+
     private AssignmentSubmission(StudyMember member, Assignment assignment, String content, String link,
                                  LocalDateTime submittedAt) {
         this.member = member;
@@ -134,20 +153,18 @@ public class AssignmentSubmission extends BaseEntity {
         return ownerId != null && ownerId.equals(member.getId());
     }
 
-    public boolean isSubmit(LocalDateTime now) {
-        SubmissionStatus status = submissionStatus(now);
-
-        return status == SubmissionStatus.SUBMITTED || status == SubmissionStatus.LATE_SUBMITTED;
+    public boolean isSubmitted() {
+        return submittedAt != null;
     }
 
     private void validateContent(String content) {
-        if (content != null && content.length() > 10000) {
+        if (content != null && content.length() > MAX_CONTENT_LENGTH) {
             throw new AssignmentException(AssignmentErrorCode.INVALID_CONTENT);
         }
     }
 
     private void validateLink(String link) {
-        if (link != null && link.length() > 10000) {
+        if (link != null && link.length() > MAX_LINK_LENGTH) {
             throw new AssignmentException(AssignmentErrorCode.INVALID_LINK);
         }
     }

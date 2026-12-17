@@ -52,6 +52,15 @@ class NoticeTest {
     }
 
     @Test
+    @DisplayName("공지 생성 시 스터디가 없으면 거부한다")
+    void createWithoutStudyTest() {
+        assertThatThrownBy(() -> Notice.create(null, "공지 제목", "공지 내용"))
+                .isInstanceOf(NoticeException.class)
+                .extracting(exception -> ((NoticeException) exception).getErrorCode())
+                .isEqualTo(NoticeErrorCode.INVALID_NOTICE);
+    }
+
+    @Test
     @DisplayName("공지 생성 시 제목과 내용을 검증한다")
     void createWithInvalidTitleAndContentTest() {
         assertThatThrownBy(() -> Notice.create(study, " ", "공지 내용"))

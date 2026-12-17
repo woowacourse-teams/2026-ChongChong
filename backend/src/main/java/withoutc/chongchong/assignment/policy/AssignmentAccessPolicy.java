@@ -46,7 +46,7 @@ public class AssignmentAccessPolicy {
     }
 
     public void requireCanReadSubmission(StudyMember actor, Assignment assignment, AssignmentSubmission submission) {
-        if (assignment.visibleToAllStudyMembers() && submission.getSubmittedAt() != null) {
+        if (assignment.visibleToAllStudyMembers() && submission.isSubmitted()) {
             return;
         }
         if (!actor.isLeader() && !submission.isOwnedBy(actor)) {

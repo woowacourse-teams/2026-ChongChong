@@ -96,16 +96,20 @@ public class Assignment extends BaseEntity {
     public static Assignment create(Study study, String title, String content, String submissionMethod,
                                     SubmissionTarget submissionTarget, SubmissionVisibility submissionVisibility,
                                     LocalDateTime closeAt, LocalDateTime now) {
-        return new Assignment(study, title, content, submissionMethod, submissionTarget, submissionVisibility, closeAt,
-                now);
+        Assignment assignment = new Assignment(study, title, content, submissionMethod, submissionTarget,
+                submissionVisibility, closeAt, now);
+        assignment.validateSubmissionTarget();
+        return assignment;
     }
 
+    // 제출 대상 범위는 고른 제출 대상으로 정한다. 제출 대상을 직접 고를 때는 submissionTarget에 null을 넘긴다.
     public static Assignment create(Study study, String title, String content, String submissionMethod,
                                     SubmissionTarget submissionTarget, SubmissionVisibility submissionVisibility,
                                     LocalDateTime closeAt, LocalDateTime now, List<StudyMember> submitters) {
-        Assignment assignment = create(study, title, content, submissionMethod, submissionTarget,
+        Assignment assignment = new Assignment(study, title, content, submissionMethod, submissionTarget,
                 submissionVisibility, closeAt, now);
         assignment.replaceSubmitters(submitters);
+        assignment.validateSubmissionTarget();
         return assignment;
     }
 
@@ -127,6 +131,7 @@ public class Assignment extends BaseEntity {
     private Assignment(Study study, String title, String content, String submissionMethod,
                        SubmissionTarget submissionTarget, SubmissionVisibility submissionVisibility,
                        LocalDateTime closeAt, LocalDateTime now) {
+        validateRequiredValues(study, submissionVisibility);
         validateTitle(title);
         validateContent(content);
         validateSubmissionMethod(submissionMethod);
@@ -252,6 +257,18 @@ public class Assignment extends BaseEntity {
         submissions.stream().filter(submission -> memberIds.contains(submission.getMember().getId()))
                 .forEach(AssignmentSubmission::assign);
         initializeSubmissions(members);
+    }
+
+    private static void validateRequiredValues(Study study, SubmissionVisibility submissionVisibility) {
+        if (study == null || submissionVisibility == null) {
+            throw new AssignmentException(AssignmentErrorCode.INVALID_ASSIGNMENT);
+        }
+    }
+
+    private void validateSubmissionTarget() {
+        if (submissionTarget == null) {
+            throw new AssignmentException(AssignmentErrorCode.INVALID_SUBMITTER_IDS);
+        }
     }
 
     static void validateTitle(String title) {

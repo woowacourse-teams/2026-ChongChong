@@ -9,6 +9,8 @@ import withoutc.chongchong.global.exception.code.ErrorCode;
 @RequiredArgsConstructor
 public enum NoticeErrorCode implements ErrorCode {
 
+    INVALID_NOTICE(HttpStatus.BAD_REQUEST, "INVALID_NOTICE", "공지의 필수 정보가 올바르지 않습니다."),
+
     INVALID_TITLE(HttpStatus.BAD_REQUEST, "INVALID_TITLE", "공지 제목이 올바르지 않습니다."),
 
     INVALID_CONTENT(HttpStatus.BAD_REQUEST, "INVALID_CONTENT", "공지 내용이 올바르지 않습니다."),
