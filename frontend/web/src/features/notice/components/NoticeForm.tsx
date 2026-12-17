@@ -52,15 +52,15 @@ export default function NoticeForm({
     mode: initialValues === emptyValues ? 'create' : 'edit',
   });
   const [title, handleTitleChange] = useInputState(initialValues.title, {
-    transformValue: (nextValue, previousValue) => {
-      if (nextValue.length > NOTICE_TITLE.length) return previousValue;
-      return nextValue;
+    transformValue: (value, prevValue) => {
+      if (value.length > NOTICE_TITLE.length) return prevValue;
+      return value;
     },
   });
   const [content, handleContentChange] = useInputState(initialValues.content, {
-    transformValue: (nextValue, previousValue) => {
-      if (nextValue.length > NOTICE_CONTENT.length) return previousValue;
-      return nextValue;
+    transformValue: (value, prevValue) => {
+      if (value.length > NOTICE_CONTENT.length) return prevValue;
+      return value;
     },
   });
   const posthog = usePostHog();

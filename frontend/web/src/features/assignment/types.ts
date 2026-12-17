@@ -102,7 +102,7 @@ export interface SubmissionDetail extends Omit<SubmissionBase, 'createdAt'> {
 
 export interface AssignmentSubmissionValue {
   attachmentFileIds?: number[];
-  content?: string | null;
+  content?: string;
   link?: string;
 }
 

@@ -60,22 +60,19 @@ export default function AssignmentFormFunnel({
   const stepNumber = ASSIGNMENT_FORM_STEPS.indexOf(step) + 1;
   const totalSteps = ASSIGNMENT_FORM_STEPS.length;
 
-  const [title, handleTitleChange] = useInputState(initialValues.title ?? emptyValues.title, {
+  const [title, handleTitleChange] = useInputState(initialValues.title, {
     transformValue: (value, prevValue) => {
       if (value.length > ASSIGNMENT_TITLE.length) return prevValue;
       return value;
     },
   });
 
-  const [content, handleContentChange] = useInputState(
-    initialValues.content ?? emptyValues.content,
-    {
-      transformValue: (value, prevValue) => {
-        if (value.length > ASSIGNMENT_CONTENT.length) return prevValue;
-        return value;
-      },
+  const [content, handleContentChange] = useInputState(initialValues.content, {
+    transformValue: (value, prevValue) => {
+      if (value.length > ASSIGNMENT_CONTENT.length) return prevValue;
+      return value;
     },
-  );
+  });
 
   const attachments = useAttachments({
     kind: 'image',
