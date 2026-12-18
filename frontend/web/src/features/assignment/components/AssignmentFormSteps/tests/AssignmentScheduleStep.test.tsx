@@ -1,6 +1,3 @@
-beforeEach(() => localStorage.clear());
-afterEach(() => localStorage.clear());
-
 import { completeContentStep, nextMonthDate, selectDateTime } from './fixtures/assignmentSteps';
 import { screen, within } from '@testing-library/react';
 import { Route } from 'react-router';
@@ -39,9 +36,13 @@ describe('AssignmentScheduleStep Tests', () => {
       role: 'LEADER',
     });
     login('안톨리니');
+    localStorage.clear();
   });
 
-  afterEach(logout);
+  afterEach(() => {
+    logout();
+    localStorage.clear();
+  });
 
   test('필수 선택 필드가 모두 선택되지 않으면 다음 버튼이 비활성화되어 있다', async () => {
     await setupScheduleStep();
