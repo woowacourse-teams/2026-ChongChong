@@ -126,8 +126,11 @@ export default function CompletedAssignmentSubmission({
   return isEditing ? (
     <AssignmentSubmissionForm
       key={`${studyId}-${assignmentId}-${submission.submissionId}`}
-      initialAttachments={submission.attachments}
-      initialValues={{ content: submission.content ?? '', link: submission.link ?? '' }}
+      initialValues={{
+        content: submission.content,
+        link: submission.link,
+        attachments: submission.attachments,
+      }}
       isSubmitting={isPending}
       submitLabel="수정하기"
       onSubmit={mutate}

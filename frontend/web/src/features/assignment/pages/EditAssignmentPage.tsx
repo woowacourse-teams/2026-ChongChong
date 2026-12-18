@@ -45,7 +45,6 @@ function Content() {
       mode="edit"
       onSubmit={handleEditAssignment}
       isSubmitting={isPending}
-      initialAttachments={assignment.attachments}
       initialValues={{
         title: assignment.title,
         content: assignment.content,
@@ -54,6 +53,7 @@ function Content() {
         submitterIds: assignment.submitterIds,
         submissionVisibility: assignment.submissionVisibility,
         remindAts: assignment.remindAts,
+        attachments: assignment.attachments,
       }}
       fieldErrors={fieldErrors}
     />
