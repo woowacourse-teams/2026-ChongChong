@@ -1,6 +1,6 @@
 import api from '../../../client';
 import { ApiError, handleError } from '../../api/error';
-import { uploadUrlSchema } from './responseSchemas';
+import { fileImageUrlSchema, uploadUrlSchema } from './responseSchemas';
 import { getFileContentType } from './validation';
 
 export class AttachmentUploadError extends Error {
@@ -9,6 +9,20 @@ export class AttachmentUploadError extends Error {
     cause: Error,
   ) {
     super(cause.message, { cause });
+  }
+}
+
+export async function getFileImageUrl(fileId: number) {
+  try {
+    const data: unknown = await api.get(`/files/${fileId}/image-url`).json();
+    const result = fileImageUrlSchema.parse(data);
+    if (result.fileId !== fileId) throw new Error('요청한 파일과 응답의 ID가 다릅니다.');
+    return result;
+  } catch (error) {
+    throw handleError(error, {
+      mappers: [ApiError],
+      fallback: new Error('저장된 이미지의 미리보기를 불러오지 못했어요.', { cause: error }),
+    });
   }
 }
 

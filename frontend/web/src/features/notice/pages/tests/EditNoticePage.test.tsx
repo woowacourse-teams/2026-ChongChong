@@ -7,8 +7,10 @@ import { server } from '../../../../mocks/msw-node';
 import { createWrapper } from '../../../../test/render';
 import EditNoticePage from '../EditNoticePage';
 
+beforeEach(() => localStorage.clear());
+
 function renderEditPage() {
-  render(
+  return render(
     <Routes>
       <Route path="studies/:studyId/notices/:noticeId/edit" element={<EditNoticePage />} />
     </Routes>,
@@ -112,6 +114,10 @@ describe('공지 수정 폼', () => {
     expect(toast).toHaveTextContent('공지 수정에 실패했습니다.');
     expect(toast).toBeVisible();
     expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('수정한 공지');
+    expect(JSON.parse(localStorage.getItem('notice-10-edit')!)).toMatchObject({
+      title: '수정한 공지',
+      content: '기존 내용',
+    });
   });
 });
 

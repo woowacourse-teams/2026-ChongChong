@@ -1,3 +1,4 @@
+import { useStorageState } from 'react-simplikit';
 import calendarQueries from '../../calendar/queries';
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { usePostHog } from '@posthog/react';
@@ -45,11 +46,14 @@ function Content() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const posthog = usePostHog();
+  const storageKey = `notice-${noticeId}-edit`;
+  const [, { setValue: setDraft }] = useStorageState(storageKey);
 
   const { mutate, isPending, error } = useMutation({
     mutationFn: (values: UpdateNoticeValue) => updateNotice(studyId, noticeId, values),
 
     onSuccess: async (_data, values) => {
+      setDraft(undefined);
       posthog?.capture('notice_saved', {
         content_type: 'notice',
         mode: 'edit',
@@ -80,6 +84,7 @@ function Content() {
 
   return (
     <NoticeForm
+      storageKey={storageKey}
       submitLabel="수정하기"
       isSubmitting={isPending}
       fieldErrors={fieldErrors}

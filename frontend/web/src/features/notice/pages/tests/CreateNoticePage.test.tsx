@@ -15,6 +15,7 @@ describe('공지 생성 폼', () => {
   let user: ReturnType<typeof userEvent.setup>;
 
   beforeEach(() => {
+    localStorage.clear();
     user = userEvent.setup();
   });
 
@@ -26,6 +27,18 @@ describe('공지 생성 폼', () => {
       { wrapper: createWrapper({ initialEntries: ['/studies/1/notices/create'] }) },
     );
   }
+
+  test('입력한 제목과 내용을 작성 초안에 동기화한다', async () => {
+    renderCreatePage();
+    await user.type(screen.getByRole('textbox', { name: '제목' }), '임시 제목');
+    expect(JSON.parse(localStorage.getItem('notice-create')!).title).toBe('임시 제목');
+    await user.type(screen.getByRole('textbox', { name: '내용' }), '임시 내용');
+    expect(JSON.parse(localStorage.getItem('notice-create')!)).toEqual({
+      title: '임시 제목',
+      content: '임시 내용',
+      attachments: [],
+    });
+  });
 
   test('제목 빈 값에서 100자 제한을 초과한 값이 전달되면 빈 값을 유지한다', () => {
     renderCreatePage();
@@ -160,6 +173,10 @@ describe('공지 생성 폼', () => {
     expect(toast).toHaveTextContent('공지 생성에 실패했습니다.');
     expect(toast).toBeVisible();
     expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('스터디 일정 안내');
+    expect(JSON.parse(localStorage.getItem('notice-create')!)).toMatchObject({
+      title: '스터디 일정 안내',
+      content: '이번 주는 토요일에 진행합니다.',
+    });
   });
 
   test('상세 페이지를 불러오는 동안 제출 버튼을 비활성화한다', async () => {
@@ -207,5 +224,6 @@ describe('공지 생성 폼', () => {
 
     finishDetailLoad();
     expect(await screen.findByText('공지 상세')).toBeInTheDocument();
+    expect(localStorage.getItem('notice-create')).toBeNull();
   });
 });
