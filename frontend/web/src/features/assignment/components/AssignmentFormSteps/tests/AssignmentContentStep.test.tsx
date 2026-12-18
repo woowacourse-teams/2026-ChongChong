@@ -1,3 +1,6 @@
+beforeEach(() => localStorage.clear());
+afterEach(() => localStorage.clear());
+
 // Node fetch가 파일 본문을 직렬화할 수 있도록 jsdom 대신 Node의 File을 사용한다.
 import { File } from 'node:buffer';
 import { screen, waitFor, within } from '@testing-library/react';

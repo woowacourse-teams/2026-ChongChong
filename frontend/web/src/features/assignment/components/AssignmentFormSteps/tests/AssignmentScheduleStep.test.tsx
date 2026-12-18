@@ -1,3 +1,6 @@
+beforeEach(() => localStorage.clear());
+afterEach(() => localStorage.clear());
+
 import { completeContentStep, nextMonthDate, selectDateTime } from './fixtures/assignmentSteps';
 import { screen, within } from '@testing-library/react';
 import { Route } from 'react-router';

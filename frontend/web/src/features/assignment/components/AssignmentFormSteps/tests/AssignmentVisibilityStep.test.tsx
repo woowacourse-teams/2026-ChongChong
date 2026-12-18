@@ -1,3 +1,6 @@
+beforeEach(() => localStorage.clear());
+afterEach(() => localStorage.clear());
+
 import { screen, within } from '@testing-library/react';
 import { Route } from 'react-router';
 import { http, HttpResponse } from 'msw';
