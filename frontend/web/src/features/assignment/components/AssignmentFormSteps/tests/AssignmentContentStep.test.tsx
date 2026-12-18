@@ -38,7 +38,7 @@ describe('AssignmentContentStep Tests', () => {
       role: 'LEADER',
     });
     login('안톨리니');
-    beforeEach(() => localStorage.clear());
+    localStorage.clear();
   });
 
   afterEach(() => {
