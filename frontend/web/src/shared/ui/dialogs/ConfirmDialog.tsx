@@ -1,5 +1,5 @@
 import { tokens, typography } from '../../../styles/global';
-import { CSSProperties } from 'react';
+import type { CSSObject } from '@emotion/react';
 import Dialog, { DialogProps } from './Dialog';
 
 interface ConfirmDialogProps extends Omit<DialogProps, 'actions' | 'role'> {
@@ -18,13 +18,19 @@ const actionButtonStyle = {
   background: 'transparent',
   border: 'none',
   cursor: 'pointer',
-} satisfies CSSProperties;
+  '&:focus': {
+    outline: 'none',
+  },
+  '&:focus-visible': {
+    background: tokens.bg.subtle,
+  },
+} satisfies CSSObject;
 
 const closeButtonStyle = {
   ...actionButtonStyle,
   borderRadius: `0 0 0 ${tokens.radius.lg}`,
   color: tokens.text.secondary,
-} satisfies CSSProperties;
+} satisfies CSSObject;
 
 const confirmButtonStyle = {
   ...actionButtonStyle,
@@ -32,7 +38,7 @@ const confirmButtonStyle = {
   borderLeft: tokens.border.neutral,
   borderRadius: `0 0 ${tokens.radius.lg} 0`,
   color: tokens.text.critical,
-} satisfies CSSProperties;
+} satisfies CSSObject;
 
 export default function ConfirmDialog({
   title,
