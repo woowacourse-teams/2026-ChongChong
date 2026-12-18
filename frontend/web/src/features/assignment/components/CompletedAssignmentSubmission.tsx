@@ -127,8 +127,8 @@ export default function CompletedAssignmentSubmission({
     <AssignmentSubmissionForm
       key={`${studyId}-${assignmentId}-${submission.submissionId}`}
       initialValues={{
-        content: submission.content ?? '',
-        link: submission.link ?? '',
+        content: submission.content,
+        link: submission.link,
         attachments: submission.attachments,
       }}
       isSubmitting={isPending}
