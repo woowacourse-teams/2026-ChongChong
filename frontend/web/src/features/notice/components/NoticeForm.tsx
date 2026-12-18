@@ -1,4 +1,4 @@
-import { CSSProperties, memo } from 'react';
+import { CSSProperties, memo, useState, useEffect } from 'react';
 import Button from '../../../shared/ui/Button';
 import { tokens } from '../../../styles/global';
 import { NOTICE_TITLE, NOTICE_CONTENT } from '../constants';
@@ -8,7 +8,13 @@ import { IMAGE_ACCEPT } from '../../../shared/modules/files/validation';
 import AutoResizeTextAreaField from '../../../shared/widgets/fields/AutoResizeTextAreaField';
 import ReminderField from '../../../shared/widgets/fields/ReminderField';
 import { NoticeFormValues, NoticeFormInitialValues } from '../types';
-import { useNoticeForm } from '../hooks/useNoticeForm';
+import { useStorageState } from 'react-simplikit';
+import ConfirmDialog from '../../../shared/ui/dialogs/ConfirmDialog';
+import {
+  deserializeNoticeDraft,
+  hasNoticeDraftContent,
+  useNoticeForm,
+} from '../hooks/useNoticeForm';
 
 const MemoizedReminderField = memo(ReminderField);
 
@@ -20,6 +26,7 @@ const formStyle = {
 } satisfies CSSProperties;
 
 interface NoticeFormProps {
+  storageKey: string;
   initialValues?: NoticeFormInitialValues;
   submitLabel: string;
   isSubmitting?: boolean;
@@ -27,7 +34,52 @@ interface NoticeFormProps {
   fieldErrors?: Partial<Record<'title' | 'content' | 'attachmentFileIds' | 'remindAts', string>>;
 }
 
-export default function NoticeForm({
+export default function NoticeForm(props: NoticeFormProps) {
+  return <NoticeFormDraftGate key={props.storageKey} {...props} />;
+}
+
+function NoticeFormDraftGate(props: NoticeFormProps) {
+  const [draft, { setValue }] = useStorageState(props.storageKey, {
+    serializer: JSON.stringify,
+    deserializer: deserializeNoticeDraft,
+  });
+  const isEmptyDraft = draft != null && !hasNoticeDraftContent(draft);
+  const [needsConfirmation, setNeedsConfirmation] = useState(() => draft != null && !isEmptyDraft);
+
+  useEffect(() => {
+    if (isEmptyDraft) setValue(undefined);
+  }, [isEmptyDraft, setValue]);
+
+  function discardDraft() {
+    setValue(undefined);
+    setNeedsConfirmation(false);
+  }
+
+  if (isEmptyDraft) return null;
+
+  if (needsConfirmation) {
+    return (
+      <ConfirmDialog
+        title="이전에 작성하던 공지가 있어요"
+        description="작성 중이던 내용을 이어서 작성할까요? 취소하면 저장된 초안이 삭제돼요."
+        onClose={discardDraft}
+        closeButton={
+          <ConfirmDialog.CloseButton onClick={discardDraft}>취소</ConfirmDialog.CloseButton>
+        }
+        confirmButton={
+          <ConfirmDialog.ConfirmButton onClick={() => setNeedsConfirmation(false)}>
+            확인
+          </ConfirmDialog.ConfirmButton>
+        }
+      />
+    );
+  }
+
+  return <NoticeFormFields {...props} />;
+}
+
+function NoticeFormFields({
+  storageKey,
   initialValues,
   submitLabel,
   isSubmitting = false,
@@ -43,7 +95,7 @@ export default function NoticeForm({
     onChangeContent,
     onChangeRemindAts,
     submitNotice,
-  } = useNoticeForm('some-key', initialValues, onSubmit);
+  } = useNoticeForm(storageKey, initialValues, onSubmit);
 
   const isSubmitDisabled = isSubmitting || !attachments.isReady;
 

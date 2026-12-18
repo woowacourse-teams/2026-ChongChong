@@ -1,3 +1,4 @@
+import { useStorageState } from 'react-simplikit';
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { usePostHog } from '@posthog/react';
 import usePageNavigation from '../../../shared/hooks/usePageNavigation';
@@ -22,11 +23,14 @@ export default function CreateNoticePage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const posthog = usePostHog();
+  const storageKey = 'notice-create';
+  const [, { setValue: setDraft }] = useStorageState(storageKey);
 
   const { mutate, isPending, error } = useMutation({
     mutationFn: (values: NoticeFormValues) => createNotice(studyId, values),
 
     onSuccess: async ({ noticeId }, values) => {
+      setDraft(undefined);
       posthog?.capture('notice_saved', {
         content_type: 'notice',
         mode: 'create',
@@ -54,6 +58,7 @@ export default function CreateNoticePage() {
       <TopHeader left={<PrevButton />} middle={<TopHeader.Title>공지</TopHeader.Title>} />
       <Main>
         <NoticeForm
+          storageKey={storageKey}
           submitLabel="공지 올리기"
           isSubmitting={isPending}
           fieldErrors={fieldErrors}

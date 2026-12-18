@@ -9,6 +9,7 @@ import { createSeedNotices } from '../features/notice/mocks/db';
 import { createSeedNotification } from '../features/notification/mocks/db';
 import { createSeedCalendar } from '../features/calendar/mocks/db';
 import { enableBrowserFilePreviews } from '../shared/modules/files/mocks/attachments';
+import { enableMockFilePersistence } from '../shared/modules/files/mocks/persistence';
 
 enableBrowserFilePreviews();
 createSeedUsers();
@@ -20,5 +21,6 @@ createSeedNotices();
 await createSeedComments();
 createSeedNotification();
 createSeedCalendar();
+await enableMockFilePersistence();
 
 export const worker = setupWorker(...handlers);

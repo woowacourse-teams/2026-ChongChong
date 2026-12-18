@@ -16,3 +16,9 @@ export const uploadUrlSchema = z.object({
   uploadUrl: z.string().url(),
   expiresAt: z.string(),
 });
+
+export const fileImageUrlSchema = z.object({
+  fileId: z.number().int().positive(),
+  imageUrl: z.string().url(),
+  expiresAt: z.string(),
+});
