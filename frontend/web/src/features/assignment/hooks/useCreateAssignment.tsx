@@ -1,3 +1,4 @@
+import { useStorageState } from 'react-simplikit';
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -15,6 +16,7 @@ interface Params {
 }
 
 export default function useCreateAssignment({ studyId }: Params) {
+  const [, { setValue: setDraft }] = useStorageState('assignment-create');
   const queryClient = useQueryClient();
   const completeFunnel = useCompleteFunnel();
   const toast = useToast();
@@ -32,6 +34,7 @@ export default function useCreateAssignment({ studyId }: Params) {
         attachment_count: body.attachmentFileIds?.length ?? 0,
       });
 
+      setDraft(undefined);
       completeFunnel(URL_POLICY.afterAssignmentCreate(studyId, assignmentId));
     },
     onError: (error) => {

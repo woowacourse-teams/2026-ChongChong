@@ -17,6 +17,7 @@ export default function CreateAssignmentPage() {
         <AssignmentFormFunnel
           studyId={studyId}
           mode="create"
+          storageKey="assignment-create"
           onSubmit={mutate}
           isSubmitting={isPending}
           fieldErrors={fieldErrors}

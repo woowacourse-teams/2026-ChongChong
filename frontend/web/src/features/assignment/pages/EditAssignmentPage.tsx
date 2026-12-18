@@ -43,6 +43,7 @@ function Content() {
       key={assignmentId}
       studyId={studyId}
       mode="edit"
+      storageKey={`assignment-${assignmentId}-edit`}
       onSubmit={handleEditAssignment}
       isSubmitting={isPending}
       initialValues={{

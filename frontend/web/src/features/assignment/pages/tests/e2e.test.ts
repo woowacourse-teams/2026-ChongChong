@@ -116,7 +116,7 @@ async function selectFutureDate(page: Page, triggerId: string, day: number) {
 async function completeRemainingSteps(page: Page) {
   await nextStep(page);
   await expect(page.getByRole('heading', { name: '과제 일정을 정해주세요' })).toBeVisible();
-  if (await page.getByRole('button', { name: '마감 시각 설정', exact: true }).isVisible()) {
+  if ((await page.locator('#assignment-close-at').innerText()) === '마감 시각 설정') {
     await selectFutureDate(page, 'assignment-close-at', 20);
   }
   await nextStep(page);
@@ -342,7 +342,7 @@ test.describe('과제 생성 초안', () => {
     // Supply only the required content to inspect the reset later steps.
     await fillForm(page);
     await nextStep(page);
-    await expect(page.getByRole('button', { name: '마감 시각 설정', exact: true })).toBeVisible();
+    await expect(page.locator('#assignment-close-at')).toHaveText('마감 시각 설정');
     await expect(page.getByRole('list', { name: '등록한 리마인드 시각' })).not.toBeVisible();
     await expect(page.getByRole('button', { name: '다음', exact: true })).toBeDisabled();
     await selectFutureDate(page, 'assignment-close-at', 20);

@@ -1,3 +1,4 @@
+import { useStorageState } from 'react-simplikit';
 import calendarQueries from '../../calendar/queries';
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { useMemo } from 'react';
@@ -17,6 +18,7 @@ interface Params {
 }
 
 export default function useEditAssignment({ studyId, assignmentId }: Params) {
+  const [, { setValue: setDraft }] = useStorageState(`assignment-${assignmentId}-edit`);
   const toast = useToast();
   const posthog = usePostHog();
   const queryClient = useQueryClient();
@@ -40,6 +42,7 @@ export default function useEditAssignment({ studyId, assignmentId }: Params) {
 
       queryClient.invalidateQueries({ queryKey: calendarQueries.months(studyId) });
 
+      setDraft(undefined);
       completeFunnel(URL_POLICY.afterAssignmentEdit(studyId, assignmentId));
     },
 
