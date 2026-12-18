@@ -23,30 +23,32 @@ const formStyle = {
   gap: tokens.spacing[4],
 } satisfies CSSProperties;
 
+type NoticeFormInitialValues = Omit<NoticeFormValues, 'attachmentFileIds'> & {
+  attachments?: Attachment[];
+};
+
 interface NoticeFormProps {
-  initialValues?: NoticeFormValues;
-  initialAttachments?: Attachment[];
+  initialValues?: NoticeFormInitialValues;
   submitLabel: string;
   isSubmitting?: boolean;
   onSubmit: (values: NoticeFormValues) => void;
   fieldErrors?: Partial<Record<'title' | 'content' | 'attachmentFileIds' | 'remindAts', string>>;
 }
 
-const emptyValues: NoticeFormValues = {
+const emptyValues: NoticeFormInitialValues = {
   title: '',
   content: '',
 };
 
 export default function NoticeForm({
   initialValues = emptyValues,
-  initialAttachments,
   submitLabel,
   isSubmitting = false,
   onSubmit,
   fieldErrors = {},
 }: NoticeFormProps) {
   const attachments = useAttachments({
-    initialAttachments,
+    initialAttachments: initialValues.attachments,
     kind: 'image',
     contentType: 'notice',
     mode: initialValues === emptyValues ? 'create' : 'edit',

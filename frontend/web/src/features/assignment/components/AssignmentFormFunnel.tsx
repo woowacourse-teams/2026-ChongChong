@@ -31,11 +31,16 @@ const STEP_FIELDS = {
   공개여부: ['submissionVisibility'],
 } satisfies Record<AssignmentStep, string[]>;
 
+type AssignmentFormInitialValues = Partial<
+  Omit<CreateAssignmentFormValues, 'attachmentFileIds'>
+> & {
+  attachments?: Attachment[];
+};
+
 interface AssignmentFormFunnelProps {
   studyId: number;
   mode: 'create' | 'edit';
-  initialValues?: Partial<CreateAssignmentFormValues>;
-  initialAttachments?: Attachment[];
+  initialValues?: AssignmentFormInitialValues;
   isSubmitting: boolean;
   fieldErrors: Record<string, string>;
   onSubmit: (
@@ -48,7 +53,6 @@ export default function AssignmentFormFunnel({
   studyId,
   mode,
   initialValues = emptyValues,
-  initialAttachments,
   isSubmitting,
   fieldErrors,
   onSubmit,
@@ -78,7 +82,7 @@ export default function AssignmentFormFunnel({
     kind: 'image',
     contentType: 'assignment',
     mode,
-    initialAttachments,
+    initialAttachments: initialValues.attachments,
   });
 
   const [submissionMethod, handleSubmissionMethodChange] = useInputState(

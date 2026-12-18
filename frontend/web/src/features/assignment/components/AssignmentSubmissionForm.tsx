@@ -13,16 +13,19 @@ import { ASSIGNMENT_SUBMISSION_CONTENT, ASSIGNMENT_SUBMISSION_LINK } from '../co
 import type { AssignmentSubmissionValue } from '../types';
 import { usePostHog } from '@posthog/react';
 
+type AssignmentSubmissionInitialValues = Omit<AssignmentSubmissionValue, 'attachmentFileIds'> & {
+  attachments?: Attachment[];
+};
+
 interface Props {
-  initialValues?: AssignmentSubmissionValue;
-  initialAttachments?: Attachment[];
+  initialValues?: AssignmentSubmissionInitialValues;
   isSubmitting?: boolean;
   submitLabel?: string;
   onSubmit: (values: AssignmentSubmissionValue) => void;
   fieldErrors?: Partial<Record<'content' | 'link' | 'attachmentFileIds', string>>;
 }
 
-const emptyValues: AssignmentSubmissionValue = {
+const emptyValues: AssignmentSubmissionInitialValues = {
   content: '',
   link: '',
 };
@@ -50,14 +53,13 @@ const submitButtonStyle = {
 
 export default function AssignmentSubmissionForm({
   initialValues = emptyValues,
-  initialAttachments,
   isSubmitting = false,
   submitLabel = '제출하기',
   fieldErrors = {},
   onSubmit,
 }: Props) {
   const attachments = useAttachments({
-    initialAttachments,
+    initialAttachments: initialValues.attachments,
     kind: 'file',
     contentType: 'submission',
     mode: initialValues === emptyValues ? 'create' : 'edit',
