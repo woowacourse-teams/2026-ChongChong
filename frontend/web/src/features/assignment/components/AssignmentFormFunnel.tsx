@@ -1,7 +1,15 @@
-import { Suspense, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
+import ConfirmDialog from '../../../shared/ui/dialogs/ConfirmDialog';
+import { getFunnelStartIndex, getHistoryIndex } from '../../../shared/utils/funnelHistory';
+import {
+  deserializeAssignmentDraft,
+  hasAssignmentDraftContent,
+  type AssignmentDraft,
+} from '../hooks/assignmentDraft';
+import { Suspense, useState, useEffect, useRef } from 'react';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { ValidationError } from '../../../shared/api/error';
-import { useInputState } from 'react-simplikit';
+import { useInputState, useStorageState, usePreservedReference } from 'react-simplikit';
 import { useAttachments } from '../../../shared/modules/files/useAttachments';
 import type { Attachment } from '../../../shared/modules/files/types';
 import useFunnel from '../../../shared/hooks/useFunnel';
@@ -39,24 +47,111 @@ type AssignmentFormInitialValues = Partial<
 
 interface AssignmentFormFunnelProps {
   studyId: number;
+  storageKey: string;
   mode: 'create' | 'edit';
   initialValues?: AssignmentFormInitialValues;
   isSubmitting: boolean;
   fieldErrors: Record<string, string>;
   onSubmit: (
     values: CreateAssignmentFormValues,
-    options: { onError: (error: Error) => void },
+    options: { onError: (error: Error) => void; onSuccess: () => void },
   ) => void;
 }
 
-export default function AssignmentFormFunnel({
+export default function AssignmentFormFunnel(props: AssignmentFormFunnelProps) {
+  return <AssignmentDraftGate key={props.storageKey} {...props} />;
+}
+
+function AssignmentDraftGate(props: AssignmentFormFunnelProps) {
+  const [draft, { setValue }] = useStorageState(props.storageKey, {
+    serializer: JSON.stringify,
+    deserializer: deserializeAssignmentDraft,
+  });
+  const [savedDraft] = useState(() =>
+    draft && hasAssignmentDraftContent(draft) ? draft : undefined,
+  );
+  const [decision, setDecision] = useState<'pending' | 'restore' | 'discard'>(
+    savedDraft ? 'pending' : 'discard',
+  );
+  const [ready, setReady] = useState(false);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const target = decision === 'restore' ? (savedDraft?.step ?? '내용') : '내용';
+  if (!ready && decision !== 'pending' && (location.state?.funnel?.step ?? '내용') === target) {
+    setReady(true);
+  }
+  const navigation = useRef<{ key: string; index: number } | null>(null);
+  const [startIndex] = useState(() => getFunnelStartIndex(location.state?.funnel?.startIndex));
+
+  useEffect(() => {
+    if (draft && !hasAssignmentDraftContent(draft)) setValue(undefined);
+  }, [draft, setValue]);
+
+  useEffect(() => {
+    if (decision === 'pending' || ready) return;
+    if (!navigation.current) {
+      const delta = startIndex - getHistoryIndex();
+      if (delta < 0) {
+        navigate(delta);
+        return;
+      }
+      navigation.current = { key: location.key, index: 0 };
+      navigate(location.pathname, {
+        replace: true,
+        state: { ...location.state, funnel: { step: '내용', startIndex } },
+      });
+      return;
+    }
+    if (navigation.current.key === location.key) return;
+    const index = navigation.current.index;
+    if (ASSIGNMENT_FORM_STEPS[index] === target) return;
+    navigation.current = { key: location.key, index: index + 1 };
+    navigate(location.pathname, {
+      state: { ...location.state, funnel: { step: ASSIGNMENT_FORM_STEPS[index + 1], startIndex } },
+    });
+  }, [decision, ready, draft, target, location, navigate, setValue, startIndex]);
+
+  function discard() {
+    setValue(undefined);
+    setDecision('discard');
+  }
+
+  if (decision === 'pending')
+    return (
+      <ConfirmDialog
+        title="이전에 작성하던 과제가 있어요"
+        description="작성 중이던 내용을 이어서 작성할까요? 취소하면 저장된 초안이 삭제돼요."
+        onClose={discard}
+        closeButton={<ConfirmDialog.CloseButton onClick={discard}>취소</ConfirmDialog.CloseButton>}
+        confirmButton={
+          <ConfirmDialog.ConfirmButton onClick={() => setDecision('restore')}>
+            확인
+          </ConfirmDialog.ConfirmButton>
+        }
+      />
+    );
+  if (!ready) return null;
+  return (
+    <AssignmentFormFields
+      {...props}
+      restoredDraft={decision === 'restore' ? savedDraft : undefined}
+    />
+  );
+}
+
+function AssignmentFormFields({
   studyId,
+  storageKey,
+  restoredDraft,
   mode,
   initialValues = emptyValues,
   isSubmitting,
   fieldErrors,
   onSubmit,
-}: AssignmentFormFunnelProps) {
+}: AssignmentFormFunnelProps & { restoredDraft?: AssignmentDraft }) {
+  initialValues = restoredDraft
+    ? { ...restoredDraft, attachments: initialValues.attachments }
+    : initialValues;
   const { step, history } = useFunnel<AssignmentStep>({
     steps: ASSIGNMENT_FORM_STEPS,
     initial: { step: '내용' },
@@ -83,6 +178,7 @@ export default function AssignmentFormFunnel({
     contentType: 'assignment',
     mode,
     initialAttachments: initialValues.attachments,
+    initialFileIds: restoredDraft?.attachments,
   });
 
   const [submissionMethod, handleSubmissionMethodChange] = useInputState(
@@ -104,6 +200,35 @@ export default function AssignmentFormFunnel({
   const [submissionVisibility, setSubmissionVisibility] = useState<SubmissionVisibility>(
     initialValues.submissionVisibility ?? emptyValues.submissionVisibility,
   );
+
+  const [, { setValue: setDraft }] = useStorageState(storageKey, {
+    serializer: JSON.stringify,
+    deserializer: deserializeAssignmentDraft,
+  });
+  const attachmentIds = usePreservedReference(attachments.attachmentFileIds);
+  const currentDraft: AssignmentDraft = {
+    title,
+    content,
+    submissionMethod,
+    closeAt,
+    remindAts,
+    submitterIds,
+    submissionVisibility,
+    attachments: attachmentIds,
+    step,
+  };
+  const serialized = JSON.stringify(currentDraft);
+  const initialDraft = useRef(serialized);
+  const changed = useRef(Boolean(restoredDraft));
+  const completed = useRef(false);
+
+  useEffect(() => {
+    if (completed.current) return;
+    if (!changed.current && serialized === initialDraft.current) return;
+    changed.current = true;
+    const value = deserializeAssignmentDraft(serialized);
+    setDraft(hasAssignmentDraftContent(value) ? value : undefined);
+  }, [serialized, setDraft]);
 
   function navigateToErrorStep(error: unknown) {
     if (!(error instanceof ValidationError)) return;
@@ -133,6 +258,9 @@ export default function AssignmentFormFunnel({
       },
       {
         onError: navigateToErrorStep,
+        onSuccess: () => {
+          completed.current = true;
+        },
       },
     );
   };
