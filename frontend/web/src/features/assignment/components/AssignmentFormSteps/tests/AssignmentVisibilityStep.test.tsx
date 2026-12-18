@@ -1,6 +1,3 @@
-beforeEach(() => localStorage.clear());
-afterEach(() => localStorage.clear());
-
 import { screen, within } from '@testing-library/react';
 import { Route } from 'react-router';
 import { http, HttpResponse } from 'msw';
@@ -48,9 +45,13 @@ describe('AssignmentVisibilityStep Tests', () => {
       role: 'LEADER',
     });
     login('안톨리니');
+    localStorage.clear();
   });
 
-  afterEach(logout);
+  afterEach(() => {
+    localStorage.clear();
+    logout();
+  });
 
   describe('공개 범위 선택', () => {
     test('각 공개 범위의 이름과 설명이 표시된다', async () => {

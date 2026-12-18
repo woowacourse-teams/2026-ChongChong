@@ -1,6 +1,3 @@
-beforeEach(() => localStorage.clear());
-afterEach(() => localStorage.clear());
-
 import { screen } from '@testing-library/react';
 import { Route } from 'react-router';
 import { http, HttpResponse } from 'msw';
@@ -55,9 +52,13 @@ describe('AssignmentSubmittersStep Tests', () => {
       role: 'MEMBER',
     });
     login('안톨리니');
+    localStorage.clear();
   });
 
-  afterEach(logout);
+  afterEach(() => {
+    logout();
+    localStorage.clear();
+  });
 
   test('제출 인원을 선택하지 않으면 다음 버튼이 비활성화되어 있다', async () => {
     const { user } = await setupSubmittersStep();

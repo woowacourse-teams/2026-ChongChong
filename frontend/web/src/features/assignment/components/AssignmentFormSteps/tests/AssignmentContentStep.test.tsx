@@ -1,7 +1,3 @@
-beforeEach(() => localStorage.clear());
-afterEach(() => localStorage.clear());
-
-// Node fetch가 파일 본문을 직렬화할 수 있도록 jsdom 대신 Node의 File을 사용한다.
 import { File } from 'node:buffer';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -42,9 +38,13 @@ describe('AssignmentContentStep Tests', () => {
       role: 'LEADER',
     });
     login('안톨리니');
+    beforeEach(() => localStorage.clear());
   });
 
-  afterEach(logout);
+  afterEach(() => {
+    logout();
+    localStorage.clear();
+  });
 
   test('입력값이 채워지지 않은 상태에서 다음 버튼을 클릭하면 다음 페이지로 이동되지 않는다', async () => {
     const { user } = setupContentStep();
