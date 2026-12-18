@@ -2,13 +2,6 @@ import type { Attachment } from '../../shared/modules/files/types';
 
 export type NoticeTab = 'detail' | 'status';
 
-export interface NoticeFormValues {
-  title: string;
-  content: string;
-  remindAts?: string[] | null;
-  attachmentFileIds?: number[];
-}
-
 export interface CreateNoticeResponse {
   noticeId: number;
 }
@@ -85,6 +78,17 @@ export type MemberReadStatus =
   | {
       readStatus: 'NOT_ASSIGNED';
     };
+
+export type NoticeFormInitialValues = Omit<NoticeFormValues, 'attachmentFileIds'> & {
+  attachments?: Attachment[];
+};
+
+export interface NoticeFormValues {
+  title: string;
+  content: string;
+  remindAts?: string[] | null;
+  attachmentFileIds?: number[];
+}
 
 export type UpdateNoticeValue = Partial<NoticeFormValues>;
 
