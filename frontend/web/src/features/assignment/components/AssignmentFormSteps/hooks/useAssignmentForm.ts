@@ -28,7 +28,7 @@ export interface UseAssignmentFormParams {
   storageKey: string;
   mode: 'create' | 'edit';
   initialValues?: AssignmentFormInitialValues;
-  restoredDraft?: AssignmentDraft;
+  draftValue?: AssignmentDraft;
   step: AssignmentDraft['step'];
   isSubmitting: boolean;
   onSubmit: (
@@ -42,14 +42,14 @@ export function useAssignmentForm({
   storageKey,
   mode,
   initialValues = emptyValues,
-  restoredDraft,
+  draftValue,
   step,
   isSubmitting,
   onSubmit,
   onError,
 }: UseAssignmentFormParams) {
-  const values = restoredDraft
-    ? { ...restoredDraft, attachments: initialValues.attachments }
+  const values = draftValue
+    ? { ...draftValue, attachments: initialValues.attachments }
     : initialValues;
 
   const [title, handleTitleChange] = useInputState(values.title, {
@@ -71,7 +71,7 @@ export function useAssignmentForm({
     contentType: 'assignment',
     mode,
     initialAttachments: values.attachments,
-    initialFileIds: restoredDraft?.attachments,
+    initialFileIds: draftValue?.attachments,
   });
 
   const [submissionMethod, handleSubmissionMethodChange] = useInputState(
@@ -110,7 +110,7 @@ export function useAssignmentForm({
   };
   const serialized = JSON.stringify(currentDraft);
   const initialDraft = useRef(serialized);
-  const changed = useRef(Boolean(restoredDraft));
+  const changed = useRef(Boolean(draftValue));
   const completed = useRef(false);
 
   useEffect(() => {
