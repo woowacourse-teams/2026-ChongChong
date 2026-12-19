@@ -11,7 +11,7 @@ import {
   restore,
   advanceToVisibility,
   expectDraft,
-} from './assignmentFormTestUtils';
+} from './utils/AssignmentFormTestUtils';
 
 const key = 'assignment-create';
 function renderPage() {
