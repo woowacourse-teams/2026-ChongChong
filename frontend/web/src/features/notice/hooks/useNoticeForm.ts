@@ -4,7 +4,7 @@ import { useState, SubmitEventHandler, useEffect, useRef } from 'react';
 import { NOTICE_TITLE, NOTICE_CONTENT } from '../constants';
 import { useAttachments } from '../../../shared/modules/files/useAttachments';
 import { NoticeFormInitialValues, NoticeFormValues } from '../types';
-import { type NoticeDraft } from './noticeDraft';
+import { NoticeDraft } from '../schema';
 
 const emptyValues: NoticeFormInitialValues = {
   title: '',
