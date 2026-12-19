@@ -9,7 +9,7 @@ import { IMAGE_ACCEPT } from '../../../shared/modules/files/validation';
 import AutoResizeTextAreaField from '../../../shared/widgets/fields/AutoResizeTextAreaField';
 import ReminderField from '../../../shared/widgets/fields/ReminderField';
 import { NoticeFormValues, NoticeFormInitialValues } from '../types';
-import { useNoticeDraftForm } from '../hooks/useNoticeDraftForm';
+import { useNoticeForm } from '../hooks/useNoticeForm';
 
 const MemoizedReminderField = memo(ReminderField);
 
@@ -20,7 +20,7 @@ const formStyle = {
   gap: tokens.spacing[4],
 } satisfies CSSProperties;
 
-interface NoticeDraftFormProps {
+interface NoticeFormProps {
   mode: 'create' | 'edit';
   onDraftChange: (draft: NoticeDraft | undefined) => void;
   initialValues: NoticeFormInitialValues;
@@ -30,7 +30,7 @@ interface NoticeDraftFormProps {
   fieldErrors?: Partial<Record<'title' | 'content' | 'attachmentFileIds' | 'remindAts', string>>;
 }
 
-export default function NoticeDraftForm({
+export default function NoticeForm({
   mode,
   onDraftChange,
   initialValues,
@@ -38,7 +38,7 @@ export default function NoticeDraftForm({
   isSubmitting = false,
   onSubmit,
   fieldErrors = {},
-}: NoticeDraftFormProps) {
+}: NoticeFormProps) {
   const {
     title,
     content,
@@ -48,7 +48,7 @@ export default function NoticeDraftForm({
     onChangeContent,
     onChangeRemindAts,
     submitNotice,
-  } = useNoticeDraftForm({ mode, onDraftChange, initialValues, onSubmit });
+  } = useNoticeForm({ mode, onDraftChange, initialValues, onSubmit });
 
   const isSubmitDisabled = isSubmitting || !attachments.isReady;
 

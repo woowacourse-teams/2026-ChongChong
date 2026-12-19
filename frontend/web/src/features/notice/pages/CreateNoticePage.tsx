@@ -3,7 +3,7 @@ import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { usePostHog } from '@posthog/react';
 import usePageNavigation from '../../../shared/hooks/usePageNavigation';
 import TopHeader from '../../../shared/ui/TopHeader';
-import NoticeDraftForm from '../components/NoticeDraftForm';
+import NoticeForm from '../components/NoticeForm';
 import Main from '../../../shared/ui/Main';
 import Page from '../../../shared/ui/Page';
 import { PrevButton } from '../../../shared/widgets/navigation/PrevButton';
@@ -86,7 +86,7 @@ export default function CreateNoticePage() {
           trigger={<DraftFormRestoreConfirmDialog discard={discard} restore={restore} />}
           process={process}
         >
-          <NoticeDraftForm
+          <NoticeForm
             mode="create"
             onDraftChange={setValue}
             submitLabel="공지 올리기"
