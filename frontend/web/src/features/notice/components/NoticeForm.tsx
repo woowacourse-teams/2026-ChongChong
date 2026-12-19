@@ -22,7 +22,7 @@ const formStyle = {
 
 interface NoticeFormProps {
   mode: 'create' | 'edit';
-  onDraftChange: (draft: NoticeDraft | undefined) => void;
+  onDraftChange: (draft: NoticeDraft) => void;
   initialValues: NoticeFormInitialValues;
   submitLabel: string;
   isSubmitting?: boolean;

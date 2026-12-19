@@ -13,7 +13,7 @@ const emptyValues: NoticeFormInitialValues = {
 
 interface UseNoticeFormParams {
   mode: 'create' | 'edit';
-  onDraftChange: (draft: NoticeDraft | undefined) => void;
+  onDraftChange: (draft: NoticeDraft) => void;
   initialValues?: NoticeFormInitialValues;
   onSubmit: (values: NoticeFormValues) => void;
 }
