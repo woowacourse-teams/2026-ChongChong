@@ -39,16 +39,12 @@ export default function NoticeForm({
   onSubmit,
   fieldErrors = {},
 }: NoticeFormProps) {
-  const {
-    title,
-    content,
-    remindAts,
-    attachments,
-    onChangeTitle,
-    onChangeContent,
-    onChangeRemindAts,
-    submitNotice,
-  } = useNoticeForm({ mode, onDraftChange, initialValues, onSubmit });
+  const { title, content, remindAts, attachments, submitNotice } = useNoticeForm({
+    mode,
+    onDraftChange,
+    initialValues,
+    onSubmit,
+  });
 
   const isSubmitDisabled = isSubmitting || !attachments.isReady;
 
@@ -65,9 +61,9 @@ export default function NoticeForm({
       <InputField
         id="notice-title"
         label="제목"
-        value={title}
+        value={title.value}
         autoFocus
-        onChange={onChangeTitle}
+        onChange={title.onChange}
         placeholder="제목을 입력해 주세요"
         errorText={fieldErrors.title}
         maxLength={NOTICE_TITLE.length}
@@ -79,8 +75,8 @@ export default function NoticeForm({
         id="notice-content"
         name="content"
         label="내용"
-        value={content}
-        onChange={onChangeContent}
+        value={content.value}
+        onChange={content.onChange}
         placeholder="내용을 입력해주세요"
         errorText={fieldErrors.content}
         maxLength={NOTICE_CONTENT.length}
@@ -91,8 +87,8 @@ export default function NoticeForm({
 
       <MemoizedReminderField
         id="notice-reminders"
-        value={remindAts}
-        onChange={onChangeRemindAts}
+        value={remindAts.value}
+        onChange={remindAts.onChange}
         disabled={isSubmitting}
         helpText="설정한 시각마다 읽지 않은 스터디원에게 알림을 보내드릴게요"
         errorText={fieldErrors.remindAts}
