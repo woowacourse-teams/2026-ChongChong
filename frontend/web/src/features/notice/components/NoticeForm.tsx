@@ -79,7 +79,7 @@ function NoticeFormFields({
     onChangeContent,
     onChangeRemindAts,
     submitNotice,
-  } = useNoticeForm(storageKey, initialValues, onSubmit, draftValue);
+  } = useNoticeForm({ storageKey, initialValues, draftValue, onSubmit });
 
   const isSubmitDisabled = isSubmitting || !attachments.isReady;
 
