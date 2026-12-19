@@ -4,7 +4,7 @@ import { useState, SubmitEventHandler, useEffect, useRef } from 'react';
 import { NOTICE_TITLE, NOTICE_CONTENT } from '../constants';
 import { useAttachments } from '../../../shared/modules/files/useAttachments';
 import { NoticeFormInitialValues, NoticeFormValues } from '../types';
-import { hasNoticeDraftContent, type NoticeDraft } from './noticeDraft';
+import { type NoticeDraft } from './noticeDraft';
 
 const emptyValues: NoticeFormInitialValues = {
   title: '',
@@ -57,19 +57,22 @@ export function useNoticeForm({
     onSubmit({ title, content, attachmentFileIds: attachmentIds, remindAts });
   };
 
-  const [initialDraft] = useState(() =>
+  const [initialSerializedValues] = useState(() =>
     JSON.stringify({ title, content, remindAts, attachments: attachmentIds }),
   );
-  const hasChanged = useRef(false);
+  const hasEverChanged = useRef(false);
 
   useEffect(
-    function notifyDraftChange() {
+    function syncDraft() {
       const draft = { title, content, remindAts, attachments: attachmentIds };
-      if (!hasChanged.current && JSON.stringify(draft) === initialDraft) return;
-      hasChanged.current = true;
-      onDraftChange(hasNoticeDraftContent(draft) ? draft : undefined);
+      const isValueNotChanged = JSON.stringify(draft) === initialSerializedValues;
+
+      if (!hasEverChanged.current && isValueNotChanged) return;
+
+      hasEverChanged.current = true;
+      onDraftChange(draft);
     },
-    [title, content, remindAts, attachmentIds, initialDraft, onDraftChange],
+    [title, content, remindAts, attachmentIds, initialSerializedValues, onDraftChange],
   );
 
   return {

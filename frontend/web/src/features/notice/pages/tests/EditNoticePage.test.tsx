@@ -53,6 +53,66 @@ describe('공지 수정 폼', () => {
       return renderEditPage();
     }
 
+    test('서버 초기값을 변경했다가 되돌리면 초안도 초기값으로 갱신하고 재방문 시 복원한다', async () => {
+      const { unmount } = renderEditPage();
+      const title = await screen.findByRole('textbox', { name: '제목' });
+      expect(title).toHaveValue('기존 공지');
+      expect(localStorage.getItem(storageKey)).toBeNull();
+
+      await user.clear(title);
+      await user.type(title, '변경한 제목');
+      await waitFor(() =>
+        expect(JSON.parse(localStorage.getItem(storageKey)!)).toMatchObject({
+          title: '변경한 제목',
+        }),
+      );
+
+      await user.clear(title);
+      await user.type(title, '기존 공지');
+      await waitFor(() =>
+        expect(JSON.parse(localStorage.getItem(storageKey)!)).toMatchObject({
+          title: '기존 공지',
+          content: '기존 내용',
+        }),
+      );
+
+      unmount();
+      renderEditPage();
+      await user.click(await screen.findByRole('button', { name: '확인' }));
+      expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('기존 공지');
+      expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue('기존 내용');
+    });
+
+    test('복원한 초안을 변경했다가 되돌리면 마지막 변경값 대신 복원 당시 값이 저장된다', async () => {
+      const { unmount } = renderDraftPage();
+      await user.click(await screen.findByRole('button', { name: '확인' }));
+      const title = screen.getByRole('textbox', { name: '제목' });
+      expect(title).toHaveValue('저장된 제목');
+
+      await user.clear(title);
+      await user.type(title, '복원 후 변경한 제목');
+      await waitFor(() =>
+        expect(JSON.parse(localStorage.getItem(storageKey)!)).toMatchObject({
+          title: '복원 후 변경한 제목',
+        }),
+      );
+
+      await user.clear(title);
+      await user.type(title, '저장된 제목');
+      await waitFor(() =>
+        expect(JSON.parse(localStorage.getItem(storageKey)!)).toMatchObject({
+          title: '저장된 제목',
+          content: '저장된 내용',
+        }),
+      );
+
+      unmount();
+      renderEditPage();
+      await user.click(await screen.findByRole('button', { name: '확인' }));
+      expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('저장된 제목');
+      expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue('저장된 내용');
+    });
+
     test('이미 저장된 빈 초안은 삭제하고 확인 없이 초기값으로 시작한다', async () => {
       localStorage.setItem(storageKey, JSON.stringify({ title: '', content: '', attachments: [] }));
       renderEditPage();

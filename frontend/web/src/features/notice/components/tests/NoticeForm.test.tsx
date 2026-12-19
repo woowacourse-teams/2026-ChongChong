@@ -82,5 +82,10 @@ test('초기값은 알리지 않고 변경한 초안과 비워진 상태를 콜�
     attachments: [],
   });
   await user.clear(title);
-  expect(onDraftChange).toHaveBeenLastCalledWith(undefined);
+  expect(onDraftChange).toHaveBeenLastCalledWith({
+    title: '',
+    content: '',
+    remindAts: undefined,
+    attachments: [],
+  });
 });
