@@ -10,7 +10,6 @@ export interface UseAssignmentFormParams {
   onDraftChange: (draft: AssignmentDraft) => void;
   mode: 'create' | 'edit';
   initialValues: AssignmentFormInitialValues;
-  step: AssignmentDraft['step'];
   isSubmitting: boolean;
   onSubmit: (
     values: CreateAssignmentFormValues,
@@ -23,7 +22,6 @@ export function useAssignmentForm({
   onDraftChange,
   mode,
   initialValues,
-  step,
   isSubmitting,
   onSubmit,
   onError,
@@ -82,7 +80,6 @@ export function useAssignmentForm({
       submitterIds,
       submissionVisibility,
       attachments: attachmentIds,
-      step,
     }),
   );
   const hasEverChanged = useRef(false);
@@ -102,7 +99,6 @@ export function useAssignmentForm({
         submitterIds,
         submissionVisibility,
         attachments: attachmentIds,
-        step,
       };
       const isValueNotChanged = JSON.stringify(draft) === initialSerializedValues;
 
@@ -120,7 +116,6 @@ export function useAssignmentForm({
       submitterIds,
       submissionVisibility,
       attachmentIds,
-      step,
       initialSerializedValues,
       onDraftChange,
     ],

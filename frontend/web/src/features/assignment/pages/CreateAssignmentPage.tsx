@@ -68,7 +68,6 @@ export default function CreateAssignmentPage() {
             key={storageKey}
             onDraftChange={setValue}
             initialValues={initialValues}
-            initialStep={draftValue?.step}
             onSubmit={mutate}
             isSubmitting={isPending}
             fieldErrors={fieldErrors}
