@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { ASSIGNMENT_CONTENT, ASSIGNMENT_FORM_STEPS, ASSIGNMENT_TITLE } from '../constants';
+import { ASSIGNMENT_CONTENT, ASSIGNMENT_FORM_STEPS, ASSIGNMENT_TITLE } from './constants';
 
 const schema = z.object({
   title: z.string().max(ASSIGNMENT_TITLE.length),

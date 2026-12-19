@@ -21,7 +21,7 @@ import StatusToast from '../../../shared/ui/toasts/StatusToast';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import Loading from '../../../shared/ui/Loading';
 import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
-import { deserializeNoticeDraft, hasNoticeDraftContent } from '../hooks/noticeDraft';
+import { deserializeNoticeDraft, hasNoticeDraftContent } from '../schema';
 import DraftRestore from '../../../shared/modules/draft-form/DraftRestore';
 import ErrorContent from '../../../shared/ui/ErrorContent';
 import { DraftFormRestoreConfirmDialog } from '../../../shared/modules/draft-form/DraftFormRestoreConfirmDialog';
