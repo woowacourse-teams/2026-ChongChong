@@ -39,6 +39,60 @@ describe('과제 수정 폼 통합', () => {
     await expectDraft(key, { title: '작성 중인 제목', step: '내용' });
   });
 
+  test('서버 초기값을 변경했다가 되돌리면 초안도 초기값으로 갱신하고 재방문 시 복원한다', async () => {
+    const first = renderPage();
+    const title = await screen.findByRole('textbox', { name: '제목' });
+    expect(title).toHaveValue('기존 과제');
+    expect(localStorage.getItem(key)).toBeNull();
+
+    await first.user.clear(title);
+    await first.user.type(title, '변경한 제목');
+    await expectDraft(key, { title: '변경한 제목', step: '내용' });
+
+    await first.user.clear(title);
+    await first.user.type(title, '기존 과제');
+    await expectDraft(key, {
+      title: '기존 과제',
+      content: '기존 내용',
+      submissionMethod: '파일 제출',
+      step: '내용',
+    });
+
+    first.unmount();
+    const second = renderPage();
+    await second.user.click(await screen.findByRole('button', { name: '확인' }));
+    expect(await screen.findByRole('textbox', { name: '제목' })).toHaveValue('기존 과제');
+    expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue('기존 내용');
+    expect(screen.getByRole('textbox', { name: '제출 방법' })).toHaveValue('파일 제출');
+  });
+
+  test('복원한 초안을 변경했다가 되돌리면 복원 당시 값으로 갱신하고 재방문 시 복원한다', async () => {
+    const initialDraft = { ...savedDraft, step: '내용' };
+    localStorage.setItem(key, JSON.stringify(initialDraft));
+    const first = renderPage();
+    await first.user.click(await screen.findByRole('button', { name: '확인' }));
+    const title = await screen.findByRole('textbox', { name: '제목' });
+    expect(title).toHaveValue(savedDraft.title);
+
+    await first.user.clear(title);
+    await first.user.type(title, '복원 후 변경한 제목');
+    await expectDraft(key, { ...initialDraft, title: '복원 후 변경한 제목' });
+
+    await first.user.clear(title);
+    await first.user.type(title, savedDraft.title);
+    await expectDraft(key, initialDraft);
+
+    first.unmount();
+    const second = renderPage();
+    await second.user.click(await screen.findByRole('button', { name: '확인' }));
+    expect(await screen.findByRole('textbox', { name: '제목' })).toHaveValue(savedDraft.title);
+    expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue(savedDraft.content);
+    expect(screen.getByRole('textbox', { name: '제출 방법' })).toHaveValue(
+      savedDraft.submissionMethod,
+    );
+    await expectDraft(key, initialDraft);
+  });
+
   test('확인하면 마지막 단계와 선택한 공개 범위를 복원한다', async () => {
     localStorage.setItem(key, JSON.stringify(savedDraft));
     const { user } = renderPage();
