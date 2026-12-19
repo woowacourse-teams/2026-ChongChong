@@ -17,7 +17,7 @@ import { ValidationError } from '../../../shared/api/error';
 import { useToast } from '../../../shared/providers/ToastProvider';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
 import { deserializeNoticeDraft, hasNoticeDraftContent } from '../hooks/noticeDraft';
-import { useDraftRestore } from '../../assignment/components/AssignmentFormFunnel';
+import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
 
 export default function CreateNoticePage() {
   const { studyId } = useIntegerParams(['studyId']);
@@ -60,7 +60,7 @@ export default function CreateNoticePage() {
     deserializer: deserializeNoticeDraft,
   });
 
-  const { process, draftValue, discard, restore } = useDraftRestore({
+  const { process, draftValue, discard, restore } = useDraftForm({
     draft,
     clearDraft: () => setValue(undefined),
     hasContent: hasNoticeDraftContent,

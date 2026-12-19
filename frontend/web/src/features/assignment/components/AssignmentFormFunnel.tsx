@@ -1,12 +1,11 @@
 import { useLocation, useNavigate } from 'react-router';
-import ConfirmDialog from '../../../shared/ui/dialogs/ConfirmDialog';
 import { getFunnelStartIndex, getHistoryIndex } from '../../../shared/utils/funnelHistory';
 import {
   deserializeAssignmentDraft,
   hasAssignmentDraftContent,
   type AssignmentDraft,
 } from '../hooks/assignmentDraft';
-import { Suspense, useState, useEffect, useRef, useCallback } from 'react';
+import { Suspense, useState, useEffect, useRef } from 'react';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { ValidationError } from '../../../shared/api/error';
 import { useStorageState } from 'react-simplikit';
@@ -14,6 +13,7 @@ import useFunnel from '../../../shared/hooks/useFunnel';
 import Loading from '../../../shared/ui/Loading';
 import ErrorContent from '../../../shared/ui/ErrorContent';
 import { ASSIGNMENT_FORM_STEPS } from '../constants';
+import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
 import {
   useAssignmentForm,
   type AssignmentFormInitialValues,
@@ -23,6 +23,7 @@ import AssignmentContentStep from './AssignmentFormSteps/AssignmentContentStep';
 import AssignmentScheduleStep from './AssignmentFormSteps/AssignmentScheduleStep';
 import AssignmentSubmittersStep from './AssignmentFormSteps/AssignmentSubmittersStep';
 import AssignmentVisibilityStep from './AssignmentFormSteps/AssignmentVisibilityStep';
+import { DraftFormRestoreConfirmDialog } from '../../../shared/modules/draft-form/DraftFormRestoreConfirmDialog';
 
 type AssignmentStep = (typeof ASSIGNMENT_FORM_STEPS)[number];
 
@@ -53,7 +54,7 @@ function AssignmentDraftGate(props: AssignmentFormFunnelProps) {
     deserializer: deserializeAssignmentDraft,
   });
 
-  const { process, draftValue, discard, restore } = useDraftRestore({
+  const { process, draftValue, discard, restore } = useDraftForm({
     draft,
     clearDraft: () => setValue(undefined),
     hasContent: hasAssignmentDraftContent,
@@ -97,70 +98,6 @@ function AssignmentDraftGate(props: AssignmentFormFunnelProps) {
     return <DraftFormRestoreConfirmDialog discard={discard} restore={restore} />;
   if (!ready) return null;
   return <AssignmentFormFields {...props} draftValue={draftValue} />;
-}
-
-export type RestoreProcess = 'pending' | 'restore' | 'discard';
-
-interface UseDraftRestoreParams<T> {
-  draft: T | undefined;
-  clearDraft: () => void;
-  hasContent: (draft: T) => boolean;
-}
-
-export function useDraftRestore<T>({ draft, clearDraft, hasContent }: UseDraftRestoreParams<T>) {
-  const [initialDraft] = useState(() =>
-    draft !== undefined && hasContent(draft) ? draft : undefined,
-  );
-
-  const [process, setProcess] = useState<RestoreProcess>(
-    initialDraft !== undefined ? 'pending' : 'discard',
-  );
-
-  useEffect(
-    function clearEmptyDraft() {
-      if (draft !== undefined && !hasContent(draft)) {
-        clearDraft();
-      }
-    },
-    [draft, clearDraft, hasContent],
-  );
-
-  const discard = useCallback(() => {
-    clearDraft();
-    setProcess('discard');
-  }, [clearDraft]);
-
-  const restore = useCallback(() => {
-    if (initialDraft === undefined) return;
-    setProcess('restore');
-  }, [initialDraft]);
-
-  return {
-    process,
-    draftValue: process === 'restore' ? initialDraft : undefined,
-    discard,
-    restore,
-  };
-}
-
-export function DraftFormRestoreConfirmDialog({
-  discard,
-  restore,
-}: {
-  discard: () => void;
-  restore: () => void;
-}) {
-  return (
-    <ConfirmDialog
-      title="이전에 작성했던 기록이 있어요"
-      description="작성 중이던 내용을 이어서 작성할까요? 취소하면 저장된 초안이 삭제돼요."
-      onClose={discard}
-      closeButton={<ConfirmDialog.CloseButton onClick={discard}>취소</ConfirmDialog.CloseButton>}
-      confirmButton={
-        <ConfirmDialog.ConfirmButton onClick={restore}>확인</ConfirmDialog.ConfirmButton>
-      }
-    />
-  );
 }
 
 function AssignmentFormFields({

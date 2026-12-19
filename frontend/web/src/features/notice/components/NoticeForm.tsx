@@ -8,9 +8,9 @@ import { IMAGE_ACCEPT } from '../../../shared/modules/files/validation';
 import AutoResizeTextAreaField from '../../../shared/widgets/fields/AutoResizeTextAreaField';
 import ReminderField from '../../../shared/widgets/fields/ReminderField';
 import { NoticeFormValues, NoticeFormInitialValues } from '../types';
-import { DraftFormRestoreConfirmDialog } from '../../assignment/components/AssignmentFormFunnel';
+import { DraftFormRestoreConfirmDialog } from '../../../shared/modules/draft-form/DraftFormRestoreConfirmDialog';
 import { useNoticeForm } from '../hooks/useNoticeForm';
-import { RestoreProcess } from '../../assignment/components/AssignmentFormFunnel';
+import { RestoreProcess } from '../../../shared/modules/draft-form/useDraftForm';
 
 const MemoizedReminderField = memo(ReminderField);
 
