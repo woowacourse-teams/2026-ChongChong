@@ -99,7 +99,7 @@ function AssignmentDraftGate(props: AssignmentFormFunnelProps) {
   return <AssignmentFormFields {...props} draftValue={draftValue} />;
 }
 
-type RestoreProcess = 'pending' | 'restore' | 'discard';
+export type RestoreProcess = 'pending' | 'restore' | 'discard';
 
 interface UseDraftRestoreParams<T> {
   draft: T | undefined;
@@ -112,7 +112,9 @@ export function useDraftRestore<T>({ draft, clearDraft, hasContent }: UseDraftRe
     draft !== undefined && hasContent(draft) ? draft : undefined,
   );
 
-  const [process, setProcess] = useState<RestoreProcess>('pending');
+  const [process, setProcess] = useState<RestoreProcess>(
+    initialDraft !== undefined ? 'pending' : 'discard',
+  );
 
   useEffect(
     function clearEmptyDraft() {

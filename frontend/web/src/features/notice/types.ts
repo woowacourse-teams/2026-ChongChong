@@ -79,9 +79,9 @@ export type MemberReadStatus =
       readStatus: 'NOT_ASSIGNED';
     };
 
-export type NoticeFormInitialValues = Omit<NoticeFormValues, 'attachmentFileIds'> & {
+export interface NoticeFormInitialValues extends NoticeFormValues {
   attachments?: Attachment[];
-};
+}
 
 export interface NoticeFormValues {
   title: string;

@@ -20,6 +20,8 @@ import { useToast } from '../../../shared/providers/ToastProvider';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import Loading from '../../../shared/ui/Loading';
+import { useDraftRestore } from '../../assignment/components/AssignmentFormFunnel';
+import { deserializeNoticeDraft, hasNoticeDraftContent } from '../hooks/noticeDraft';
 import ErrorContent from '../../../shared/ui/ErrorContent';
 
 export default function EditNoticePage() {
@@ -82,19 +84,43 @@ function Content() {
     return error instanceof ValidationError ? error.fieldErrors : {};
   }, [error]);
 
+  const [draft, { setValue }] = useStorageState(storageKey, {
+    serializer: JSON.stringify,
+    deserializer: deserializeNoticeDraft,
+  });
+
+  const { process, draftValue, discard, restore } = useDraftRestore({
+    draft,
+    clearDraft: () => setValue(undefined),
+    hasContent: hasNoticeDraftContent,
+  });
+
+  const initialValues = draftValue
+    ? {
+        title: draftValue.title,
+        content: draftValue.content,
+        remindAts: draftValue.remindAts,
+        attachmentFileIds: draftValue.attachments,
+      }
+    : {
+        title: notice.title,
+        content: notice.content,
+        remindAts: notice.remindAts,
+        attachments: notice.attachments,
+      };
+
   return (
     <NoticeForm
+      mode="edit"
       storageKey={storageKey}
       submitLabel="수정하기"
       isSubmitting={isPending}
       fieldErrors={fieldErrors}
       onSubmit={mutate}
-      initialValues={{
-        title: notice.title,
-        content: notice.content,
-        remindAts: notice.remindAts,
-        attachments: notice.attachments,
-      }}
+      initialValues={initialValues}
+      discard={discard}
+      restore={restore}
+      process={process}
     />
   );
 }

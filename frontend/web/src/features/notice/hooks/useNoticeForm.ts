@@ -4,34 +4,7 @@ import { useState, SubmitEventHandler, useEffect, useRef } from 'react';
 import { NOTICE_TITLE, NOTICE_CONTENT } from '../constants';
 import { useAttachments } from '../../../shared/modules/files/useAttachments';
 import { NoticeFormInitialValues, NoticeFormValues } from '../types';
-import { z } from 'zod';
-
-const noticeDraftSchema = z.object({
-  title: z.string().max(NOTICE_TITLE.length),
-  content: z.string().max(NOTICE_CONTENT.length),
-  remindAts: z.array(z.string()).nullish(),
-  attachments: z.array(z.number().int().positive()).max(10).default([]),
-});
-
-export function deserializeNoticeDraft(value: string) {
-  return noticeDraftSchema.parse(JSON.parse(value));
-}
-
-export type NoticeDraft = z.infer<typeof noticeDraftSchema>;
-
-export function hasNoticeDraftContent(draft: {
-  title: string;
-  content: string;
-  remindAts?: string[] | null;
-  attachments?: number[];
-}) {
-  return Boolean(
-    draft.title.trim() ||
-    draft.content.trim() ||
-    draft.remindAts?.length ||
-    draft.attachments?.length,
-  );
-}
+import { deserializeNoticeDraft, hasNoticeDraftContent } from './noticeDraft';
 
 const emptyValues: NoticeFormInitialValues = {
   title: '',
@@ -39,23 +12,18 @@ const emptyValues: NoticeFormInitialValues = {
 };
 
 interface useNoticeFormParams {
+  mode: 'create' | 'edit';
   storageKey: string;
   initialValues?: NoticeFormInitialValues;
-  draftValue?: NoticeDraft;
   onSubmit: (values: NoticeFormValues) => void;
 }
 
 export function useNoticeForm({
+  mode,
   storageKey,
   initialValues = emptyValues,
   onSubmit,
-  draftValue,
 }: useNoticeFormParams) {
-  const values = draftValue
-    ? { ...draftValue, attachments: initialValues.attachments }
-    : initialValues;
-
-  const isCreating = initialValues === emptyValues;
   const [, { setValue: setStorageValue }] = useStorageState(storageKey, {
     serializer: JSON.stringify,
     deserializer: deserializeNoticeDraft,
@@ -63,28 +31,28 @@ export function useNoticeForm({
 
   const posthog = usePostHog();
   const attachments = useAttachments({
-    initialAttachments: values.attachments,
-    initialFileIds: draftValue?.attachments,
+    initialAttachments: initialValues.attachments,
+    initialFileIds: initialValues.attachmentFileIds,
     kind: 'image',
     contentType: 'notice',
-    mode: isCreating ? 'create' : 'edit',
+    mode,
   });
 
   const attachmentIds = usePreservedReference(attachments.attachmentFileIds);
-  const [title, onChangeTitle] = useInputState(values.title, {
+  const [title, onChangeTitle] = useInputState(initialValues.title, {
     transformValue: (value, prevValue) => {
       if (value.length > NOTICE_TITLE.length) return prevValue;
       return value;
     },
   });
-  const [content, onChangeContent] = useInputState(values.content, {
+  const [content, onChangeContent] = useInputState(initialValues.content, {
     transformValue: (value, prevValue) => {
       if (value.length > NOTICE_CONTENT.length) return prevValue;
       return value;
     },
   });
 
-  const [remindAts, setRemindAts] = useState(values.remindAts);
+  const [remindAts, setRemindAts] = useState(initialValues.remindAts);
 
   const submitNotice: SubmitEventHandler<HTMLFormElement> = () => {
     posthog?.capture('notice_form_submitted', {
