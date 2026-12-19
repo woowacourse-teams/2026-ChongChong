@@ -1,34 +1,29 @@
 import { usePostHog } from '@posthog/react';
-import { useInputState, useStorageState, usePreservedReference } from 'react-simplikit';
+import { useInputState, usePreservedReference } from 'react-simplikit';
 import { useState, SubmitEventHandler, useEffect, useRef } from 'react';
 import { NOTICE_TITLE, NOTICE_CONTENT } from '../constants';
 import { useAttachments } from '../../../shared/modules/files/useAttachments';
 import { NoticeFormInitialValues, NoticeFormValues } from '../types';
-import { deserializeNoticeDraft, hasNoticeDraftContent } from './noticeDraft';
+import { hasNoticeDraftContent, type NoticeDraft } from './noticeDraft';
 
 const emptyValues: NoticeFormInitialValues = {
   title: '',
   content: '',
 };
 
-interface useNoticeFormParams {
+interface UseNoticeDraftFormParams {
   mode: 'create' | 'edit';
-  storageKey: string;
+  onDraftChange: (draft: NoticeDraft | undefined) => void;
   initialValues?: NoticeFormInitialValues;
   onSubmit: (values: NoticeFormValues) => void;
 }
 
-export function useNoticeForm({
+export function useNoticeDraftForm({
   mode,
-  storageKey,
+  onDraftChange,
   initialValues = emptyValues,
   onSubmit,
-}: useNoticeFormParams) {
-  const [, { setValue: setStorageValue }] = useStorageState(storageKey, {
-    serializer: JSON.stringify,
-    deserializer: deserializeNoticeDraft,
-  });
-
+}: UseNoticeDraftFormParams) {
   const posthog = usePostHog();
   const attachments = useAttachments({
     initialAttachments: initialValues.attachments,
@@ -68,13 +63,13 @@ export function useNoticeForm({
   const hasChanged = useRef(false);
 
   useEffect(
-    function syncStorageValue() {
+    function notifyDraftChange() {
       const draft = { title, content, remindAts, attachments: attachmentIds };
       if (!hasChanged.current && JSON.stringify(draft) === initialDraft) return;
       hasChanged.current = true;
-      setStorageValue(hasNoticeDraftContent(draft) ? draft : undefined);
+      onDraftChange(hasNoticeDraftContent(draft) ? draft : undefined);
     },
-    [title, content, remindAts, attachmentIds, initialDraft, setStorageValue],
+    [title, content, remindAts, attachmentIds, initialDraft, onDraftChange],
   );
 
   return {

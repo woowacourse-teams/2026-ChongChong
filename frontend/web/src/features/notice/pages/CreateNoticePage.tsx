@@ -3,7 +3,7 @@ import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { usePostHog } from '@posthog/react';
 import usePageNavigation from '../../../shared/hooks/usePageNavigation';
 import TopHeader from '../../../shared/ui/TopHeader';
-import NoticeForm from '../components/NoticeForm';
+import NoticeDraftForm from '../components/NoticeDraftForm';
 import Main from '../../../shared/ui/Main';
 import Page from '../../../shared/ui/Page';
 import { PrevButton } from '../../../shared/widgets/navigation/PrevButton';
@@ -28,13 +28,16 @@ export default function CreateNoticePage() {
   const toast = useToast();
   const posthog = usePostHog();
   const storageKey = 'notice-create';
-  const [, { setValue: setDraft }] = useStorageState(storageKey);
+  const [draft, { setValue }] = useStorageState(storageKey, {
+    serializer: JSON.stringify,
+    deserializer: deserializeNoticeDraft,
+  });
 
   const { mutate, isPending, error } = useMutation({
     mutationFn: (values: NoticeFormValues) => createNotice(studyId, values),
 
     onSuccess: async ({ noticeId }, values) => {
-      setDraft(undefined);
+      setValue(undefined);
       posthog?.capture('notice_saved', {
         content_type: 'notice',
         mode: 'create',
@@ -56,11 +59,6 @@ export default function CreateNoticePage() {
   const fieldErrors = useMemo(() => {
     return error instanceof ValidationError ? error.fieldErrors : {};
   }, [error]);
-
-  const [draft, { setValue }] = useStorageState(storageKey, {
-    serializer: JSON.stringify,
-    deserializer: deserializeNoticeDraft,
-  });
 
   const { process, draftValue, discard, restore } = useDraftForm({
     draft,
@@ -88,9 +86,9 @@ export default function CreateNoticePage() {
           trigger={<DraftFormRestoreConfirmDialog discard={discard} restore={restore} />}
           process={process}
         >
-          <NoticeForm
+          <NoticeDraftForm
             mode="create"
-            storageKey={storageKey}
+            onDraftChange={setValue}
             submitLabel="공지 올리기"
             isSubmitting={isPending}
             initialValues={initialValues}

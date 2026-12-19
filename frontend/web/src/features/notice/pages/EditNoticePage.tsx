@@ -3,7 +3,7 @@ import calendarQueries from '../../calendar/queries';
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { usePostHog } from '@posthog/react';
 import TopHeader from '../../../shared/ui/TopHeader';
-import NoticeForm from '../components/NoticeForm';
+import NoticeDraftForm from '../components/NoticeDraftForm';
 import Main from '../../../shared/ui/Main';
 import Page from '../../../shared/ui/Page';
 import { PrevButton } from '../../../shared/widgets/navigation/PrevButton';
@@ -51,13 +51,16 @@ function Content() {
   const toast = useToast();
   const posthog = usePostHog();
   const storageKey = `notice-${noticeId}-edit`;
-  const [, { setValue: setDraft }] = useStorageState(storageKey);
+  const [draft, { setValue }] = useStorageState(storageKey, {
+    serializer: JSON.stringify,
+    deserializer: deserializeNoticeDraft,
+  });
 
   const { mutate, isPending, error } = useMutation({
     mutationFn: (values: UpdateNoticeValue) => updateNotice(studyId, noticeId, values),
 
     onSuccess: async (_data, values) => {
-      setDraft(undefined);
+      setValue(undefined);
       posthog?.capture('notice_saved', {
         content_type: 'notice',
         mode: 'edit',
@@ -86,11 +89,6 @@ function Content() {
     return error instanceof ValidationError ? error.fieldErrors : {};
   }, [error]);
 
-  const [draft, { setValue }] = useStorageState(storageKey, {
-    serializer: JSON.stringify,
-    deserializer: deserializeNoticeDraft,
-  });
-
   const { process, draftValue, discard, restore } = useDraftForm({
     draft,
     clearDraft: () => setValue(undefined),
@@ -116,9 +114,9 @@ function Content() {
       trigger={<DraftFormRestoreConfirmDialog discard={discard} restore={restore} />}
       process={process}
     >
-      <NoticeForm
+      <NoticeDraftForm
         mode="edit"
-        storageKey={storageKey}
+        onDraftChange={setValue}
         submitLabel="수정하기"
         isSubmitting={isPending}
         fieldErrors={fieldErrors}

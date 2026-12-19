@@ -1,20 +1,15 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import NoticeForm from '../NoticeForm';
+import NoticeDraftForm from '../NoticeDraftForm';
 
-beforeEach(() => localStorage.clear());
-
-describe('NoticeForm 테스트', () => {
+describe('NoticeDraftForm 테스트', () => {
   test('리마인드 시각을 등록해 제출하고 삭제해 취소할 수 있다', async () => {
     const user = userEvent.setup();
     const onSubmit = jest.fn();
     render(
-      <NoticeForm
-        process="discard"
-        discard={jest.fn()}
-        restore={jest.fn()}
+      <NoticeDraftForm
         mode="edit"
-        storageKey="notice-10-edit"
+        onDraftChange={jest.fn()}
         initialValues={{ title: '공지', content: '내용' }}
         submitLabel="수정하기"
         onSubmit={onSubmit}
@@ -41,12 +36,9 @@ describe('NoticeForm 테스트', () => {
   ])('입력에 따라 글자 수가 표시된다', async (label, testId) => {
     const user = userEvent.setup();
     render(
-      <NoticeForm
-        process="discard"
-        discard={jest.fn()}
-        restore={jest.fn()}
+      <NoticeDraftForm
         mode="edit"
-        storageKey="notice-10-edit"
+        onDraftChange={jest.fn()}
         initialValues={{ title: '공지', content: '내용' }}
         submitLabel="수정하기"
         onSubmit={jest.fn()}
@@ -68,48 +60,27 @@ describe('NoticeForm 테스트', () => {
   });
 });
 
-describe('복원 선택 표시', () => {
-  test('pending 상태에서는 폼 대신 모달을 표시하고 확인 클릭을 전달한다', async () => {
-    const user = userEvent.setup();
-    const restore = jest.fn();
-    const discard = jest.fn();
-    render(
-      <NoticeForm
-        mode="create"
-        storageKey="notice-create"
-        initialValues={{ title: '', content: '' }}
-        submitLabel="저장"
-        onSubmit={jest.fn()}
-        process="pending"
-        discard={discard}
-        restore={restore}
-      />,
-    );
-    expect(screen.getByRole('alertdialog')).toBeVisible();
-    expect(screen.queryByRole('textbox', { name: '제목' })).not.toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '확인' }));
-    expect(restore).toHaveBeenCalledTimes(1);
-    expect(discard).not.toHaveBeenCalled();
+test('초기값은 알리지 않고 변경한 초안과 비워진 상태를 콜백으로 전달한다', async () => {
+  const user = userEvent.setup();
+  const onDraftChange = jest.fn();
+  render(
+    <NoticeDraftForm
+      mode="create"
+      initialValues={{ title: '', content: '' }}
+      submitLabel="저장"
+      onSubmit={jest.fn()}
+      onDraftChange={onDraftChange}
+    />,
+  );
+  expect(onDraftChange).not.toHaveBeenCalled();
+  const title = screen.getByRole('textbox', { name: '제목' });
+  await user.type(title, '작성 중인 제목');
+  expect(onDraftChange).toHaveBeenLastCalledWith({
+    title: '작성 중인 제목',
+    content: '',
+    remindAts: undefined,
+    attachments: [],
   });
-
-  test('취소 클릭을 전달한다', async () => {
-    const user = userEvent.setup();
-    const restore = jest.fn();
-    const discard = jest.fn();
-    render(
-      <NoticeForm
-        mode="edit"
-        storageKey="notice-10-edit"
-        initialValues={{ title: '기존 제목', content: '기존 내용' }}
-        submitLabel="저장"
-        onSubmit={jest.fn()}
-        process="pending"
-        discard={discard}
-        restore={restore}
-      />,
-    );
-    await user.click(screen.getByRole('button', { name: '취소' }));
-    expect(discard).toHaveBeenCalledTimes(1);
-    expect(restore).not.toHaveBeenCalled();
-  });
+  await user.clear(title);
+  expect(onDraftChange).toHaveBeenLastCalledWith(undefined);
 });
