@@ -1,13 +1,13 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import NoticeDraftForm from '../NoticeDraftForm';
+import NoticeForm from '../NoticeForm';
 
-describe('NoticeDraftForm 테스트', () => {
+describe('NoticeForm 테스트', () => {
   test('리마인드 시각을 등록해 제출하고 삭제해 취소할 수 있다', async () => {
     const user = userEvent.setup();
     const onSubmit = jest.fn();
     render(
-      <NoticeDraftForm
+      <NoticeForm
         mode="edit"
         onDraftChange={jest.fn()}
         initialValues={{ title: '공지', content: '내용' }}
@@ -36,7 +36,7 @@ describe('NoticeDraftForm 테스트', () => {
   ])('입력에 따라 글자 수가 표시된다', async (label, testId) => {
     const user = userEvent.setup();
     render(
-      <NoticeDraftForm
+      <NoticeForm
         mode="edit"
         onDraftChange={jest.fn()}
         initialValues={{ title: '공지', content: '내용' }}
@@ -64,7 +64,7 @@ test('초기값은 알리지 않고 변경한 초안과 비워진 상태를 콜�
   const user = userEvent.setup();
   const onDraftChange = jest.fn();
   render(
-    <NoticeDraftForm
+    <NoticeForm
       mode="create"
       initialValues={{ title: '', content: '' }}
       submitLabel="저장"

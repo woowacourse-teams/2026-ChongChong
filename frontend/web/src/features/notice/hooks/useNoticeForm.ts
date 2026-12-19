@@ -11,19 +11,19 @@ const emptyValues: NoticeFormInitialValues = {
   content: '',
 };
 
-interface UseNoticeDraftFormParams {
+interface UseNoticeFormParams {
   mode: 'create' | 'edit';
   onDraftChange: (draft: NoticeDraft | undefined) => void;
   initialValues?: NoticeFormInitialValues;
   onSubmit: (values: NoticeFormValues) => void;
 }
 
-export function useNoticeDraftForm({
+export function useNoticeForm({
   mode,
   onDraftChange,
   initialValues = emptyValues,
   onSubmit,
-}: UseNoticeDraftFormParams) {
+}: UseNoticeFormParams) {
   const posthog = usePostHog();
   const attachments = useAttachments({
     initialAttachments: initialValues.attachments,

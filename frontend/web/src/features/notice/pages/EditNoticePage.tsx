@@ -3,7 +3,7 @@ import calendarQueries from '../../calendar/queries';
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { usePostHog } from '@posthog/react';
 import TopHeader from '../../../shared/ui/TopHeader';
-import NoticeDraftForm from '../components/NoticeDraftForm';
+import NoticeForm from '../components/NoticeForm';
 import Main from '../../../shared/ui/Main';
 import Page from '../../../shared/ui/Page';
 import { PrevButton } from '../../../shared/widgets/navigation/PrevButton';
@@ -114,7 +114,7 @@ function Content() {
       trigger={<DraftFormRestoreConfirmDialog discard={discard} restore={restore} />}
       process={process}
     >
-      <NoticeDraftForm
+      <NoticeForm
         mode="edit"
         onDraftChange={setValue}
         submitLabel="수정하기"
