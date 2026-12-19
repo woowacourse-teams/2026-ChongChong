@@ -38,12 +38,19 @@ const emptyValues: NoticeFormInitialValues = {
   content: '',
 };
 
-export function useNoticeForm(
-  storageKey: string,
-  initialValues: NoticeFormInitialValues = emptyValues,
-  onSubmit: (values: NoticeFormValues) => void,
-  draftValue?: NoticeDraft,
-) {
+interface useNoticeFormParams {
+  storageKey: string;
+  initialValues?: NoticeFormInitialValues;
+  draftValue?: NoticeDraft;
+  onSubmit: (values: NoticeFormValues) => void;
+}
+
+export function useNoticeForm({
+  storageKey,
+  initialValues = emptyValues,
+  onSubmit,
+  draftValue,
+}: useNoticeFormParams) {
   const values = draftValue
     ? { ...draftValue, attachments: initialValues.attachments }
     : initialValues;
