@@ -8,9 +8,7 @@ import { IMAGE_ACCEPT } from '../../../shared/modules/files/validation';
 import AutoResizeTextAreaField from '../../../shared/widgets/fields/AutoResizeTextAreaField';
 import ReminderField from '../../../shared/widgets/fields/ReminderField';
 import { NoticeFormValues, NoticeFormInitialValues } from '../types';
-import { DraftFormRestoreConfirmDialog } from '../../../shared/modules/draft-form/DraftFormRestoreConfirmDialog';
 import { useNoticeForm } from '../hooks/useNoticeForm';
-import { RestoreProcess } from '../../../shared/modules/draft-form/useDraftForm';
 
 const MemoizedReminderField = memo(ReminderField);
 
@@ -29,23 +27,9 @@ interface NoticeFormProps {
   isSubmitting?: boolean;
   onSubmit: (values: NoticeFormValues) => void;
   fieldErrors?: Partial<Record<'title' | 'content' | 'attachmentFileIds' | 'remindAts', string>>;
-  discard: () => void;
-  restore: () => void;
-  process: RestoreProcess;
 }
 
-export default function NoticeForm(props: NoticeFormProps) {
-  return <NoticeFormDraftGate key={props.storageKey} {...props} />;
-}
-
-function NoticeFormDraftGate(props: NoticeFormProps) {
-  if (props.process === 'pending')
-    return <DraftFormRestoreConfirmDialog discard={props.discard} restore={props.restore} />;
-
-  return <NoticeFormFields {...props} />;
-}
-
-function NoticeFormFields({
+export default function NoticeForm({
   mode,
   storageKey,
   initialValues,

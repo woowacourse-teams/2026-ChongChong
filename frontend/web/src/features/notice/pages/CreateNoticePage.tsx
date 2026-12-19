@@ -18,6 +18,8 @@ import { useToast } from '../../../shared/providers/ToastProvider';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
 import { deserializeNoticeDraft, hasNoticeDraftContent } from '../hooks/noticeDraft';
 import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
+import DraftRestore from '../../../shared/modules/draft-form/DraftRestore';
+import { DraftFormRestoreConfirmDialog } from '../../../shared/modules/draft-form/DraftFormRestoreConfirmDialog';
 
 export default function CreateNoticePage() {
   const { studyId } = useIntegerParams(['studyId']);
@@ -82,18 +84,20 @@ export default function CreateNoticePage() {
     <Page>
       <TopHeader left={<PrevButton />} middle={<TopHeader.Title>공지</TopHeader.Title>} />
       <Main>
-        <NoticeForm
-          mode="create"
-          storageKey={storageKey}
-          submitLabel="공지 올리기"
-          isSubmitting={isPending}
-          initialValues={initialValues}
-          fieldErrors={fieldErrors}
-          onSubmit={mutate}
+        <DraftRestore
+          trigger={<DraftFormRestoreConfirmDialog discard={discard} restore={restore} />}
           process={process}
-          discard={discard}
-          restore={restore}
-        />
+        >
+          <NoticeForm
+            mode="create"
+            storageKey={storageKey}
+            submitLabel="공지 올리기"
+            isSubmitting={isPending}
+            initialValues={initialValues}
+            fieldErrors={fieldErrors}
+            onSubmit={mutate}
+          />
+        </DraftRestore>
       </Main>
     </Page>
   );

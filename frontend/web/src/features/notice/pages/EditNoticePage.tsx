@@ -22,7 +22,9 @@ import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import Loading from '../../../shared/ui/Loading';
 import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
 import { deserializeNoticeDraft, hasNoticeDraftContent } from '../hooks/noticeDraft';
+import DraftRestore from '../../../shared/modules/draft-form/DraftRestore';
 import ErrorContent from '../../../shared/ui/ErrorContent';
+import { DraftFormRestoreConfirmDialog } from '../../../shared/modules/draft-form/DraftFormRestoreConfirmDialog';
 
 export default function EditNoticePage() {
   return (
@@ -110,17 +112,19 @@ function Content() {
       };
 
   return (
-    <NoticeForm
-      mode="edit"
-      storageKey={storageKey}
-      submitLabel="수정하기"
-      isSubmitting={isPending}
-      fieldErrors={fieldErrors}
-      onSubmit={mutate}
-      initialValues={initialValues}
-      discard={discard}
-      restore={restore}
+    <DraftRestore
+      trigger={<DraftFormRestoreConfirmDialog discard={discard} restore={restore} />}
       process={process}
-    />
+    >
+      <NoticeForm
+        mode="edit"
+        storageKey={storageKey}
+        submitLabel="수정하기"
+        isSubmitting={isPending}
+        fieldErrors={fieldErrors}
+        onSubmit={mutate}
+        initialValues={initialValues}
+      />
+    </DraftRestore>
   );
 }
