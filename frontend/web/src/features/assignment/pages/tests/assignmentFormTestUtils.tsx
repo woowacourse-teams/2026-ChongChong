@@ -1,5 +1,5 @@
 import { screen, waitFor } from '@testing-library/react';
-import { Route } from 'react-router';
+import { Link, Route } from 'react-router';
 import { http, HttpResponse } from 'msw';
 import { API_URL } from '../../../../../config';
 import { server } from '../../../../mocks/msw-node';
@@ -15,7 +15,6 @@ export const savedDraft = {
   submitterIds: [2],
   submissionVisibility: 'LEADER_ONLY',
   attachments: [],
-  step: '공개여부',
 };
 export const original = {
   id: 10,
@@ -57,7 +56,15 @@ export function renderForm(element: React.ReactNode, path: string, preserveHisto
         <>
           <Route path="/studies/:studyId/assignments/create" element={page} />
           <Route path="/studies/:studyId/assignments/:assignmentId/edit" element={page} />
-          <Route path="/studies/:studyId/assignments" element={<div>과제 목록</div>} />
+          <Route
+            path="/studies/:studyId/assignments"
+            element={
+              <div>
+                과제 목록<Link to="/studies/1/assignments/create">과제 작성</Link>
+                <Link to="/studies/1/assignments/10/edit">과제 수정</Link>
+              </div>
+            }
+          />
           <Route
             path="/studies/:studyId/assignments/:assignmentId"
             element={<div>저장된 과제 상세</div>}
@@ -70,6 +77,15 @@ export function renderForm(element: React.ReactNode, path: string, preserveHisto
 
 export async function restore(user: UserEvent) {
   await user.click(await screen.findByRole('button', { name: '확인' }));
+  await screen.findByRole('heading', { name: '어떤 과제를 함께 할까요?' });
+}
+
+export async function advanceToVisibility(user: UserEvent) {
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await screen.findByRole('heading', { name: '과제 일정을 정해주세요' });
+  await user.click(screen.getByRole('button', { name: '다음' }));
+  await screen.findByRole('checkbox', { name: '멤버' });
+  await user.click(screen.getByRole('button', { name: '다음' }));
   await screen.findByRole('heading', { name: '제출물을 누구에게 보여줄까요?' });
 }
 

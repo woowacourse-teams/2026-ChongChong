@@ -1,5 +1,3 @@
-// import { useLocation, useNavigate } from 'react-router';
-// import { getFunnelStartIndex, getHistoryIndex } from '../../../shared/utils/funnelHistory';
 import { Suspense } from 'react';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { ValidationError } from '../../../shared/api/error';
@@ -31,50 +29,10 @@ interface AssignmentFormFunnelProps {
   onDraftChange: UseAssignmentFormParams['onDraftChange'];
   mode: 'create' | 'edit';
   initialValues: AssignmentFormInitialValues;
-  initialStep?: AssignmentStep;
   isSubmitting: boolean;
   fieldErrors: Record<string, string>;
   onSubmit: UseAssignmentFormParams['onSubmit'];
 }
-
-// function AssignmentFunnelRestore(props: AssignmentFormFunnelProps) {
-//   const [ready, setReady] = useState(false);
-//   const location = useLocation();
-//   const navigate = useNavigate();
-//   const target = props.initialStep ?? '내용';
-//   if (!ready && (location.state?.funnel?.step ?? '내용') === target) {
-//     setReady(true);
-//   }
-//   const navigation = useRef<{ key: string; index: number } | null>(null);
-//   const [startIndex] = useState(() => getFunnelStartIndex(location.state?.funnel?.startIndex));
-
-//   useEffect(() => {
-//     if (ready) return;
-//     if (!navigation.current) {
-//       const delta = startIndex - getHistoryIndex();
-//       if (delta < 0) {
-//         navigate(delta);
-//         return;
-//       }
-//       navigation.current = { key: location.key, index: 0 };
-//       navigate(location.pathname, {
-//         replace: true,
-//         state: { ...location.state, funnel: { step: '내용', startIndex } },
-//       });
-//       return;
-//     }
-//     if (navigation.current.key === location.key) return;
-//     const index = navigation.current.index;
-//     if (ASSIGNMENT_FORM_STEPS[index] === target) return;
-//     navigation.current = { key: location.key, index: index + 1 };
-//     navigate(location.pathname, {
-//       state: { ...location.state, funnel: { step: ASSIGNMENT_FORM_STEPS[index + 1], startIndex } },
-//     });
-//   }, [ready, target, location, navigate, startIndex]);
-
-//   if (!ready) return null;
-//   return <AssignmentFormFields {...props} />;
-// }
 
 export default function AssignmentForm({
   studyId,
@@ -85,9 +43,10 @@ export default function AssignmentForm({
   fieldErrors,
   onSubmit,
 }: AssignmentFormFunnelProps) {
-  const { step, history } = useFunnel<AssignmentStep>({
+  const { step, isReady, history } = useFunnel<AssignmentStep>({
     steps: ASSIGNMENT_FORM_STEPS,
     initial: { step: '내용' },
+    resetOnMount: true,
   });
   const stepNumber = ASSIGNMENT_FORM_STEPS.indexOf(step) + 1;
   const totalSteps = ASSIGNMENT_FORM_STEPS.length;
@@ -106,7 +65,6 @@ export default function AssignmentForm({
     onDraftChange,
     mode,
     initialValues,
-    step,
     isSubmitting,
     onSubmit,
     onError: navigateToErrorStep,
@@ -123,6 +81,8 @@ export default function AssignmentForm({
     const delta = ASSIGNMENT_FORM_STEPS.indexOf(errorStep) - ASSIGNMENT_FORM_STEPS.indexOf(step);
     if (delta < 0) history.go(delta);
   }
+
+  if (!isReady) return null;
 
   return (
     <>

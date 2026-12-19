@@ -90,7 +90,6 @@ function Content() {
         onSubmit={handleEditAssignment}
         isSubmitting={isPending}
         initialValues={initialValues}
-        initialStep={draftValue?.step}
         fieldErrors={fieldErrors}
       />
     </DraftRestore>

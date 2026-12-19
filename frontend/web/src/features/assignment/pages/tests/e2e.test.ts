@@ -278,7 +278,7 @@ test.describe('과제 생성 초안', () => {
     await expectForm(page, draft);
   });
 
-  test('마지막 단계에서 새로고침하고 확인하면 해당 단계와 모든 입력값을 복원한다', async ({
+  test('마지막 단계에서 새로고침하고 확인하면 첫 단계부터 모든 입력값을 복원한다', async ({
     authenticatedPage: page,
   }) => {
     const { key } = await setup(page);
@@ -288,9 +288,10 @@ test.describe('과제 생성 초안', () => {
       .toMatchObject({ ...draft, submissionVisibility: 'LEADER_ONLY' });
     await page.reload();
     await respondToDraft(page, '확인');
-    await expect(
-      page.getByRole('heading', { name: '제출물을 누구에게 보여줄까요?' }),
-    ).toBeVisible();
+    await expectForm(page, draft);
+    await nextStep(page);
+    await nextStep(page);
+    await nextStep(page);
     await expectAllSteps(page, values);
   });
 
@@ -461,7 +462,7 @@ test.describe('과제 수정 초안', () => {
     await expectForm(page, draft);
   });
 
-  test('마지막 단계에서 새로고침하고 확인하면 해당 단계와 모든 입력값을 복원한다', async ({
+  test('마지막 단계에서 새로고침하고 확인하면 첫 단계부터 모든 입력값을 복원한다', async ({
     authenticatedPage: page,
   }) => {
     const { key } = await setup(page);
@@ -471,9 +472,10 @@ test.describe('과제 수정 초안', () => {
       .toMatchObject({ ...draft, submissionVisibility: 'LEADER_ONLY' });
     await page.reload();
     await respondToDraft(page, '확인');
-    await expect(
-      page.getByRole('heading', { name: '제출물을 누구에게 보여줄까요?' }),
-    ).toBeVisible();
+    await expectForm(page, draft);
+    await nextStep(page);
+    await nextStep(page);
+    await nextStep(page);
     await expectAllSteps(page, values);
   });
 
