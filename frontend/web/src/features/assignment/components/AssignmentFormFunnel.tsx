@@ -52,28 +52,25 @@ function AssignmentDraftGate(props: AssignmentFormFunnelProps) {
     serializer: JSON.stringify,
     deserializer: deserializeAssignmentDraft,
   });
-  const [savedDraft] = useState(() =>
-    draft && hasAssignmentDraftContent(draft) ? draft : undefined,
-  );
-  const [decision, setDecision] = useState<'pending' | 'restore' | 'discard'>(
-    savedDraft ? 'pending' : 'discard',
-  );
+
+  const { process, restoredDraft, discard, restore } = useDraftRestore({
+    draft,
+    clearDraft: () => setValue(undefined),
+    hasContent: hasAssignmentDraftContent,
+  });
+
   const [ready, setReady] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const target = decision === 'restore' ? (savedDraft?.step ?? '내용') : '내용';
-  if (!ready && decision !== 'pending' && (location.state?.funnel?.step ?? '내용') === target) {
+  const target = restoredDraft?.step ?? '내용';
+  if (!ready && process !== 'pending' && (location.state?.funnel?.step ?? '내용') === target) {
     setReady(true);
   }
   const navigation = useRef<{ key: string; index: number } | null>(null);
   const [startIndex] = useState(() => getFunnelStartIndex(location.state?.funnel?.startIndex));
 
   useEffect(() => {
-    if (draft && !hasAssignmentDraftContent(draft)) setValue(undefined);
-  }, [draft, setValue]);
-
-  useEffect(() => {
-    if (decision === 'pending' || ready) return;
+    if (process === 'pending' || ready) return;
     if (!navigation.current) {
       const delta = startIndex - getHistoryIndex();
       if (delta < 0) {
@@ -94,32 +91,72 @@ function AssignmentDraftGate(props: AssignmentFormFunnelProps) {
     navigate(location.pathname, {
       state: { ...location.state, funnel: { step: ASSIGNMENT_FORM_STEPS[index + 1], startIndex } },
     });
-  }, [decision, ready, draft, target, location, navigate, setValue, startIndex]);
+  }, [process, ready, draft, target, location, navigate, setValue, startIndex]);
+
+  if (process === 'pending')
+    return <FormRestoreConfirmDialog discard={discard} restore={restore} />;
+  if (!ready) return null;
+  return <AssignmentFormFields {...props} restoredDraft={restoredDraft} />;
+}
+
+type RestoreProcess = 'pending' | 'restore' | 'discard';
+
+interface UseDraftRestoreParams<T> {
+  draft: T | undefined;
+  clearDraft: () => void;
+  hasContent: (draft: T) => boolean;
+}
+
+function useDraftRestore<T>({ draft, clearDraft, hasContent }: UseDraftRestoreParams<T>) {
+  const [initialDraft] = useState(() =>
+    draft !== undefined && hasContent(draft) ? draft : undefined,
+  );
+
+  const [process, setProcess] = useState<RestoreProcess>('pending');
+
+  useEffect(
+    function clearEmptyDraft() {
+      if (draft !== undefined && !hasContent(draft)) {
+        clearDraft();
+      }
+    },
+    [draft, clearDraft, hasContent],
+  );
 
   function discard() {
-    setValue(undefined);
-    setDecision('discard');
+    clearDraft();
+    setProcess('discard');
   }
 
-  if (decision === 'pending')
-    return (
-      <ConfirmDialog
-        title="이전에 작성하던 과제가 있어요"
-        description="작성 중이던 내용을 이어서 작성할까요? 취소하면 저장된 초안이 삭제돼요."
-        onClose={discard}
-        closeButton={<ConfirmDialog.CloseButton onClick={discard}>취소</ConfirmDialog.CloseButton>}
-        confirmButton={
-          <ConfirmDialog.ConfirmButton onClick={() => setDecision('restore')}>
-            확인
-          </ConfirmDialog.ConfirmButton>
-        }
-      />
-    );
-  if (!ready) return null;
+  function restore() {
+    if (initialDraft === undefined) return;
+    setProcess('restore');
+  }
+
+  return {
+    process,
+    restoredDraft: process === 'restore' ? initialDraft : undefined,
+    discard,
+    restore,
+  };
+}
+
+function FormRestoreConfirmDialog({
+  discard,
+  restore,
+}: {
+  discard: () => void;
+  restore: () => void;
+}) {
   return (
-    <AssignmentFormFields
-      {...props}
-      restoredDraft={decision === 'restore' ? savedDraft : undefined}
+    <ConfirmDialog
+      title="이전에 작성했던 기록이 있어요"
+      description="작성 중이던 내용을 이어서 작성할까요? 취소하면 저장된 초안이 삭제돼요."
+      onClose={discard}
+      closeButton={<ConfirmDialog.CloseButton onClick={discard}>취소</ConfirmDialog.CloseButton>}
+      confirmButton={
+        <ConfirmDialog.ConfirmButton onClick={restore}>확인</ConfirmDialog.ConfirmButton>
+      }
     />
   );
 }
