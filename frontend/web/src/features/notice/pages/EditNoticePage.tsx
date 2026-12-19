@@ -20,7 +20,7 @@ import { useToast } from '../../../shared/providers/ToastProvider';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import Loading from '../../../shared/ui/Loading';
-import { useDraftRestore } from '../../assignment/components/AssignmentFormFunnel';
+import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
 import { deserializeNoticeDraft, hasNoticeDraftContent } from '../hooks/noticeDraft';
 import ErrorContent from '../../../shared/ui/ErrorContent';
 
@@ -89,7 +89,7 @@ function Content() {
     deserializer: deserializeNoticeDraft,
   });
 
-  const { process, draftValue, discard, restore } = useDraftRestore({
+  const { process, draftValue, discard, restore } = useDraftForm({
     draft,
     clearDraft: () => setValue(undefined),
     hasContent: hasNoticeDraftContent,
