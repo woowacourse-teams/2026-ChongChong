@@ -76,13 +76,10 @@ export function useNoticeForm({
   );
 
   return {
-    title,
-    onChangeTitle,
-    content,
-    onChangeContent,
-    remindAts,
+    title: { value: title, onChange: onChangeTitle },
+    content: { value: content, onChange: onChangeContent },
+    remindAts: { value: remindAts, onChange: setRemindAts },
     attachments,
-    onChangeRemindAts: setRemindAts,
     submitNotice,
   };
 }
