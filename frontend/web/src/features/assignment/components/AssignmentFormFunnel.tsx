@@ -6,7 +6,7 @@ import {
   hasAssignmentDraftContent,
   type AssignmentDraft,
 } from '../hooks/assignmentDraft';
-import { Suspense, useState, useEffect, useRef } from 'react';
+import { Suspense, useState, useEffect, useRef, useCallback } from 'react';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { ValidationError } from '../../../shared/api/error';
 import { useStorageState } from 'react-simplikit';
@@ -53,7 +53,7 @@ function AssignmentDraftGate(props: AssignmentFormFunnelProps) {
     deserializer: deserializeAssignmentDraft,
   });
 
-  const { process, restoredDraft, discard, restore } = useDraftRestore({
+  const { process, draftValue, discard, restore } = useDraftRestore({
     draft,
     clearDraft: () => setValue(undefined),
     hasContent: hasAssignmentDraftContent,
@@ -62,7 +62,7 @@ function AssignmentDraftGate(props: AssignmentFormFunnelProps) {
   const [ready, setReady] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
-  const target = restoredDraft?.step ?? '내용';
+  const target = draftValue?.step ?? '내용';
   if (!ready && process !== 'pending' && (location.state?.funnel?.step ?? '내용') === target) {
     setReady(true);
   }
@@ -94,9 +94,9 @@ function AssignmentDraftGate(props: AssignmentFormFunnelProps) {
   }, [process, ready, draft, target, location, navigate, setValue, startIndex]);
 
   if (process === 'pending')
-    return <FormRestoreConfirmDialog discard={discard} restore={restore} />;
+    return <DraftFormRestoreConfirmDialog discard={discard} restore={restore} />;
   if (!ready) return null;
-  return <AssignmentFormFields {...props} restoredDraft={restoredDraft} />;
+  return <AssignmentFormFields {...props} draftValue={draftValue} />;
 }
 
 type RestoreProcess = 'pending' | 'restore' | 'discard';
@@ -107,7 +107,7 @@ interface UseDraftRestoreParams<T> {
   hasContent: (draft: T) => boolean;
 }
 
-function useDraftRestore<T>({ draft, clearDraft, hasContent }: UseDraftRestoreParams<T>) {
+export function useDraftRestore<T>({ draft, clearDraft, hasContent }: UseDraftRestoreParams<T>) {
   const [initialDraft] = useState(() =>
     draft !== undefined && hasContent(draft) ? draft : undefined,
   );
@@ -123,25 +123,25 @@ function useDraftRestore<T>({ draft, clearDraft, hasContent }: UseDraftRestorePa
     [draft, clearDraft, hasContent],
   );
 
-  function discard() {
+  const discard = useCallback(() => {
     clearDraft();
     setProcess('discard');
-  }
+  }, [clearDraft]);
 
-  function restore() {
+  const restore = useCallback(() => {
     if (initialDraft === undefined) return;
     setProcess('restore');
-  }
+  }, [initialDraft]);
 
   return {
     process,
-    restoredDraft: process === 'restore' ? initialDraft : undefined,
+    draftValue: process === 'restore' ? initialDraft : undefined,
     discard,
     restore,
   };
 }
 
-function FormRestoreConfirmDialog({
+export function DraftFormRestoreConfirmDialog({
   discard,
   restore,
 }: {
@@ -164,13 +164,13 @@ function FormRestoreConfirmDialog({
 function AssignmentFormFields({
   studyId,
   storageKey,
-  restoredDraft,
+  draftValue,
   mode,
   initialValues,
   isSubmitting,
   fieldErrors,
   onSubmit,
-}: AssignmentFormFunnelProps & { restoredDraft?: AssignmentDraft }) {
+}: AssignmentFormFunnelProps & { draftValue?: AssignmentDraft }) {
   const { step, history } = useFunnel<AssignmentStep>({
     steps: ASSIGNMENT_FORM_STEPS,
     initial: { step: '내용' },
@@ -192,7 +192,7 @@ function AssignmentFormFields({
     storageKey,
     mode,
     initialValues,
-    restoredDraft,
+    draftValue,
     step,
     isSubmitting,
     onSubmit,

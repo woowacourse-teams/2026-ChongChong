@@ -17,6 +17,8 @@ export function deserializeNoticeDraft(value: string) {
   return noticeDraftSchema.parse(JSON.parse(value));
 }
 
+export type NoticeDraft = z.infer<typeof noticeDraftSchema>;
+
 export function hasNoticeDraftContent(draft: {
   title: string;
   content: string;
@@ -40,66 +42,64 @@ export function useNoticeForm(
   storageKey: string,
   initialValues: NoticeFormInitialValues = emptyValues,
   onSubmit: (values: NoticeFormValues) => void,
+  draftValue?: NoticeDraft,
 ) {
+  const values = draftValue
+    ? { ...draftValue, attachments: initialValues.attachments }
+    : initialValues;
+
   const isCreating = initialValues === emptyValues;
-  const [storageValue, { setValue: setStorageValue }] = useStorageState(storageKey, {
-    defaultValue: {
-      title: initialValues.title,
-      content: initialValues.content,
-      remindAts: initialValues.remindAts,
-      attachments: undefined,
-    },
+  const [, { setValue: setStorageValue }] = useStorageState(storageKey, {
     serializer: JSON.stringify,
     deserializer: deserializeNoticeDraft,
   });
-  const restoredValues = storageValue;
 
   const posthog = usePostHog();
   const attachments = useAttachments({
-    initialAttachments: initialValues.attachments,
-    initialFileIds: storageValue.attachments,
+    initialAttachments: values.attachments,
+    initialFileIds: draftValue?.attachments,
     kind: 'image',
     contentType: 'notice',
     mode: isCreating ? 'create' : 'edit',
   });
 
-  const attachmentFileIds = usePreservedReference(attachments.attachmentFileIds);
-  const [title, onChangeTitle] = useInputState(restoredValues.title, {
+  const attachmentIds = usePreservedReference(attachments.attachmentFileIds);
+  const [title, onChangeTitle] = useInputState(values.title, {
     transformValue: (value, prevValue) => {
       if (value.length > NOTICE_TITLE.length) return prevValue;
       return value;
     },
   });
-  const [content, onChangeContent] = useInputState(restoredValues.content, {
+  const [content, onChangeContent] = useInputState(values.content, {
     transformValue: (value, prevValue) => {
       if (value.length > NOTICE_CONTENT.length) return prevValue;
       return value;
     },
   });
 
-  const [remindAts, setRemindAts] = useState(restoredValues.remindAts);
+  const [remindAts, setRemindAts] = useState(values.remindAts);
 
   const submitNotice: SubmitEventHandler<HTMLFormElement> = () => {
     posthog?.capture('notice_form_submitted', {
       location: 'notice_create_page',
     });
 
-    onSubmit({ title, content, attachmentFileIds: attachmentFileIds, remindAts });
+    onSubmit({ title, content, attachmentFileIds: attachmentIds, remindAts });
   };
 
   const [initialDraft] = useState(() =>
-    JSON.stringify({ title, content, remindAts, attachments: attachmentFileIds }),
+    JSON.stringify({ title, content, remindAts, attachments: attachmentIds }),
   );
   const hasChanged = useRef(false);
 
   useEffect(
     function syncStorageValue() {
-      const draft = { title, content, remindAts, attachments: attachmentFileIds };
+      const draft = { title, content, remindAts, attachments: attachmentIds };
       if (!hasChanged.current && JSON.stringify(draft) === initialDraft) return;
       hasChanged.current = true;
       setStorageValue(hasNoticeDraftContent(draft) ? draft : undefined);
     },
-    [title, content, remindAts, attachmentFileIds, initialDraft, setStorageValue],
+    [title, content, remindAts, attachmentIds, initialDraft, setStorageValue],
   );
 
   return {
