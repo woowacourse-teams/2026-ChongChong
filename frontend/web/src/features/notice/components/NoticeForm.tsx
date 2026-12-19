@@ -1,4 +1,3 @@
-import type { NoticeDraft } from '../hooks/noticeDraft';
 import { CSSProperties, memo } from 'react';
 import Button from '../../../shared/ui/Button';
 import { tokens } from '../../../styles/global';
@@ -10,6 +9,7 @@ import AutoResizeTextAreaField from '../../../shared/widgets/fields/AutoResizeTe
 import ReminderField from '../../../shared/widgets/fields/ReminderField';
 import { NoticeFormValues, NoticeFormInitialValues } from '../types';
 import { useNoticeForm } from '../hooks/useNoticeForm';
+import { NoticeDraft } from '../schema';
 
 const MemoizedReminderField = memo(ReminderField);
 

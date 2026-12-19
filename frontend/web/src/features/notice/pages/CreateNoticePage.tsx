@@ -16,7 +16,7 @@ import { useMemo } from 'react';
 import { ValidationError } from '../../../shared/api/error';
 import { useToast } from '../../../shared/providers/ToastProvider';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
-import { deserializeNoticeDraft, hasNoticeDraftContent } from '../hooks/noticeDraft';
+import { deserializeNoticeDraft, hasNoticeDraftContent } from '../schema';
 import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
 import DraftRestore from '../../../shared/modules/draft-form/DraftRestore';
 import { DraftFormRestoreConfirmDialog } from '../../../shared/modules/draft-form/DraftFormRestoreConfirmDialog';

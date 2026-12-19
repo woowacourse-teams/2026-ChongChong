@@ -1,5 +1,5 @@
 import z from 'zod';
-import { NOTICE_TITLE, NOTICE_CONTENT } from '../constants';
+import { NOTICE_TITLE, NOTICE_CONTENT } from './constants';
 
 export const noticeDraftSchema = z.object({
   title: z.string().max(NOTICE_TITLE.length),
