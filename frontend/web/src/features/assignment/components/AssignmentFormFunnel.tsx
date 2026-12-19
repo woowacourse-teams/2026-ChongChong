@@ -1,29 +1,21 @@
-import { useLocation, useNavigate } from 'react-router';
-import { getFunnelStartIndex, getHistoryIndex } from '../../../shared/utils/funnelHistory';
-import {
-  deserializeAssignmentDraft,
-  hasAssignmentDraftContent,
-  type AssignmentDraft,
-} from '../hooks/assignmentDraft';
-import { Suspense, useState, useEffect, useRef } from 'react';
+// import { useLocation, useNavigate } from 'react-router';
+// import { getFunnelStartIndex, getHistoryIndex } from '../../../shared/utils/funnelHistory';
+import { Suspense } from 'react';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import { ValidationError } from '../../../shared/api/error';
-import { useStorageState } from 'react-simplikit';
 import useFunnel from '../../../shared/hooks/useFunnel';
 import Loading from '../../../shared/ui/Loading';
 import ErrorContent from '../../../shared/ui/ErrorContent';
 import { ASSIGNMENT_FORM_STEPS } from '../constants';
-import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
 import {
   useAssignmentForm,
-  type AssignmentFormInitialValues,
   type UseAssignmentFormParams,
 } from './AssignmentFormSteps/hooks/useAssignmentForm';
+import { AssignmentFormInitialValues } from '../types';
 import AssignmentContentStep from './AssignmentFormSteps/AssignmentContentStep';
 import AssignmentScheduleStep from './AssignmentFormSteps/AssignmentScheduleStep';
 import AssignmentSubmittersStep from './AssignmentFormSteps/AssignmentSubmittersStep';
 import AssignmentVisibilityStep from './AssignmentFormSteps/AssignmentVisibilityStep';
-import { DraftFormRestoreConfirmDialog } from '../../../shared/modules/draft-form/DraftFormRestoreConfirmDialog';
 
 type AssignmentStep = (typeof ASSIGNMENT_FORM_STEPS)[number];
 
@@ -36,80 +28,63 @@ const STEP_FIELDS = {
 
 interface AssignmentFormFunnelProps {
   studyId: number;
-  storageKey: string;
+  onDraftChange: UseAssignmentFormParams['onDraftChange'];
   mode: 'create' | 'edit';
-  initialValues?: AssignmentFormInitialValues;
+  initialValues: AssignmentFormInitialValues;
+  initialStep?: AssignmentStep;
   isSubmitting: boolean;
   fieldErrors: Record<string, string>;
   onSubmit: UseAssignmentFormParams['onSubmit'];
 }
 
-export default function AssignmentFormFunnel(props: AssignmentFormFunnelProps) {
-  return <AssignmentDraftGate key={props.storageKey} {...props} />;
-}
+// function AssignmentFunnelRestore(props: AssignmentFormFunnelProps) {
+//   const [ready, setReady] = useState(false);
+//   const location = useLocation();
+//   const navigate = useNavigate();
+//   const target = props.initialStep ?? '내용';
+//   if (!ready && (location.state?.funnel?.step ?? '내용') === target) {
+//     setReady(true);
+//   }
+//   const navigation = useRef<{ key: string; index: number } | null>(null);
+//   const [startIndex] = useState(() => getFunnelStartIndex(location.state?.funnel?.startIndex));
 
-function AssignmentDraftGate(props: AssignmentFormFunnelProps) {
-  const [draft, { setValue }] = useStorageState(props.storageKey, {
-    serializer: JSON.stringify,
-    deserializer: deserializeAssignmentDraft,
-  });
+//   useEffect(() => {
+//     if (ready) return;
+//     if (!navigation.current) {
+//       const delta = startIndex - getHistoryIndex();
+//       if (delta < 0) {
+//         navigate(delta);
+//         return;
+//       }
+//       navigation.current = { key: location.key, index: 0 };
+//       navigate(location.pathname, {
+//         replace: true,
+//         state: { ...location.state, funnel: { step: '내용', startIndex } },
+//       });
+//       return;
+//     }
+//     if (navigation.current.key === location.key) return;
+//     const index = navigation.current.index;
+//     if (ASSIGNMENT_FORM_STEPS[index] === target) return;
+//     navigation.current = { key: location.key, index: index + 1 };
+//     navigate(location.pathname, {
+//       state: { ...location.state, funnel: { step: ASSIGNMENT_FORM_STEPS[index + 1], startIndex } },
+//     });
+//   }, [ready, target, location, navigate, startIndex]);
 
-  const { process, draftValue, discard, restore } = useDraftForm({
-    draft,
-    clearDraft: () => setValue(undefined),
-    hasContent: hasAssignmentDraftContent,
-  });
+//   if (!ready) return null;
+//   return <AssignmentFormFields {...props} />;
+// }
 
-  const [ready, setReady] = useState(false);
-  const location = useLocation();
-  const navigate = useNavigate();
-  const target = draftValue?.step ?? '내용';
-  if (!ready && process !== 'pending' && (location.state?.funnel?.step ?? '내용') === target) {
-    setReady(true);
-  }
-  const navigation = useRef<{ key: string; index: number } | null>(null);
-  const [startIndex] = useState(() => getFunnelStartIndex(location.state?.funnel?.startIndex));
-
-  useEffect(() => {
-    if (process === 'pending' || ready) return;
-    if (!navigation.current) {
-      const delta = startIndex - getHistoryIndex();
-      if (delta < 0) {
-        navigate(delta);
-        return;
-      }
-      navigation.current = { key: location.key, index: 0 };
-      navigate(location.pathname, {
-        replace: true,
-        state: { ...location.state, funnel: { step: '내용', startIndex } },
-      });
-      return;
-    }
-    if (navigation.current.key === location.key) return;
-    const index = navigation.current.index;
-    if (ASSIGNMENT_FORM_STEPS[index] === target) return;
-    navigation.current = { key: location.key, index: index + 1 };
-    navigate(location.pathname, {
-      state: { ...location.state, funnel: { step: ASSIGNMENT_FORM_STEPS[index + 1], startIndex } },
-    });
-  }, [process, ready, draft, target, location, navigate, setValue, startIndex]);
-
-  if (process === 'pending')
-    return <DraftFormRestoreConfirmDialog discard={discard} restore={restore} />;
-  if (!ready) return null;
-  return <AssignmentFormFields {...props} draftValue={draftValue} />;
-}
-
-function AssignmentFormFields({
+export default function AssignmentForm({
   studyId,
-  storageKey,
-  draftValue,
+  onDraftChange,
   mode,
   initialValues,
   isSubmitting,
   fieldErrors,
   onSubmit,
-}: AssignmentFormFunnelProps & { draftValue?: AssignmentDraft }) {
+}: AssignmentFormFunnelProps) {
   const { step, history } = useFunnel<AssignmentStep>({
     steps: ASSIGNMENT_FORM_STEPS,
     initial: { step: '내용' },
@@ -128,10 +103,9 @@ function AssignmentFormFields({
     attachments,
     submitAssignment,
   } = useAssignmentForm({
-    storageKey,
+    onDraftChange,
     mode,
     initialValues,
-    draftValue,
     step,
     isSubmitting,
     onSubmit,

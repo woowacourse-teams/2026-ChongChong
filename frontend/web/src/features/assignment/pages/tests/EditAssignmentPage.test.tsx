@@ -31,6 +31,27 @@ describe('과제 수정 폼 통합', () => {
     expect(localStorage.getItem(key)).toBeNull();
   });
 
+  test('첫 단계부터 제출하면 페이지의 성공 콜백이 초안을 삭제하고 상세로 이동한다', async () => {
+    server.use(
+      http.patch(
+        `${API_URL}/studies/:studyId/assignments/:assignmentId`,
+        () => new HttpResponse(null, { status: 204 }),
+      ),
+    );
+    localStorage.setItem(key, JSON.stringify({ ...savedDraft, step: '내용' }));
+    const { user } = renderPage();
+    await user.click(await screen.findByRole('button', { name: '확인' }));
+    await user.click(await screen.findByRole('button', { name: '다음' }));
+    await screen.findByRole('heading', { name: '과제 일정을 정해주세요' });
+    await user.click(screen.getByRole('button', { name: '다음' }));
+    await screen.findByRole('checkbox', { name: '멤버' });
+    await user.click(screen.getByRole('button', { name: '다음' }));
+    await expectDraft(key, { title: savedDraft.title, step: '공개여부' });
+    await user.click(screen.getByRole('button', { name: '과제 수정하기' }));
+    expect(await screen.findByText('저장된 과제 상세')).toBeVisible();
+    expect(localStorage.getItem(key)).toBeNull();
+  });
+
   test('내용 입력을 초안에 저장한다', async () => {
     const { user } = renderPage();
     const title = await screen.findByRole('textbox', { name: '제목' });

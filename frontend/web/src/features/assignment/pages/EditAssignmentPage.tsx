@@ -1,3 +1,9 @@
+import { useStorageState } from 'react-simplikit';
+import DraftRestore from '../../../shared/modules/draft-form/DraftRestore';
+import { DraftFormRestoreConfirmDialog } from '../../../shared/modules/draft-form/DraftFormRestoreConfirmDialog';
+import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
+import { deserializeAssignmentDraft, hasAssignmentDraftContent } from '../schema';
+import type { AssignmentFormInitialValues } from '../types';
 import Page from '../../../shared/ui/Page';
 import TopHeader from '../../../shared/ui/TopHeader';
 import { PrevButton } from '../../../shared/widgets/navigation/PrevButton';
@@ -13,6 +19,7 @@ import ErrorContent from '../../../shared/ui/ErrorContent';
 import useEditAssignment from '../hooks/useEditAssignment';
 
 export default function EditAssignmentPage() {
+  const { assignmentId } = useIntegerParams(['assignmentId']);
   return (
     <Page>
       <TopHeader left={<PrevButton />} middle={<TopHeader.Title>과제</TopHeader.Title>} />
@@ -21,7 +28,7 @@ export default function EditAssignmentPage() {
           fallbackRender={({ error }) => <ErrorContent message={getErrorMessage(error)} />}
         >
           <Suspense fallback={<Loading />}>
-            <Content />
+            <Content key={assignmentId} />
           </Suspense>
         </ErrorBoundary>
       </Main>
@@ -32,31 +39,60 @@ export default function EditAssignmentPage() {
 function Content() {
   const { studyId, assignmentId } = useIntegerParams(['studyId', 'assignmentId']);
   const { data: assignment } = useSuspenseQuery(assignmentQueries.detail(studyId, assignmentId));
+
+  const storageKey = `assignment-${assignmentId}-edit`;
+  const [draft, { setValue }] = useStorageState(storageKey, {
+    serializer: JSON.stringify,
+    deserializer: deserializeAssignmentDraft,
+  });
+
   const {
     mutate: handleEditAssignment,
     isPending,
     fieldErrors,
-  } = useEditAssignment({ studyId, assignmentId });
+  } = useEditAssignment({
+    studyId,
+    assignmentId,
+    onSuccess: () => setValue(undefined),
+  });
+
+  const { process, draftValue, discard, restore } = useDraftForm({
+    draft,
+    clearDraft: () => setValue(undefined),
+    hasContent: hasAssignmentDraftContent,
+  });
+
+  const values = draftValue ?? assignment;
+
+  const initialValues: AssignmentFormInitialValues = {
+    title: values.title,
+    content: values.content,
+    submissionMethod: values.submissionMethod,
+    closeAt: values.closeAt,
+    submitterIds: values.submitterIds,
+    submissionVisibility: values.submissionVisibility,
+    remindAts: values.remindAts ?? [],
+    ...(draftValue
+      ? { attachmentFileIds: draftValue.attachments }
+      : { attachments: assignment.attachments }),
+  };
 
   return (
-    <AssignmentFormFunnel
-      key={assignmentId}
-      studyId={studyId}
-      mode="edit"
-      storageKey={`assignment-${assignmentId}-edit`}
-      onSubmit={handleEditAssignment}
-      isSubmitting={isPending}
-      initialValues={{
-        title: assignment.title,
-        content: assignment.content,
-        submissionMethod: assignment.submissionMethod,
-        closeAt: assignment.closeAt,
-        submitterIds: assignment.submitterIds,
-        submissionVisibility: assignment.submissionVisibility,
-        remindAts: assignment.remindAts,
-        attachments: assignment.attachments,
-      }}
-      fieldErrors={fieldErrors}
-    />
+    <DraftRestore
+      trigger={<DraftFormRestoreConfirmDialog discard={discard} restore={restore} />}
+      process={process}
+    >
+      <AssignmentFormFunnel
+        studyId={studyId}
+        mode="edit"
+        key={storageKey}
+        onDraftChange={setValue}
+        onSubmit={handleEditAssignment}
+        isSubmitting={isPending}
+        initialValues={initialValues}
+        initialStep={draftValue?.step}
+        fieldErrors={fieldErrors}
+      />
+    </DraftRestore>
   );
 }

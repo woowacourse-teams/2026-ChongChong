@@ -1,34 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
-import { useInputState, usePreservedReference, useStorageState } from 'react-simplikit';
+import { useInputState, usePreservedReference } from 'react-simplikit';
 import { useAttachments } from '../../../../../shared/modules/files/useAttachments';
-import type { Attachment } from '../../../../../shared/modules/files/types';
+import { AssignmentFormInitialValues } from '../../../types';
 import { ASSIGNMENT_TITLE, ASSIGNMENT_CONTENT } from '../../../constants';
 import type { CreateAssignmentFormValues, SubmissionVisibility } from '../../../types';
-import {
-  deserializeAssignmentDraft,
-  hasAssignmentDraftContent,
-  type AssignmentDraft,
-} from '../../../hooks/assignmentDraft';
-
-const emptyValues = {
-  title: '',
-  content: '',
-  submissionMethod: '',
-  closeAt: '',
-  submissionVisibility: 'ALL_STUDY_MEMBERS',
-} as const;
-
-export type AssignmentFormInitialValues = Partial<
-  Omit<CreateAssignmentFormValues, 'attachmentFileIds'>
-> & {
-  attachments?: Attachment[];
-};
+import type { AssignmentDraft } from '../../../schema';
 
 export interface UseAssignmentFormParams {
-  storageKey: string;
+  onDraftChange: (draft: AssignmentDraft) => void;
   mode: 'create' | 'edit';
-  initialValues?: AssignmentFormInitialValues;
-  draftValue?: AssignmentDraft;
+  initialValues: AssignmentFormInitialValues;
   step: AssignmentDraft['step'];
   isSubmitting: boolean;
   onSubmit: (
@@ -39,27 +20,22 @@ export interface UseAssignmentFormParams {
 }
 
 export function useAssignmentForm({
-  storageKey,
+  onDraftChange,
   mode,
-  initialValues = emptyValues,
-  draftValue,
+  initialValues,
   step,
   isSubmitting,
   onSubmit,
   onError,
 }: UseAssignmentFormParams) {
-  const values = draftValue
-    ? { ...draftValue, attachments: initialValues.attachments }
-    : initialValues;
-
-  const [title, handleTitleChange] = useInputState(values.title, {
+  const [title, handleTitleChange] = useInputState(initialValues.title, {
     transformValue: (value, prevValue) => {
       if (value.length > ASSIGNMENT_TITLE.length) return prevValue;
       return value;
     },
   });
 
-  const [content, handleContentChange] = useInputState(values.content, {
+  const [content, handleContentChange] = useInputState(initialValues.content, {
     transformValue: (value, prevValue) => {
       if (value.length > ASSIGNMENT_CONTENT.length) return prevValue;
       return value;
@@ -70,12 +46,12 @@ export function useAssignmentForm({
     kind: 'image',
     contentType: 'assignment',
     mode,
-    initialAttachments: values.attachments,
-    initialFileIds: draftValue?.attachments,
+    initialAttachments: initialValues.attachments,
+    initialFileIds: initialValues.attachmentFileIds,
   });
 
   const [submissionMethod, handleSubmissionMethodChange] = useInputState(
-    values.submissionMethod ?? emptyValues.submissionMethod,
+    initialValues.submissionMethod,
     {
       transformValue: (value, prevValue) => {
         if (value.length > ASSIGNMENT_CONTENT.length) return prevValue;
@@ -84,42 +60,71 @@ export function useAssignmentForm({
     },
   );
 
-  const [closeAt, setCloseAt] = useState<string>(values.closeAt ?? emptyValues.closeAt);
-  const [remindAts, setRemindAts] = useState<string[]>(values.remindAts ?? []);
+  const [closeAt, setCloseAt] = useState<string>(initialValues.closeAt);
+  const [remindAts, setRemindAts] = useState<string[]>(initialValues.remindAts ?? []);
 
-  const [submitterIds, setSubmitterIds] = useState<number[] | undefined>(values.submitterIds);
+  const [submitterIds, setSubmitterIds] = useState<number[] | undefined>(
+    initialValues.submitterIds,
+  );
   const [submissionVisibility, setSubmissionVisibility] = useState<SubmissionVisibility>(
-    values.submissionVisibility ?? emptyValues.submissionVisibility,
+    initialValues.submissionVisibility,
   );
 
-  const [, { setValue: setDraft }] = useStorageState(storageKey, {
-    serializer: JSON.stringify,
-    deserializer: deserializeAssignmentDraft,
-  });
   const attachmentIds = usePreservedReference(attachments.attachmentFileIds);
-  const currentDraft: AssignmentDraft = {
-    title,
-    content,
-    submissionMethod,
-    closeAt,
-    remindAts,
-    submitterIds,
-    submissionVisibility,
-    attachments: attachmentIds,
-    step,
-  };
-  const serialized = JSON.stringify(currentDraft);
-  const initialDraft = useRef(serialized);
-  const changed = useRef(Boolean(draftValue));
+
+  const [initialSerializedValues] = useState(() =>
+    JSON.stringify({
+      title,
+      content,
+      submissionMethod,
+      closeAt,
+      remindAts,
+      submitterIds,
+      submissionVisibility,
+      attachments: attachmentIds,
+      step,
+    }),
+  );
+  const hasEverChanged = useRef(false);
   const completed = useRef(false);
 
-  useEffect(() => {
-    if (completed.current) return;
-    if (!changed.current && serialized === initialDraft.current) return;
-    changed.current = true;
-    const value = deserializeAssignmentDraft(serialized);
-    setDraft(hasAssignmentDraftContent(value) ? value : undefined);
-  }, [serialized, setDraft]);
+  useEffect(
+    function syncDraft() {
+      // 저장 후 퍼널 이력을 정리할 때 삭제한 초안이 다시 저장되지 않도록 한다.
+      if (completed.current) return;
+
+      const draft: AssignmentDraft = {
+        title,
+        content,
+        submissionMethod,
+        closeAt,
+        remindAts,
+        submitterIds,
+        submissionVisibility,
+        attachments: attachmentIds,
+        step,
+      };
+      const isValueNotChanged = JSON.stringify(draft) === initialSerializedValues;
+
+      if (!hasEverChanged.current && isValueNotChanged) return;
+
+      hasEverChanged.current = true;
+      onDraftChange(draft);
+    },
+    [
+      title,
+      content,
+      submissionMethod,
+      closeAt,
+      remindAts,
+      submitterIds,
+      submissionVisibility,
+      attachmentIds,
+      step,
+      initialSerializedValues,
+      onDraftChange,
+    ],
+  );
 
   const submitAssignment = () => {
     if (isSubmitting || !attachments.isReady || !submitterIds?.length) return;
