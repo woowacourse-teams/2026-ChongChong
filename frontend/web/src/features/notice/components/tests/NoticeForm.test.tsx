@@ -10,6 +10,10 @@ describe('NoticeForm 테스트', () => {
     const onSubmit = jest.fn();
     render(
       <NoticeForm
+        process="discard"
+        discard={jest.fn()}
+        restore={jest.fn()}
+        mode="edit"
         storageKey="notice-10-edit"
         initialValues={{ title: '공지', content: '내용' }}
         submitLabel="수정하기"
@@ -38,6 +42,10 @@ describe('NoticeForm 테스트', () => {
     const user = userEvent.setup();
     render(
       <NoticeForm
+        process="discard"
+        discard={jest.fn()}
+        restore={jest.fn()}
+        mode="edit"
         storageKey="notice-10-edit"
         initialValues={{ title: '공지', content: '내용' }}
         submitLabel="수정하기"
@@ -60,97 +68,48 @@ describe('NoticeForm 테스트', () => {
   });
 });
 
-describe.each([
-  ['notice-create', undefined, '', ''],
-  ['notice-10-edit', { title: '서버 제목', content: '서버 내용' }, '서버 제목', '서버 내용'],
-] as const)('초안 복원 확인: %s', (storageKey, initialValues, initialTitle, initialContent) => {
-  function renderDraftForm() {
-    localStorage.setItem(
-      storageKey,
-      JSON.stringify({
-        title: '저장된 제목',
-        content: '저장된 내용',
-        attachments: [],
-      }),
-    );
-    return render(
-      <NoticeForm
-        storageKey={storageKey}
-        initialValues={initialValues}
-        submitLabel="저장"
-        onSubmit={jest.fn()}
-      />,
-    );
-  }
-
-  test('이미 저장된 빈 초안은 삭제하고 확인 없이 초기값으로 시작한다', () => {
-    localStorage.setItem(storageKey, JSON.stringify({ title: '', content: '', attachments: [] }));
+describe('복원 선택 표시', () => {
+  test('pending 상태에서는 폼 대신 모달을 표시하고 확인 클릭을 전달한다', async () => {
+    const user = userEvent.setup();
+    const restore = jest.fn();
+    const discard = jest.fn();
     render(
       <NoticeForm
-        storageKey={storageKey}
-        initialValues={initialValues}
+        mode="create"
+        storageKey="notice-create"
+        initialValues={{ title: '', content: '' }}
         submitLabel="저장"
         onSubmit={jest.fn()}
+        process="pending"
+        discard={discard}
+        restore={restore}
       />,
     );
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue(initialTitle);
-    expect(localStorage.getItem(storageKey)).toBeNull();
-  });
-
-  test('작성하던 내용을 모두 지우면 초안을 삭제하고 재방문 시 묻지 않는다', async () => {
-    const user = userEvent.setup();
-    const { unmount } = renderDraftForm();
-    await user.click(screen.getByRole('button', { name: '확인' }));
-    await user.clear(screen.getByRole('textbox', { name: '제목' }));
-    await user.clear(screen.getByRole('textbox', { name: '내용' }));
-    expect(localStorage.getItem(storageKey)).toBeNull();
-    unmount();
-    render(
-      <NoticeForm
-        storageKey={storageKey}
-        initialValues={initialValues}
-        submitLabel="저장"
-        onSubmit={jest.fn()}
-      />,
-    );
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-  });
-
-  test('확인 전에는 초안을 유지하고 확인하면 불러온다', async () => {
-    const user = userEvent.setup();
-    renderDraftForm();
     expect(screen.getByRole('alertdialog')).toBeVisible();
     expect(screen.queryByRole('textbox', { name: '제목' })).not.toBeInTheDocument();
-    expect(JSON.parse(localStorage.getItem(storageKey)!).title).toBe('저장된 제목');
     await user.click(screen.getByRole('button', { name: '확인' }));
-    expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('저장된 제목');
-    expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue('저장된 내용');
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(restore).toHaveBeenCalledTimes(1);
+    expect(discard).not.toHaveBeenCalled();
   });
 
-  test('취소하면 해당 키만 삭제하고 초기값에서 새 입력을 저장한다', async () => {
+  test('취소 클릭을 전달한다', async () => {
     const user = userEvent.setup();
-    localStorage.setItem('unrelated-draft', 'keep');
-    renderDraftForm();
+    const restore = jest.fn();
+    const discard = jest.fn();
+    render(
+      <NoticeForm
+        mode="edit"
+        storageKey="notice-10-edit"
+        initialValues={{ title: '기존 제목', content: '기존 내용' }}
+        submitLabel="저장"
+        onSubmit={jest.fn()}
+        process="pending"
+        discard={discard}
+        restore={restore}
+      />,
+    );
     await user.click(screen.getByRole('button', { name: '취소' }));
-    const title = screen.getByRole('textbox', { name: '제목' });
-    expect(title).toHaveValue(initialTitle);
-    expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue(initialContent);
-    expect(localStorage.getItem(storageKey)).toBeNull();
-    expect(localStorage.getItem('unrelated-draft')).toBe('keep');
-    await user.type(title, '새 입력');
-    expect(JSON.parse(localStorage.getItem(storageKey)!).title).toBe(`${initialTitle}새 입력`);
+    expect(discard).toHaveBeenCalledTimes(1);
+    expect(restore).not.toHaveBeenCalled();
   });
 });
-
-test.each([{ attachments: [11] }, { attachments: [], remindAts: ['2099-01-01T12:00:00'] }])(
-  '첨부나 알림이 남아 있으면 빈 초안으로 삭제하지 않는다: %j',
-  (values) => {
-    const draft = { title: '', content: '', ...values };
-    localStorage.setItem('notice-create', JSON.stringify(draft));
-    render(<NoticeForm storageKey="notice-create" submitLabel="저장" onSubmit={jest.fn()} />);
-    expect(screen.getByRole('alertdialog')).toBeVisible();
-    expect(JSON.parse(localStorage.getItem('notice-create')!)).toEqual(draft);
-  },
-);

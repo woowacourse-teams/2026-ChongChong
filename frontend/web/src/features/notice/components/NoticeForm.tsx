@@ -8,17 +8,9 @@ import { IMAGE_ACCEPT } from '../../../shared/modules/files/validation';
 import AutoResizeTextAreaField from '../../../shared/widgets/fields/AutoResizeTextAreaField';
 import ReminderField from '../../../shared/widgets/fields/ReminderField';
 import { NoticeFormValues, NoticeFormInitialValues } from '../types';
-import { useStorageState } from 'react-simplikit';
-import { NoticeDraft } from '../hooks/useNoticeForm';
-import {
-  useDraftRestore,
-  DraftFormRestoreConfirmDialog,
-} from '../../assignment/components/AssignmentFormFunnel';
-import {
-  deserializeNoticeDraft,
-  hasNoticeDraftContent,
-  useNoticeForm,
-} from '../hooks/useNoticeForm';
+import { DraftFormRestoreConfirmDialog } from '../../assignment/components/AssignmentFormFunnel';
+import { useNoticeForm } from '../hooks/useNoticeForm';
+import { RestoreProcess } from '../../assignment/components/AssignmentFormFunnel';
 
 const MemoizedReminderField = memo(ReminderField);
 
@@ -30,13 +22,16 @@ const formStyle = {
 } satisfies CSSProperties;
 
 interface NoticeFormProps {
+  mode: 'create' | 'edit';
   storageKey: string;
-  initialValues?: NoticeFormInitialValues;
-  draftValue?: NoticeDraft;
+  initialValues: NoticeFormInitialValues;
   submitLabel: string;
   isSubmitting?: boolean;
   onSubmit: (values: NoticeFormValues) => void;
   fieldErrors?: Partial<Record<'title' | 'content' | 'attachmentFileIds' | 'remindAts', string>>;
+  discard: () => void;
+  restore: () => void;
+  process: RestoreProcess;
 }
 
 export default function NoticeForm(props: NoticeFormProps) {
@@ -44,27 +39,16 @@ export default function NoticeForm(props: NoticeFormProps) {
 }
 
 function NoticeFormDraftGate(props: NoticeFormProps) {
-  const [draft, { setValue }] = useStorageState(props.storageKey, {
-    serializer: JSON.stringify,
-    deserializer: deserializeNoticeDraft,
-  });
+  if (props.process === 'pending')
+    return <DraftFormRestoreConfirmDialog discard={props.discard} restore={props.restore} />;
 
-  const { process, draftValue, discard, restore } = useDraftRestore({
-    draft,
-    clearDraft: () => setValue(undefined),
-    hasContent: hasNoticeDraftContent,
-  });
-
-  if (process === 'pending')
-    return <DraftFormRestoreConfirmDialog discard={discard} restore={restore} />;
-
-  return <NoticeFormFields {...props} draftValue={draftValue} />;
+  return <NoticeFormFields {...props} />;
 }
 
 function NoticeFormFields({
+  mode,
   storageKey,
   initialValues,
-  draftValue,
   submitLabel,
   isSubmitting = false,
   onSubmit,
@@ -79,7 +63,7 @@ function NoticeFormFields({
     onChangeContent,
     onChangeRemindAts,
     submitNotice,
-  } = useNoticeForm({ storageKey, initialValues, draftValue, onSubmit });
+  } = useNoticeForm({ mode, storageKey, initialValues, onSubmit });
 
   const isSubmitDisabled = isSubmitting || !attachments.isReady;
 

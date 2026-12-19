@@ -16,6 +16,8 @@ import { useMemo } from 'react';
 import { ValidationError } from '../../../shared/api/error';
 import { useToast } from '../../../shared/providers/ToastProvider';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
+import { deserializeNoticeDraft, hasNoticeDraftContent } from '../hooks/noticeDraft';
+import { useDraftRestore } from '../../assignment/components/AssignmentFormFunnel';
 
 export default function CreateNoticePage() {
   const { studyId } = useIntegerParams(['studyId']);
@@ -53,16 +55,44 @@ export default function CreateNoticePage() {
     return error instanceof ValidationError ? error.fieldErrors : {};
   }, [error]);
 
+  const [draft, { setValue }] = useStorageState(storageKey, {
+    serializer: JSON.stringify,
+    deserializer: deserializeNoticeDraft,
+  });
+
+  const { process, draftValue, discard, restore } = useDraftRestore({
+    draft,
+    clearDraft: () => setValue(undefined),
+    hasContent: hasNoticeDraftContent,
+  });
+
+  const initialValues = draftValue
+    ? {
+        title: draftValue.title,
+        content: draftValue.content,
+        remindAts: draftValue.remindAts,
+        attachmentFileIds: draftValue.attachments,
+      }
+    : {
+        title: '',
+        content: '',
+      };
+
   return (
     <Page>
       <TopHeader left={<PrevButton />} middle={<TopHeader.Title>공지</TopHeader.Title>} />
       <Main>
         <NoticeForm
+          mode="create"
           storageKey={storageKey}
           submitLabel="공지 올리기"
           isSubmitting={isPending}
+          initialValues={initialValues}
           fieldErrors={fieldErrors}
           onSubmit={mutate}
+          process={process}
+          discard={discard}
+          restore={restore}
         />
       </Main>
     </Page>
