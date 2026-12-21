@@ -19,6 +19,13 @@ services:
     logging:
       options:
         awslogs-stream: "backend-${BACKEND_SLOT:?BACKEND_SLOT is required}"
+    volumes:
+      - type: bind
+        source: /opt/chongchong/certs/aws-rds-global-bundle.pem
+        target: /etc/ssl/certs/aws-rds-global-bundle.pem
+        read_only: true
+        bind:
+          create_host_path: false
 networks:
   application:
     name: chongchong-application
