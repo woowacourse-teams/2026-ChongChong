@@ -1,3 +1,4 @@
+import { useStorageState } from 'react-simplikit';
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { usePostHog } from '@posthog/react';
 import usePageNavigation from '../../../shared/hooks/usePageNavigation';
@@ -15,6 +16,10 @@ import { useMemo } from 'react';
 import { ValidationError } from '../../../shared/api/error';
 import { useToast } from '../../../shared/providers/ToastProvider';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
+import { deserializeNoticeDraft, hasNoticeDraftContent } from '../schema';
+import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
+import DraftRestore from '../../../shared/modules/draft-form/DraftRestore';
+import { DraftFormRestoreConfirmDialog } from '../../../shared/modules/draft-form/DraftFormRestoreConfirmDialog';
 
 export default function CreateNoticePage() {
   const { studyId } = useIntegerParams(['studyId']);
@@ -22,11 +27,17 @@ export default function CreateNoticePage() {
   const queryClient = useQueryClient();
   const toast = useToast();
   const posthog = usePostHog();
+  const storageKey = 'notice-create';
+  const [draft, { setValue }] = useStorageState(storageKey, {
+    serializer: JSON.stringify,
+    deserializer: deserializeNoticeDraft,
+  });
 
   const { mutate, isPending, error } = useMutation({
     mutationFn: (values: NoticeFormValues) => createNotice(studyId, values),
 
     onSuccess: async ({ noticeId }, values) => {
+      setValue(undefined);
       posthog?.capture('notice_saved', {
         content_type: 'notice',
         mode: 'create',
@@ -49,16 +60,42 @@ export default function CreateNoticePage() {
     return error instanceof ValidationError ? error.fieldErrors : {};
   }, [error]);
 
+  const { process, draftValue, discard, restore } = useDraftForm({
+    draft,
+    clearDraft: () => setValue(undefined),
+    hasContent: hasNoticeDraftContent,
+  });
+
+  const initialValues = draftValue
+    ? {
+        title: draftValue.title,
+        content: draftValue.content,
+        remindAts: draftValue.remindAts,
+        attachmentFileIds: draftValue.attachments,
+      }
+    : {
+        title: '',
+        content: '',
+      };
+
   return (
     <Page>
       <TopHeader left={<PrevButton />} middle={<TopHeader.Title>공지</TopHeader.Title>} />
       <Main>
-        <NoticeForm
-          submitLabel="공지 올리기"
-          isSubmitting={isPending}
-          fieldErrors={fieldErrors}
-          onSubmit={mutate}
-        />
+        <DraftRestore
+          trigger={<DraftFormRestoreConfirmDialog discard={discard} restore={restore} />}
+          process={process}
+        >
+          <NoticeForm
+            mode="create"
+            onDraftChange={setValue}
+            submitLabel="공지 올리기"
+            isSubmitting={isPending}
+            initialValues={initialValues}
+            fieldErrors={fieldErrors}
+            onSubmit={mutate}
+          />
+        </DraftRestore>
       </Main>
     </Page>
   );

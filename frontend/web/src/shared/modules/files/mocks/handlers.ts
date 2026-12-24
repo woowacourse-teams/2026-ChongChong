@@ -3,6 +3,8 @@ import { z } from 'zod';
 import { API_URL } from '../../../../../config';
 import { findUserFromHeader } from '../../../../mocks/auth';
 import { fileTable, MOCK_UPLOAD_ORIGIN } from './db';
+import { fileAttachments } from './attachments';
+import { persistMockFile } from './persistence';
 
 const uploadRequest = z.object({
   originalFileName: z.string().trim().min(1).max(255),
@@ -12,6 +14,40 @@ const uploadRequest = z.object({
 let nextFileId = 1;
 
 export const handlers = [
+  http.get(`${API_URL}/files/:fileId/image-url`, ({ request, params }) => {
+    const user = findUserFromHeader(request.headers);
+    if (!user) return new HttpResponse(null, { status: 401 });
+    const fileId = Number(params.fileId);
+    const file = fileTable.findFirst((q) => q.where({ id: fileId }));
+    if (!file)
+      return HttpResponse.json(
+        { code: 'FILE_NOT_FOUND', message: '존재하지 않는 파일입니다.' },
+        { status: 404 },
+      );
+    if (file.ownerUserId !== user.id)
+      return HttpResponse.json(
+        { code: 'FILE_NOT_OWNED', message: '본인이 업로드한 파일만 처리할 수 있습니다.' },
+        { status: 403 },
+      );
+    if (file.status !== 'COMPLETED')
+      return HttpResponse.json(
+        { code: 'FILE_UPLOAD_NOT_COMPLETED', message: '업로드가 완료되지 않은 파일입니다.' },
+        { status: 409 },
+      );
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.contentType))
+      return HttpResponse.json(
+        {
+          code: 'UNSUPPORTED_IMAGE_FILE_TYPE',
+          message: '이미지 조회를 지원하지 않는 파일 형식입니다.',
+        },
+        { status: 400 },
+      );
+    return HttpResponse.json({
+      fileId,
+      imageUrl: fileAttachments([fileId])[0].imageUrl,
+      expiresAt: new Date(Date.now() + 600_000).toISOString(),
+    });
+  }),
   http.get(`${MOCK_UPLOAD_ORIGIN}/files/:fileId`, ({ params }) => {
     const file = fileTable.findFirst((q) => q.where({ id: Number(params.fileId) }));
     if (!file?.body || file.status !== 'COMPLETED') return new HttpResponse(null, { status: 404 });
@@ -106,6 +142,7 @@ export const handlers = [
         { code: 'FILE_SIZE_MISMATCH', message: '업로드한 파일 크기가 일치하지 않습니다.' },
         { status: 400 },
       );
+    await persistMockFile({ ...file, status: 'COMPLETED' });
     await fileTable.update(file, {
       data(record) {
         record.status = 'COMPLETED';

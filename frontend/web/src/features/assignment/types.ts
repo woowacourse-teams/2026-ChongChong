@@ -78,6 +78,15 @@ export type CreateAssignmentFormValues = Omit<AssignmentFormValues, 'submissionT
 
 export type UpdateAssignmentFormValues = Partial<CreateAssignmentFormValues>;
 
+export type AssignmentFormInitialValues = Omit<
+  CreateAssignmentFormValues,
+  'submitterIds' | 'remindAts'
+> & {
+  submitterIds?: number[];
+  remindAts: string[];
+  attachments?: Attachment[];
+};
+
 interface SubmissionBase {
   id: number;
   name: string;

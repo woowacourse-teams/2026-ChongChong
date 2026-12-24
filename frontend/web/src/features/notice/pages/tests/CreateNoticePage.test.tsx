@@ -15,17 +15,107 @@ describe('공지 생성 폼', () => {
   let user: ReturnType<typeof userEvent.setup>;
 
   beforeEach(() => {
+    localStorage.clear();
     user = userEvent.setup();
   });
 
   function renderCreatePage() {
-    render(
+    return render(
       <Routes>
         <Route path="studies/:studyId/notices/create" element={<CreateNoticePage />} />
       </Routes>,
       { wrapper: createWrapper({ initialEntries: ['/studies/1/notices/create'] }) },
     );
   }
+
+  describe('공지 생성 초안 복원', () => {
+    const storageKey = 'notice-create';
+
+    function renderDraftPage() {
+      localStorage.setItem(
+        storageKey,
+        JSON.stringify({
+          title: '저장된 제목',
+          content: '저장된 내용',
+          attachments: [],
+        }),
+      );
+      return renderCreatePage();
+    }
+
+    test('이미 저장된 빈 초안은 삭제하고 확인 없이 초기값으로 시작한다', async () => {
+      localStorage.setItem(storageKey, JSON.stringify({ title: '', content: '', attachments: [] }));
+      renderCreatePage();
+      expect(await screen.findByRole('textbox', { name: '제목' })).toHaveValue('');
+      expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue('');
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      await waitFor(() => expect(localStorage.getItem(storageKey)).toBeNull());
+    });
+
+    test('작성하던 내용을 모두 지우면 초안을 삭제하고 재방문 시 묻지 않는다', async () => {
+      const { unmount } = renderDraftPage();
+      await user.click(await screen.findByRole('button', { name: '확인' }));
+      await user.clear(screen.getByRole('textbox', { name: '제목' }));
+      await user.clear(screen.getByRole('textbox', { name: '내용' }));
+      await waitFor(() => expect(localStorage.getItem(storageKey)).toBeNull());
+      unmount();
+      renderCreatePage();
+      expect(await screen.findByRole('textbox', { name: '제목' })).toHaveValue('');
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
+
+    test('확인 전에는 초안을 유지하고 확인하면 불러온다', async () => {
+      renderDraftPage();
+      expect(await screen.findByRole('alertdialog')).toBeVisible();
+      expect(screen.queryByRole('textbox', { name: '제목' })).not.toBeInTheDocument();
+      expect(JSON.parse(localStorage.getItem(storageKey)!).title).toBe('저장된 제목');
+      await user.click(screen.getByRole('button', { name: '확인' }));
+      expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('저장된 제목');
+      expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue('저장된 내용');
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
+
+    test('취소하면 해당 키만 삭제하고 초기값에서 새 입력을 저장한다', async () => {
+      localStorage.setItem('unrelated-draft', 'keep');
+      renderDraftPage();
+      await user.click(await screen.findByRole('button', { name: '취소' }));
+      const title = screen.getByRole('textbox', { name: '제목' });
+      expect(title).toHaveValue('');
+      expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue('');
+      expect(localStorage.getItem(storageKey)).toBeNull();
+      expect(localStorage.getItem('unrelated-draft')).toBe('keep');
+      await user.type(title, '새 입력');
+      expect(JSON.parse(localStorage.getItem(storageKey)!).title).toBe('새 입력');
+    });
+
+    test('첨부파일만 남아 있어도 초안을 유지하고 복원 여부를 묻는다', async () => {
+      const draft = { title: '', content: '', attachments: [11] };
+      localStorage.setItem(storageKey, JSON.stringify(draft));
+      renderCreatePage();
+      expect(await screen.findByRole('alertdialog')).toBeVisible();
+      expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual(draft);
+    });
+
+    test('리마인드만 남아 있어도 초안을 유지하고 복원 여부를 묻는다', async () => {
+      const draft = { title: '', content: '', attachments: [], remindAts: ['2999-01-01T12:00:00'] };
+      localStorage.setItem(storageKey, JSON.stringify(draft));
+      renderCreatePage();
+      expect(await screen.findByRole('alertdialog')).toBeVisible();
+      expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual(draft);
+    });
+  });
+
+  test('입력한 제목과 내용을 작성 초안에 동기화한다', async () => {
+    renderCreatePage();
+    await user.type(screen.getByRole('textbox', { name: '제목' }), '임시 제목');
+    expect(JSON.parse(localStorage.getItem('notice-create')!).title).toBe('임시 제목');
+    await user.type(screen.getByRole('textbox', { name: '내용' }), '임시 내용');
+    expect(JSON.parse(localStorage.getItem('notice-create')!)).toEqual({
+      title: '임시 제목',
+      content: '임시 내용',
+      attachments: [],
+    });
+  });
 
   test('제목 빈 값에서 100자 제한을 초과한 값이 전달되면 빈 값을 유지한다', () => {
     renderCreatePage();
@@ -160,6 +250,10 @@ describe('공지 생성 폼', () => {
     expect(toast).toHaveTextContent('공지 생성에 실패했습니다.');
     expect(toast).toBeVisible();
     expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('스터디 일정 안내');
+    expect(JSON.parse(localStorage.getItem('notice-create')!)).toMatchObject({
+      title: '스터디 일정 안내',
+      content: '이번 주는 토요일에 진행합니다.',
+    });
   });
 
   test('상세 페이지를 불러오는 동안 제출 버튼을 비활성화한다', async () => {
@@ -207,5 +301,6 @@ describe('공지 생성 폼', () => {
 
     finishDetailLoad();
     expect(await screen.findByText('공지 상세')).toBeInTheDocument();
+    expect(localStorage.getItem('notice-create')).toBeNull();
   });
 });

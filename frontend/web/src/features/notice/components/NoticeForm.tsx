@@ -1,18 +1,15 @@
-import { CSSProperties, memo, useState } from 'react';
-import type { SubmitEventHandler } from 'react';
+import { CSSProperties, memo } from 'react';
 import Button from '../../../shared/ui/Button';
 import { tokens } from '../../../styles/global';
 import { NOTICE_TITLE, NOTICE_CONTENT } from '../constants';
-import type { NoticeFormValues } from '../types';
-import { usePostHog } from '@posthog/react';
 import InputField from '../../../shared/widgets/fields/InputField';
 import AttachmentField from '../../../shared/widgets/attachments/AttachmentField';
-import { useAttachments } from '../../../shared/modules/files/useAttachments';
 import { IMAGE_ACCEPT } from '../../../shared/modules/files/validation';
-import type { Attachment } from '../../../shared/modules/files/types';
 import AutoResizeTextAreaField from '../../../shared/widgets/fields/AutoResizeTextAreaField';
-import { useInputState } from 'react-simplikit';
 import ReminderField from '../../../shared/widgets/fields/ReminderField';
+import { NoticeFormValues, NoticeFormInitialValues } from '../types';
+import { useNoticeForm } from '../hooks/useNoticeForm';
+import { NoticeDraft } from '../schema';
 
 const MemoizedReminderField = memo(ReminderField);
 
@@ -23,70 +20,50 @@ const formStyle = {
   gap: tokens.spacing[4],
 } satisfies CSSProperties;
 
-type NoticeFormInitialValues = Omit<NoticeFormValues, 'attachmentFileIds'> & {
-  attachments?: Attachment[];
-};
-
 interface NoticeFormProps {
-  initialValues?: NoticeFormInitialValues;
+  mode: 'create' | 'edit';
+  onDraftChange: (draft: NoticeDraft) => void;
+  initialValues: NoticeFormInitialValues;
   submitLabel: string;
   isSubmitting?: boolean;
   onSubmit: (values: NoticeFormValues) => void;
   fieldErrors?: Partial<Record<'title' | 'content' | 'attachmentFileIds' | 'remindAts', string>>;
 }
 
-const emptyValues: NoticeFormInitialValues = {
-  title: '',
-  content: '',
-};
-
 export default function NoticeForm({
-  initialValues = emptyValues,
+  mode,
+  onDraftChange,
+  initialValues,
   submitLabel,
   isSubmitting = false,
   onSubmit,
   fieldErrors = {},
 }: NoticeFormProps) {
-  const attachments = useAttachments({
-    initialAttachments: initialValues.attachments,
-    kind: 'image',
-    contentType: 'notice',
-    mode: initialValues === emptyValues ? 'create' : 'edit',
+  const { title, content, remindAts, attachments, submitNotice } = useNoticeForm({
+    mode,
+    onDraftChange,
+    initialValues,
+    onSubmit,
   });
-  const [title, handleTitleChange] = useInputState(initialValues.title, {
-    transformValue: (value, prevValue) => {
-      if (value.length > NOTICE_TITLE.length) return prevValue;
-      return value;
-    },
-  });
-  const [content, handleContentChange] = useInputState(initialValues.content, {
-    transformValue: (value, prevValue) => {
-      if (value.length > NOTICE_CONTENT.length) return prevValue;
-      return value;
-    },
-  });
-  const posthog = usePostHog();
-  const [remindAts, setRemindAts] = useState(initialValues.remindAts);
 
-  const submitNotice: SubmitEventHandler<HTMLFormElement> = (event) => {
-    event.preventDefault();
-    if (isSubmitting || !attachments.isReady) return;
-
-    posthog?.capture('notice_form_submitted', {
-      location: 'notice_create_page',
-    });
-
-    onSubmit({ title, content, attachmentFileIds: attachments.attachmentFileIds, remindAts });
-  };
+  const isSubmitDisabled = isSubmitting || !attachments.isReady;
 
   return (
-    <form css={formStyle} onSubmit={submitNotice}>
+    <form
+      css={formStyle}
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (isSubmitDisabled) return;
+
+        submitNotice(event);
+      }}
+    >
       <InputField
         id="notice-title"
         label="제목"
-        value={title}
+        value={title.value}
         autoFocus
-        onChange={handleTitleChange}
+        onChange={title.onChange}
         placeholder="제목을 입력해 주세요"
         errorText={fieldErrors.title}
         maxLength={NOTICE_TITLE.length}
@@ -98,8 +75,8 @@ export default function NoticeForm({
         id="notice-content"
         name="content"
         label="내용"
-        value={content}
-        onChange={handleContentChange}
+        value={content.value}
+        onChange={content.onChange}
         placeholder="내용을 입력해주세요"
         errorText={fieldErrors.content}
         maxLength={NOTICE_CONTENT.length}
@@ -110,8 +87,8 @@ export default function NoticeForm({
 
       <MemoizedReminderField
         id="notice-reminders"
-        value={remindAts}
-        onChange={setRemindAts}
+        value={remindAts.value}
+        onChange={remindAts.onChange}
         disabled={isSubmitting}
         helpText="설정한 시각마다 읽지 않은 스터디원에게 알림을 보내드릴게요"
         errorText={fieldErrors.remindAts}
