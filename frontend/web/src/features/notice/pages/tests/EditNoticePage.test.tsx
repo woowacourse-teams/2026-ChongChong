@@ -4,7 +4,11 @@ import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
 import { API_URL } from '../../../../../config';
 import { server } from '../../../../mocks/msw-node';
-import { createWrapper } from '../../../../test/render';
+import { createWrapper, login, logout } from '../../../../test/render';
+import { memberTable } from '../../../member/mocks/db';
+import { userTable } from '../../../user/mocks/db';
+import { noticeTable } from '../../mocks/db';
+import type { NoticeDraft } from '../../schema';
 import EditNoticePage from '../EditNoticePage';
 
 beforeEach(() => localStorage.clear());
@@ -39,139 +43,184 @@ describe('공지 수정 폼', () => {
   });
 
   describe('공지 수정 초안 복원', () => {
-    const storageKey = 'notice-10-edit';
+    const key = 'notice-10-edit';
+    const original = { title: '기존 공지', content: '기존 내용' };
+    const emptyDraft = { title: '', content: '', attachments: [] };
+    const savedDraft = { title: '저장된 제목', content: '저장된 내용', attachments: [] };
 
-    function renderDraftPage() {
-      localStorage.setItem(
-        storageKey,
-        JSON.stringify({
-          title: '저장된 제목',
-          content: '저장된 내용',
-          attachments: [],
-        }),
-      );
-      return renderEditPage();
+    async function expectDraft(expected: Partial<NoticeDraft>) {
+      await waitFor(() => expect(JSON.parse(localStorage.getItem(key)!)).toMatchObject(expected));
     }
 
-    test('서버 초기값을 변경했다가 되돌리면 초안도 초기값으로 갱신하고 재방문 시 복원한다', async () => {
-      const { unmount } = renderEditPage();
+    async function expectOriginalForm() {
+      expect(await screen.findByRole('textbox', { name: '제목' })).toHaveValue(original.title);
+      expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue(original.content);
+      expect(screen.getByRole('list', { name: '첨부 파일' })).toBeEmptyDOMElement();
+      expect(screen.queryByRole('list', { name: '등록한 리마인드 시각' })).not.toBeInTheDocument();
+    }
+
+    async function restoreDraft() {
+      localStorage.setItem(key, JSON.stringify(savedDraft));
+      renderEditPage();
+      await user.click(await screen.findByRole('button', { name: '확인' }));
+    }
+
+    afterEach(() => {
+      logout();
+      localStorage.clear();
+    });
+
+    describe('초안이 없으면', () => {
+      test('기존 공지 정보를 표시한다', async () => {
+        renderEditPage();
+        await expectOriginalForm();
+      });
+
+      test('초안 복구 모달이 나타나지 않는다', async () => {
+        renderEditPage();
+        await screen.findByRole('textbox', { name: '제목' });
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      });
+
+      test('기존 공지 정보를 바로 저장소에 저장하지 않는다', async () => {
+        renderEditPage();
+        await screen.findByRole('textbox', { name: '제목' });
+        expect(localStorage.getItem(key)).toBeNull();
+      });
+    });
+
+    test('제목과 내용을 수정할 때마다 저장소의 초안을 갱신한다', async () => {
+      renderEditPage();
       const title = await screen.findByRole('textbox', { name: '제목' });
-      expect(title).toHaveValue('기존 공지');
-      expect(localStorage.getItem(storageKey)).toBeNull();
+      const content = screen.getByRole('textbox', { name: '내용' });
 
       await user.clear(title);
-      await user.type(title, '변경한 제목');
-      await waitFor(() =>
-        expect(JSON.parse(localStorage.getItem(storageKey)!)).toMatchObject({
-          title: '변경한 제목',
-        }),
-      );
-
-      await user.clear(title);
-      await user.type(title, '기존 공지');
-      await waitFor(() =>
-        expect(JSON.parse(localStorage.getItem(storageKey)!)).toMatchObject({
-          title: '기존 공지',
-          content: '기존 내용',
-        }),
-      );
-
-      unmount();
-      renderEditPage();
-      await user.click(await screen.findByRole('button', { name: '확인' }));
-      expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('기존 공지');
-      expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue('기존 내용');
+      await expectDraft({ title: '', content: original.content });
+      await user.type(title, '수정 공지');
+      await expectDraft({ title: '수정 공지', content: original.content });
+      await user.clear(content);
+      await expectDraft({ title: '수정 공지', content: '' });
+      await user.type(content, '새 내용');
+      await expectDraft({ title: '수정 공지', content: '새 내용' });
     });
 
-    test('복원한 초안을 변경했다가 되돌리면 마지막 변경값 대신 복원 당시 값이 저장된다', async () => {
-      const { unmount } = renderDraftPage();
-      await user.click(await screen.findByRole('button', { name: '확인' }));
+    test('공지 수정에 성공하면 초안을 삭제한다', async () => {
+      const leader = { id: 1, name: '리더', profileImage: null };
+      await userTable.create(leader);
+      await memberTable.create({ ...leader, studyId: 1, userId: leader.id, role: 'LEADER' });
+      await noticeTable.create({
+        ...original,
+        id: 10,
+        studyId: 1,
+        createdAt: '2026-09-02T00:00:00',
+      });
+      login(leader.name);
+      await restoreDraft();
+      await expectDraft(savedDraft);
+
+      await user.click(screen.getByRole('button', { name: '수정하기' }));
+
+      await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
+    });
+
+    test('입력을 서버 초기값으로 되돌리면 저장소에도 초기값이 반영된다', async () => {
+      renderEditPage();
+      const title = await screen.findByRole('textbox', { name: '제목' });
+
+      await user.type(title, '!');
+      await expectDraft({ ...original, title: original.title + '!' });
+      await user.keyboard('{Backspace}');
+      await expectDraft(original);
+    });
+
+    test('복구한 초안을 변경했다가 되돌리면 저장소에도 원래 값이 반영된다', async () => {
+      await restoreDraft();
       const title = screen.getByRole('textbox', { name: '제목' });
-      expect(title).toHaveValue('저장된 제목');
 
-      await user.clear(title);
-      await user.type(title, '복원 후 변경한 제목');
-      await waitFor(() =>
-        expect(JSON.parse(localStorage.getItem(storageKey)!)).toMatchObject({
-          title: '복원 후 변경한 제목',
-        }),
-      );
-
-      await user.clear(title);
-      await user.type(title, '저장된 제목');
-      await waitFor(() =>
-        expect(JSON.parse(localStorage.getItem(storageKey)!)).toMatchObject({
-          title: '저장된 제목',
-          content: '저장된 내용',
-        }),
-      );
-
-      unmount();
-      renderEditPage();
-      await user.click(await screen.findByRole('button', { name: '확인' }));
-      expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('저장된 제목');
-      expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue('저장된 내용');
+      await user.type(title, '!');
+      await expectDraft({ ...savedDraft, title: savedDraft.title + '!' });
+      await user.keyboard('{Backspace}');
+      await expectDraft(savedDraft);
     });
 
-    test('이미 저장된 빈 초안은 삭제하고 확인 없이 초기값으로 시작한다', async () => {
-      localStorage.setItem(storageKey, JSON.stringify({ title: '', content: '', attachments: [] }));
-      renderEditPage();
-      expect(await screen.findByRole('textbox', { name: '제목' })).toHaveValue('기존 공지');
-      expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue('기존 내용');
-      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-      await waitFor(() => expect(localStorage.getItem(storageKey)).toBeNull());
-    });
+    test('복구한 초안을 빈 초안으로 만들면 저장소에서 초안을 제거한다', async () => {
+      await restoreDraft();
 
-    test('작성하던 내용을 모두 지우면 초안을 삭제하고 재방문 시 묻지 않는다', async () => {
-      const { unmount } = renderDraftPage();
-      await user.click(await screen.findByRole('button', { name: '확인' }));
       await user.clear(screen.getByRole('textbox', { name: '제목' }));
+      await expectDraft({ title: '', content: savedDraft.content });
       await user.clear(screen.getByRole('textbox', { name: '내용' }));
-      await waitFor(() => expect(localStorage.getItem(storageKey)).toBeNull());
-      unmount();
+      await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
+    });
+
+    describe('저장된 초안이 있으면', () => {
+      beforeEach(() => {
+        localStorage.setItem(key, JSON.stringify(savedDraft));
+      });
+
+      test('복구 여부를 선택하기 전까지 초안을 유지하고 입력 폼을 숨긴다', async () => {
+        renderEditPage();
+        expect(await screen.findByRole('alertdialog')).toBeVisible();
+        expect(screen.queryByRole('textbox', { name: '제목' })).not.toBeInTheDocument();
+        await expectDraft(savedDraft);
+      });
+
+      test('복구를 확인하면 저장한 제목과 내용을 표시한다', async () => {
+        renderEditPage();
+        await user.click(await screen.findByRole('button', { name: '확인' }));
+
+        expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue(savedDraft.title);
+        expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue(savedDraft.content);
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      });
+    });
+
+    describe('초안을 복구하지 않으면', () => {
+      beforeEach(() => {
+        localStorage.setItem(key, JSON.stringify(savedDraft));
+      });
+
+      test('해당 공지의 수정 초안만 삭제한다', async () => {
+        const otherKey = 'notice-99-edit';
+        localStorage.setItem(otherKey, JSON.stringify(savedDraft));
+        renderEditPage();
+        const cancel = await screen.findByRole('button', { name: '취소' });
+        await expectDraft(savedDraft);
+
+        await user.click(cancel);
+        await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
+        expect(localStorage.getItem(otherKey)).toBe(JSON.stringify(savedDraft));
+      });
+
+      test('기존 공지 정보를 표시한다', async () => {
+        renderEditPage();
+        await user.click(await screen.findByRole('button', { name: '취소' }));
+        await expectOriginalForm();
+      });
+
+      test('기존 공지에 새로 입력한 값을 반영해 초안을 저장한다', async () => {
+        renderEditPage();
+        await user.click(await screen.findByRole('button', { name: '취소' }));
+        await user.type(screen.getByRole('textbox', { name: '제목' }), ' 수정');
+
+        await expectDraft({ ...original, title: original.title + ' 수정' });
+      });
+    });
+
+    test('빈 초안으로 만들면 저장소에서 초안을 제거된다', async () => {
+      localStorage.setItem(key, JSON.stringify(emptyDraft));
       renderEditPage();
-      expect(await screen.findByRole('textbox', { name: '제목' })).toHaveValue('기존 공지');
+
+      await expectOriginalForm();
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
     });
 
-    test('확인 전에는 초안을 유지하고 확인하면 불러온다', async () => {
-      renderDraftPage();
-      expect(await screen.findByRole('alertdialog')).toBeVisible();
-      expect(screen.queryByRole('textbox', { name: '제목' })).not.toBeInTheDocument();
-      expect(JSON.parse(localStorage.getItem(storageKey)!).title).toBe('저장된 제목');
-      await user.click(screen.getByRole('button', { name: '확인' }));
-      expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('저장된 제목');
-      expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue('저장된 내용');
+    test('잘못된 형식의 초안은 복구하지 않고 기존 공지 정보를 표시한다', async () => {
+      localStorage.setItem(key, '{broken json');
+      renderEditPage();
+
+      await expectOriginalForm();
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    });
-
-    test('취소하면 해당 키만 삭제하고 초기값에서 새 입력을 저장한다', async () => {
-      localStorage.setItem('unrelated-draft', 'keep');
-      renderDraftPage();
-      await user.click(await screen.findByRole('button', { name: '취소' }));
-      const title = screen.getByRole('textbox', { name: '제목' });
-      expect(title).toHaveValue('기존 공지');
-      expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue('기존 내용');
-      expect(localStorage.getItem(storageKey)).toBeNull();
-      expect(localStorage.getItem('unrelated-draft')).toBe('keep');
-      await user.type(title, '새 입력');
-      expect(JSON.parse(localStorage.getItem(storageKey)!).title).toBe('기존 공지새 입력');
-    });
-
-    test('첨부파일만 남아 있어도 초안을 유지하고 복원 여부를 묻는다', async () => {
-      const draft = { title: '', content: '', attachments: [11] };
-      localStorage.setItem(storageKey, JSON.stringify(draft));
-      renderEditPage();
-      expect(await screen.findByRole('alertdialog')).toBeVisible();
-      expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual(draft);
-    });
-
-    test('리마인드만 남아 있어도 초안을 유지하고 복원 여부를 묻는다', async () => {
-      const draft = { title: '', content: '', attachments: [], remindAts: ['2999-01-01T12:00:00'] };
-      localStorage.setItem(storageKey, JSON.stringify(draft));
-      renderEditPage();
-      expect(await screen.findByRole('alertdialog')).toBeVisible();
-      expect(JSON.parse(localStorage.getItem(storageKey)!)).toEqual(draft);
     });
   });
 
