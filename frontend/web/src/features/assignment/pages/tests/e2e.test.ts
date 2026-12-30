@@ -286,6 +286,7 @@ test.describe('과제 생성 초안', () => {
     await expect
       .poll(() => readDraft(page, key))
       .toMatchObject({ ...draft, submissionVisibility: 'LEADER_ONLY' });
+    const draftBeforeReload = await readDraft(page, key);
     await page.reload();
     await respondToDraft(page, '확인');
     await expectForm(page, draft);
@@ -293,6 +294,25 @@ test.describe('과제 생성 초안', () => {
     await nextStep(page);
     await nextStep(page);
     await expectAllSteps(page, values);
+    await expect.poll(() => readDraft(page, key)).toEqual(draftBeforeReload);
+  });
+
+  test('마지막 단계에서 새로고침하고 확인하면 첫 단계에서 뒤로 가기로 목록에 돌아간다', async ({
+    authenticatedPage: page,
+  }) => {
+    const { key, studyId } = await setup(page);
+    await fillAllSteps(page);
+    await expect
+      .poll(() => readDraft(page, key))
+      .toMatchObject({ ...draft, submissionVisibility: 'LEADER_ONLY' });
+    const draftBeforeReload = await readDraft(page, key);
+    await page.reload();
+    await respondToDraft(page, '확인');
+    await expectForm(page, draft);
+
+    await page.getByRole('button', { name: '뒤로 가기' }).click();
+    await expect(page).toHaveURL(`/studies/${studyId}/assignments`);
+    await expect.poll(() => readDraft(page, key)).toEqual(draftBeforeReload);
   });
 
   test('퍼널에서 이전 단계로 이동해도 모달 없이 입력값을 유지한다', async ({

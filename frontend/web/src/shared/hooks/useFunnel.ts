@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 import usePageNavigation from './usePageNavigation';
 import { getFunnelStartIndex, getHistoryIndex } from '../utils/funnelHistory';
@@ -22,6 +22,7 @@ export default function useFunnel<Step extends string>({
   const startIndex = getFunnelStartIndex(location.state?.funnel?.startIndex);
 
   const [entryStartIndex] = useState(startIndex);
+  const rewindFromKey = useRef<string | null>(null);
   const [isReady, setIsReady] = useState(!resetOnMount);
   const isAtInitialStep = step === initial.step && getHistoryIndex() === entryStartIndex;
 
@@ -31,6 +32,9 @@ export default function useFunnel<Step extends string>({
     if (isReady) return;
     const delta = entryStartIndex - getHistoryIndex();
     if (delta < 0) {
+      // 브라우저가 이동을 완료하기 전에 같은 위치에서 다시 뒤로 가지 않도록 한다.
+      if (rewindFromKey.current === location.key) return;
+      rewindFromKey.current = location.key;
       navigate(delta);
       return;
     }

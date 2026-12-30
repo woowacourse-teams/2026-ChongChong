@@ -77,7 +77,7 @@ export function renderForm(element: React.ReactNode, path: string, preserveHisto
   });
 }
 
-export async function restore(user: UserEvent) {
+export async function restoreDraft(user: UserEvent) {
   await user.click(await screen.findByRole('button', { name: '확인' }));
   await screen.findByRole('heading', { name: '어떤 과제를 함께 할까요?' });
 }

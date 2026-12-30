@@ -8,7 +8,7 @@ import {
   savedDraft,
   mockFormRequests,
   renderForm,
-  restore,
+  restoreDraft,
   advanceToVisibility,
   expectDraft,
 } from './utils/AssignmentFormTestUtils';
@@ -117,7 +117,7 @@ describe('과제 수정 폼 통합', () => {
   test('확인하면 첫 단계부터 시작하고 다음 단계의 공개 범위도 복원한다', async () => {
     localStorage.setItem(key, JSON.stringify(savedDraft));
     const { user } = renderPage();
-    await restore(user);
+    await restoreDraft(user);
     await advanceToVisibility(user);
     expect(screen.getByRole('radio', { name: '제출한 사람과 리더만' })).toBeChecked();
     await expectDraft(key, savedDraft);
@@ -143,7 +143,7 @@ describe('과제 수정 폼 통합', () => {
     );
     localStorage.setItem(key, JSON.stringify(savedDraft));
     const { user } = renderPage();
-    await restore(user);
+    await restoreDraft(user);
     await advanceToVisibility(user);
     await user.click(screen.getByRole('button', { name: '과제 수정하기' }));
     await waitFor(() =>
@@ -170,7 +170,7 @@ describe('과제 수정 폼 통합', () => {
     );
     localStorage.setItem(key, JSON.stringify(savedDraft));
     const { user } = renderPage();
-    await restore(user);
+    await restoreDraft(user);
     await advanceToVisibility(user);
     await user.click(screen.getByRole('button', { name: '과제 수정하기' }));
     expect(await screen.findByRole('status', {}, { timeout: 3000 })).toHaveTextContent(
@@ -188,7 +188,7 @@ describe('과제 수정 폼 통합', () => {
     );
     localStorage.setItem(key, JSON.stringify(savedDraft));
     const { user } = renderPage();
-    await restore(user);
+    await restoreDraft(user);
     await advanceToVisibility(user);
     await user.click(screen.getByRole('button', { name: '과제 수정하기' }));
     expect(await screen.findByText('제목을 확인해주세요.')).toBeVisible();
@@ -198,7 +198,7 @@ describe('과제 수정 폼 통합', () => {
   test('복원한 퍼널에서 뒤로 이동하면 각 단계의 입력값을 유지하고 모달을 다시 띄우지 않는다', async () => {
     localStorage.setItem(key, JSON.stringify(savedDraft));
     const { user } = renderPage();
-    await restore(user);
+    await restoreDraft(user);
     await advanceToVisibility(user);
     await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
     expect(await screen.findByRole('checkbox', { name: '멤버' })).toBeChecked();
@@ -230,7 +230,7 @@ describe('과제 수정 폼 통합', () => {
   test('마지막 단계에서 재마운트 후 취소하면 첫 단계로 돌아가고 초안을 삭제한다', async () => {
     localStorage.setItem(key, JSON.stringify(savedDraft));
     const first = renderPage();
-    await restore(first.user);
+    await restoreDraft(first.user);
     await advanceToVisibility(first.user);
     first.unmount();
     const { user } = renderForm(<EditAssignmentPage />, '/studies/1/assignments/10/edit', true);
@@ -244,12 +244,12 @@ describe('과제 수정 폼 통합', () => {
     localStorage.setItem(key, JSON.stringify(savedDraft));
     const first = renderForm(<EditAssignmentPage />, '/studies/1/assignments');
     await first.user.click(screen.getByRole('link', { name: '과제 수정' }));
-    await restore(first.user);
+    await restoreDraft(first.user);
     await advanceToVisibility(first.user);
     first.unmount();
 
     const { user } = renderForm(<EditAssignmentPage />, '/studies/1/assignments/10/edit', true);
-    await restore(user);
+    await restoreDraft(user);
     expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue(savedDraft.title);
     await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
     expect(await screen.findByText('과제 목록')).toBeVisible();
@@ -259,7 +259,7 @@ describe('과제 수정 폼 통합', () => {
   test('이전 형식의 초안에 단계가 있어도 첫 단계에서 복원하고 이후 저장에서는 단계를 제외한다', async () => {
     localStorage.setItem(key, JSON.stringify({ ...savedDraft, step: '공개여부' }));
     const { user } = renderPage();
-    await restore(user);
+    await restoreDraft(user);
     const title = screen.getByRole('textbox', { name: '제목' });
     expect(title).toHaveValue(savedDraft.title);
     await user.type(title, ' 변경');
