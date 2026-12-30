@@ -190,8 +190,9 @@ class UserProfileImageResetApiTest extends PostgresApiTest {
     private void assertDefaultProfile(Fixture fixture) {
         Response response = auth.givenAuthenticatedUser(fixture.userId()).port(port).get("/users/me");
         assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.jsonPath().getLong("userId")).isEqualTo(fixture.userId());
         assertThat(response.jsonPath().getMap("$"))
-                .containsOnlyKeys("name", "profileImageUrl")
+                .containsOnlyKeys("userId", "name", "profileImageUrl")
                 .containsEntry("name", "사용자")
                 .containsEntry("profileImageUrl", null);
         assertThat(currentFileId(fixture)).isNull();

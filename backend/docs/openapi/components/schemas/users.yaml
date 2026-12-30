@@ -23,8 +23,14 @@ UserProfileImageUpdateRequest:
 UserProfileResponse:
   type: object
   additionalProperties: false
-  required: [name, profileImageUrl]
+  required: [userId, name, profileImageUrl]
   properties:
+    userId:
+      description: 인증된 사용자의 사용자 식별자.
+      type: integer
+      format: int64
+      minimum: 1
+      example: 1
     name:
       description: 홈 마이페이지에 표시할 사용자 이름.
       type: string

@@ -54,6 +54,7 @@ patch:
         application/json:
           schema: { $ref: '../../components/schemas/users.yaml#/UserProfileResponse' }
           example:
+            userId: 1
             name: 바니
             profileImageUrl: 'https://example.com/profiles/avatar.webp?X-Amz-Expires=600&X-Amz-Signature=example'
     '400': { $ref: '../../components/responses.yaml#/UserProfileImageUpdateBadRequest' }
