@@ -94,8 +94,9 @@ class UserProfileImageUpdateApiTest extends PostgresApiTest {
         Response response = update(user.getId(), file.getId());
 
         assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.jsonPath().getLong("userId")).isEqualTo(user.getId());
         assertThat(response.jsonPath().getMap("$"))
-                .containsOnlyKeys("name", "profileImageUrl")
+                .containsOnlyKeys("userId", "name", "profileImageUrl")
                 .containsEntry("name", "사용자");
         assertThat(response.jsonPath().getString("profileImageUrl"))
                 .startsWith("https://")

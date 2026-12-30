@@ -19,7 +19,7 @@ get:
       업로드 파일·기존 외부 URL·기본 이미지의 응답을 자동화 테스트로 검증했다. #622 확장은 통합 개발 브랜치에 병합됐으며 배포 환경 확인은 별도다.
   summary: 내 프로필 조회
   description: |
-    인증된 사용자의 홈 프로필 이름과 프로필 이미지 URL을 조회한다.
+    인증된 사용자의 사용자 식별자, 홈 프로필 이름과 프로필 이미지 URL을 조회한다.
     프로필 이미지를 등록하지 않은 경우 profileImageUrl은 null이다.
     홈 프로필은 소셜 최초 로그인 시 공급자 프로필로 생성하며, 재로그인 시 기존 값을 덮어쓰지 않는다.
     업로드 파일이 연결되면 조회용 presigned GET URL을 반환하고, 그렇지 않으면 기존 외부 URL을 사용한다.
@@ -35,13 +35,13 @@ get:
           examples:
             uploadedImage:
               summary: 업로드 이미지가 연결된 홈 프로필
-              value: { name: 바니, profileImageUrl: 'https://example.com/profiles/avatar.webp?X-Amz-Expires=600&X-Amz-Signature=example' }
+              value: { userId: 1, name: 바니, profileImageUrl: 'https://example.com/profiles/avatar.webp?X-Amz-Expires=600&X-Amz-Signature=example' }
             socialImage:
               summary: 기존 외부 이미지가 있는 홈 프로필
-              value: { name: 바니, profileImageUrl: 'https://cdn.example.com/profiles/uuid.webp' }
+              value: { userId: 1, name: 바니, profileImageUrl: 'https://cdn.example.com/profiles/uuid.webp' }
             defaultImage:
               summary: 기본 이미지
-              value: { name: 바니, profileImageUrl: null }
+              value: { userId: 1, name: 바니, profileImageUrl: null }
     '401': { $ref: '../../components/responses.yaml#/AuthenticationRequired' }
     '404': { $ref: '../../components/responses.yaml#/UserNotFound' }
 
@@ -78,7 +78,7 @@ patch:
       content:
         application/json:
           schema: { $ref: '../../components/schemas/users.yaml#/UserProfileResponse' }
-          example: { name: 바니, profileImageUrl: 'https://cdn.example.com/profiles/uuid.webp' }
+          example: { userId: 1, name: 바니, profileImageUrl: 'https://cdn.example.com/profiles/uuid.webp' }
     '400': { $ref: '../../components/responses.yaml#/UserProfileNameUpdateBadRequest' }
     '401': { $ref: '../../components/responses.yaml#/AuthenticationRequired' }
     '404': { $ref: '../../components/responses.yaml#/UserNotFound' }

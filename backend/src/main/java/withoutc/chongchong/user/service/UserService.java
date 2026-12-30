@@ -54,7 +54,7 @@ public class UserService {
     public UserProfileResponse getMyProfile(Long userId) {
         User user = userRepository.getByIdOrThrow(userId);
         String profileImageUrl = profileImageUrlResolver.resolve(user);
-        return UserProfileResponse.from(user.getName(), profileImageUrl);
+        return UserProfileResponse.from(user.getId(), user.getName(), profileImageUrl);
     }
 
     @Transactional
@@ -66,7 +66,7 @@ public class UserService {
         studyMembers.forEach(studyMember -> studyMember.syncNameFromUser(newName));
 
         String profileImageUrl = profileImageUrlResolver.resolve(user);
-        return UserProfileResponse.from(user.getName(), profileImageUrl);
+        return UserProfileResponse.from(user.getId(), user.getName(), profileImageUrl);
     }
 
     @Transactional
@@ -76,7 +76,7 @@ public class UserService {
         user.changeProfileImage(file);
 
         String profileImageUrl = profileImageUrlResolver.resolve(user);
-        return UserProfileResponse.from(user.getName(), profileImageUrl);
+        return UserProfileResponse.from(user.getId(), user.getName(), profileImageUrl);
     }
 
     @Transactional

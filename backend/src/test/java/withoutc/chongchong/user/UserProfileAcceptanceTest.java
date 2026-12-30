@@ -82,8 +82,9 @@ class UserProfileAcceptanceTest {
         Response response = requestProfile(user.getId());
 
         assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.jsonPath().getLong("userId")).isEqualTo(user.getId());
         assertThat(response.jsonPath().getMap("$"))
-                .containsOnlyKeys("name", "profileImageUrl")
+                .containsOnlyKeys("userId", "name", "profileImageUrl")
                 .containsEntry("name", "이든")
                 .containsEntry("profileImageUrl", "https://cdn.example.com/profiles/uuid.webp");
     }
@@ -97,8 +98,9 @@ class UserProfileAcceptanceTest {
         Map<String, Object> responseBody = response.jsonPath().getMap("$");
 
         assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.jsonPath().getLong("userId")).isEqualTo(user.getId());
         assertThat(responseBody)
-                .containsOnlyKeys("name", "profileImageUrl")
+                .containsOnlyKeys("userId", "name", "profileImageUrl")
                 .containsEntry("name", "이든")
                 .containsKey("profileImageUrl");
         assertThat(responseBody.get("profileImageUrl")).isNull();
@@ -113,8 +115,9 @@ class UserProfileAcceptanceTest {
         Response response = requestProfile(user.getId());
 
         assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.jsonPath().getLong("userId")).isEqualTo(user.getId());
         assertThat(response.jsonPath().getMap("$"))
-                .containsOnlyKeys("name", "profileImageUrl")
+                .containsOnlyKeys("userId", "name", "profileImageUrl")
                 .containsEntry("name", "이든");
         assertThat(response.jsonPath().getString("profileImageUrl"))
                 .startsWith("https://")
@@ -159,8 +162,9 @@ class UserProfileAcceptanceTest {
         Response response = updateProfileName(user.getId(), "{\"name\":\"바니\"}");
 
         assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.jsonPath().getLong("userId")).isEqualTo(user.getId());
         assertThat(response.jsonPath().getMap("$"))
-                .containsOnlyKeys("name", "profileImageUrl")
+                .containsOnlyKeys("userId", "name", "profileImageUrl")
                 .containsEntry("name", "바니")
                 .containsEntry("profileImageUrl", "https://cdn.example.com/profiles/uuid.webp");
         assertThat(userRepository.findById(user.getId()))
@@ -181,7 +185,8 @@ class UserProfileAcceptanceTest {
         Map<String, Object> responseBody = response.jsonPath().getMap("$");
 
         assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(responseBody).containsOnlyKeys("name", "profileImageUrl");
+        assertThat(response.jsonPath().getLong("userId")).isEqualTo(user.getId());
+        assertThat(responseBody).containsOnlyKeys("userId", "name", "profileImageUrl");
         assertThat(responseBody.get("name")).isEqualTo("바니");
         assertThat(responseBody.get("profileImageUrl")).isNull();
     }
@@ -195,8 +200,9 @@ class UserProfileAcceptanceTest {
         Response response = updateProfileName(user.getId(), "{\"name\":\"새이름\"}");
 
         assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.jsonPath().getLong("userId")).isEqualTo(user.getId());
         assertThat(response.jsonPath().getMap("$"))
-                .containsOnlyKeys("name", "profileImageUrl")
+                .containsOnlyKeys("userId", "name", "profileImageUrl")
                 .containsEntry("name", "새이름");
         assertThat(response.jsonPath().getString("profileImageUrl"))
                 .startsWith("https://")
