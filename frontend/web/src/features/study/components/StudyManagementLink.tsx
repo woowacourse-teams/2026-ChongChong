@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
-import { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import ManagementIcon from '../../../shared/assets/management-icon.webp';
 
 const managementLinkStyle = {

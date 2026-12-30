@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { Paragraph, Text } from '../../../shared/ui/Typography';
-import { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import type { CSSObject } from '@emotion/react';
 import { tokens, typography } from '../../../styles/global';
 import LaptopLogo from '../../../shared/assets/icons/laptop-icon.svg?width=360&as=webp';

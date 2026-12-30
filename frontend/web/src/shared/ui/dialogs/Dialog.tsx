@@ -1,7 +1,8 @@
 import { Heading, Paragraph } from '../Typography';
-import { CSSProperties, useId, useRef, useEffect } from 'react';
+import type { CSSProperties } from 'react';
+import { useId, useRef, useEffect } from 'react';
 import { tokens } from '../../../styles/global';
-import { CSSObject } from '@emotion/react';
+import type { CSSObject } from '@emotion/react';
 import { useBodyScrollLock } from 'react-simplikit';
 
 export interface DialogProps {

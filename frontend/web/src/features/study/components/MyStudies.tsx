@@ -6,7 +6,7 @@ import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { HorizontalStudyCard } from './StudyContentCard';
 import Badge from '../../../shared/ui/Badge';
 import EmptyContent from '../../../shared/ui/EmptyContent';
-import { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { typography } from '../../../styles/global';
 import noticeIcon from '../../../shared/assets/notice.webp';
 import assignIcon from '../../../shared/assets/assign.webp';

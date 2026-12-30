@@ -19,7 +19,7 @@ import InfoCard from './InfoCard';
 import { ValidationError } from '../../../shared/api/error';
 import { useToast } from '../../../shared/providers/ToastProvider';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
-import { CSSObject } from '@emotion/react';
+import type { CSSObject } from '@emotion/react';
 
 interface Props {
   assignmentId: number;

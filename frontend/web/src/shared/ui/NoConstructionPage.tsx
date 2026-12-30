@@ -1,4 +1,4 @@
-import { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import Page from './Page';
 import TopHeader from './TopHeader';
 import { PrevButton } from '../widgets/navigation/PrevButton';

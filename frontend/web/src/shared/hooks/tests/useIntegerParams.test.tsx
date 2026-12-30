@@ -1,5 +1,5 @@
 import { act, renderHook } from '@testing-library/react';
-import { PropsWithChildren } from 'react';
+import type { PropsWithChildren } from 'react';
 import { MemoryRouter, Route, Routes, useNavigate, useParams } from 'react-router';
 import useIntegerParams from '../useIntegerParams';
 

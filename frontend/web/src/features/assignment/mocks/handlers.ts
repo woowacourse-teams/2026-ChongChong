@@ -6,7 +6,8 @@ import { findUserFromHeader } from '../../../mocks/auth';
 import { paginateByCursor } from '../../../mocks/pagination';
 import { memberTable, type MemberSchemaType } from '../../member/mocks/db';
 import type { AssignmentSubmissionValue } from '../types';
-import { assignmentTable, AssignmentSchemaType, submissionTable } from './db';
+import type { AssignmentSchemaType } from './db';
+import { assignmentTable, submissionTable } from './db';
 import { validateAssignment, type AssignmentWriteInput } from './validators';
 import { invalidInputResponse } from '../../../mocks/errors';
 

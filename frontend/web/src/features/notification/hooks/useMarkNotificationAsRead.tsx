@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { markNotificationAsRead } from '../api';
 import { useToast } from '../../../shared/providers/ToastProvider';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
-import { Notification } from '../types';
+import type { Notification } from '../types';
 import notificationQueries from '../queries';
 
 export default function useMarkNotificationAsRead() {

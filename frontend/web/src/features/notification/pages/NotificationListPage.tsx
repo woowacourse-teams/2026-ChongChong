@@ -16,7 +16,7 @@ import notificationQueries from '../queries';
 import NotificationItem from '../components/NotificationItem';
 import useMarkNotificationAsRead from '../hooks/useMarkNotificationAsRead';
 import { usePostHog } from '@posthog/react';
-import { Notification } from '../types';
+import type { Notification } from '../types';
 import useInfiniteScroll from '../../../shared/hooks/useInfiniteScroll';
 import InfiniteScrollArea from '../../../shared/widgets/InfiniteScrollArea';
 

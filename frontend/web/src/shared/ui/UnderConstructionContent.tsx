@@ -1,5 +1,5 @@
 import { Paragraph } from './Typography';
-import { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { tokens } from '../../styles/global';
 import underConstructionIcon from '../assets/icons/no-construction-icon.svg';
 

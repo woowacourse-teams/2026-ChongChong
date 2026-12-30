@@ -1,4 +1,4 @@
-import { CSSProperties, ComponentProps } from 'react';
+import type { CSSProperties, ComponentProps } from 'react';
 import { tokens } from '../../styles/global';
 
 type ListProps = ComponentProps<'ul'>;

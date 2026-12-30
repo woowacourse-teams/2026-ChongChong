@@ -1,5 +1,5 @@
 import { Heading, Text } from '../../../shared/ui/Typography';
-import { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import assignmentLogo from '../../../shared/assets/assign-green.webp';
 import noticeLogo from '../../../shared/assets/notice-green.webp';
 import { tokens } from '../../../styles/global';

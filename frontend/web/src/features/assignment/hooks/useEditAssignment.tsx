@@ -3,7 +3,7 @@ import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateAssignment } from '../api';
-import { UpdateAssignmentFormValues } from '../types';
+import type { UpdateAssignmentFormValues } from '../types';
 import { useToast } from '../../../shared/providers/ToastProvider';
 import { usePostHog } from '@posthog/react';
 import { useCompleteFunnel } from '../../../shared/providers/FunnelNavigationProvider';

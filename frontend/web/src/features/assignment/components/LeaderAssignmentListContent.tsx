@@ -1,5 +1,5 @@
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
-import { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import AssignmentList from './AssignmentList';
 import { tokens } from '../../../styles/global';
 import Floating from '../../../shared/ui/Floating';

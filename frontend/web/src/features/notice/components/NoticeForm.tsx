@@ -1,5 +1,5 @@
-import { CSSProperties, memo, useState } from 'react';
-import type { SubmitEventHandler } from 'react';
+import { memo, useState } from 'react';
+import type { SubmitEventHandler, CSSProperties } from 'react';
 import Button from '../../../shared/ui/Button';
 import { tokens } from '../../../styles/global';
 import { NOTICE_TITLE, NOTICE_CONTENT } from '../constants';

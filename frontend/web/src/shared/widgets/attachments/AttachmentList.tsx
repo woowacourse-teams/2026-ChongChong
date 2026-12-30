@@ -1,4 +1,4 @@
-import { MouseEvent } from 'react';
+import type { MouseEvent } from 'react';
 import { Text } from '../../ui/Typography';
 import type { Attachment } from '../../modules/files/types';
 import { tokens } from '../../../styles/global';

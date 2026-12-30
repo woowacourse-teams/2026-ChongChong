@@ -1,7 +1,7 @@
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { useMemo } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { CreateAssignmentFormValues } from '../types';
+import type { CreateAssignmentFormValues } from '../types';
 import { createAssignment } from '../api';
 import { useCompleteFunnel } from '../../../shared/providers/FunnelNavigationProvider';
 import { ValidationError } from '../../../shared/api/error';
