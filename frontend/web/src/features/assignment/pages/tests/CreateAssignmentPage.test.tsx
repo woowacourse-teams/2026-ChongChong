@@ -6,6 +6,10 @@ import { invalidInputResponse } from '../../../../mocks/errors';
 import { clearAccessToken, setAccessToken } from '../../../login/accessToken';
 import { memberTable } from '../../../member/mocks/db';
 import { userTable } from '../../../user/mocks/db';
+import {
+  nextMonthDate,
+  selectDateTime,
+} from '../../components/AssignmentFormSteps/tests/fixtures/assignmentSteps';
 import CreateAssignmentPage from '../CreateAssignmentPage';
 import {
   savedDraft,
@@ -100,13 +104,27 @@ describe('과제 생성 폼 통합', () => {
   test('입력을 빈 초기값으로 되돌리면 초안을 삭제한다', async () => {
     const { user } = renderPage();
     const title = await screen.findByRole('textbox', { name: '제목' });
-    expect(title).toHaveValue('');
-    expect(localStorage.getItem(key)).toBeNull();
+    const content = screen.getByRole('textbox', { name: '내용' });
+    const submissionMethod = screen.getByRole('textbox', { name: '제출 방법' });
 
-    await user.type(title, '작성 중인 제목');
-    await expectDraft(key, { title: '작성 중인 제목' });
+    await user.type(title, savedDraft.title);
+    await user.type(content, savedDraft.content);
+    await user.type(submissionMethod, savedDraft.submissionMethod);
+    await expectDraft(key, {
+      title: savedDraft.title,
+      content: savedDraft.content,
+      submissionMethod: savedDraft.submissionMethod,
+    });
 
     await user.clear(title);
+    await user.clear(content);
+    await expectDraft(key, {
+      title: '',
+      content: '',
+      submissionMethod: savedDraft.submissionMethod,
+    });
+
+    await user.clear(submissionMethod);
     await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
   });
 
@@ -124,6 +142,81 @@ describe('과제 생성 폼 통합', () => {
     await user.clear(title);
     await user.type(title, savedDraft.title);
     await expectDraft(key, savedDraft);
+  });
+
+  describe('퍼널 내부에서 단계를 이동하면', () => {
+    async function fillSteps() {
+      const { user } = renderPage();
+      const title = await screen.findByRole('textbox', { name: '제목' });
+      const content = screen.getByRole('textbox', { name: '내용' });
+      const method = screen.getByRole('textbox', { name: '제출 방법' });
+      await user.type(title, savedDraft.title);
+      await user.type(content, savedDraft.content);
+      await user.type(method, savedDraft.submissionMethod);
+      await user.click(screen.getByRole('button', { name: '다음' }));
+
+      await user.click(await screen.findByRole('button', { name: '마감 시각' }));
+      await selectDateTime(user, 20);
+      await user.click(screen.getByRole('button', { name: '리마인드 시각' }));
+      await selectDateTime(user, 10);
+      await user.click(screen.getByRole('button', { name: '다음' }));
+
+      await user.click(await screen.findByRole('checkbox', { name: '리더 (나)' }));
+      await user.click(screen.getByRole('button', { name: '다음' }));
+      await user.click(await screen.findByRole('radio', { name: '제출한 사람과 리더만' }));
+      return user;
+    }
+
+    test('이전 단계로 돌아가도 입력값이 유지된다', async () => {
+      const user = await fillSteps();
+
+      await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+      expect(await screen.findByRole('checkbox', { name: '멤버' })).toBeChecked();
+      expect(screen.getByRole('checkbox', { name: '리더 (나)' })).not.toBeChecked();
+
+      await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+      expect(await screen.findByRole('button', { name: '마감 시각' })).toHaveTextContent(
+        `${nextMonthDate(20).label} 15:30`,
+      );
+      expect(screen.getByRole('list', { name: '등록한 리마인드 시각' })).toHaveTextContent(
+        `${nextMonthDate(10).label} 15:30`,
+      );
+
+      await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+      expect(await screen.findByRole('textbox', { name: '제목' })).toHaveValue(savedDraft.title);
+      expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue(savedDraft.content);
+      expect(screen.getByRole('textbox', { name: '제출 방법' })).toHaveValue(
+        savedDraft.submissionMethod,
+      );
+    });
+
+    test('다시 다음 단계로 이동해도 선택한 공개 범위가 유지된다', async () => {
+      const user = await fillSteps();
+
+      await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+      await screen.findByRole('checkbox', { name: '멤버' });
+      await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+      await screen.findByRole('button', { name: '마감 시각' });
+      await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+      await screen.findByRole('textbox', { name: '제목' });
+      await advanceToVisibility(user);
+
+      expect(screen.getByRole('radio', { name: '제출한 사람과 리더만' })).toBeChecked();
+    });
+
+    test('이전 단계로 돌아가도 초안 복구 모달이 나타나지 않는다', async () => {
+      const user = await fillSteps();
+
+      for (const name of [
+        '누가 과제를 제출하나요?',
+        '과제 일정을 정해주세요',
+        '어떤 과제를 함께 할까요?',
+      ]) {
+        await user.click(screen.getByRole('button', { name: '뒤로 가기' }));
+        await screen.findByRole('heading', { name });
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      }
+    });
   });
 
   describe('초안을 복구하면', () => {
