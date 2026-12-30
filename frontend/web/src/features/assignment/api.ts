@@ -1,5 +1,5 @@
 import api from '../../client';
-import {
+import type {
   CreateAssignmentFormValues,
   UpdateAssignmentFormValues,
   AssignmentSubmissionValue,

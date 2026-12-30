@@ -1,5 +1,5 @@
 import z from 'zod';
-import { Member, MemberResponse } from './types';
+import type { Member, MemberResponse } from './types';
 
 const memberSchema = z.object({
   id: z.number(),

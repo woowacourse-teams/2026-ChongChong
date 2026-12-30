@@ -1,6 +1,6 @@
-import { ComponentProps, ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { Link } from 'react-router';
-import { CSSObject } from '@emotion/react';
+import type { CSSObject } from '@emotion/react';
 import { tokens } from '../../../styles/global';
 import Button from '../../ui/Button';
 import FloatingPanel from './FloatingPanel';

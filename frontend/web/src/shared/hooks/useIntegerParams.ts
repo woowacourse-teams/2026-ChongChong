@@ -1,4 +1,5 @@
-import { useParams, Params } from 'react-router';
+import type { Params } from 'react-router';
+import { useParams } from 'react-router';
 import { usePreservedReference } from 'react-simplikit';
 import isPositiveInteger from '../utils/isPositiveInteger';
 

@@ -1,11 +1,11 @@
-import { ChangeEventHandler } from 'react';
+import type { ChangeEventHandler } from 'react';
 import { tokens } from '../../../styles/global';
 import Input from '../../../shared/ui/inputs/Input';
 import Button from '../../../shared/ui/Button';
 import searchIcon from '../../../shared/assets/search.svg';
 import searchEmptyIcon from '../../../shared/assets/icons/search-empty.webp';
 import { Paragraph } from '../../../shared/ui/Typography';
-import { CSSObject } from '@emotion/react';
+import type { CSSObject } from '@emotion/react';
 
 interface SearchProps {
   onSubmit: React.SubmitEventHandler<HTMLFormElement>;

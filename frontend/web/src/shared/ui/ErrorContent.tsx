@@ -1,6 +1,6 @@
 import { Paragraph } from './Typography';
 import emptyIcon from '../assets/icons/error-icon.svg';
-import { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { tokens } from '../../styles/global';
 
 interface ErrorContentProps {

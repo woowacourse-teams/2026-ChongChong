@@ -1,4 +1,5 @@
-import { userTable, userSchemaType } from '../features/user/mocks/db';
+import type { userSchemaType } from '../features/user/mocks/db';
+import { userTable } from '../features/user/mocks/db';
 
 function getUserIdentifier(headers: Headers) {
   const token = headers.get('Authorization')?.replace('Bearer ', '');

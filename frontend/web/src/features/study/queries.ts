@@ -1,5 +1,5 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
-import { Role, StudyJoinTarget } from './types';
+import type { Role, StudyJoinTarget } from './types';
 import {
   fetchStudies,
   fetchPublicStudies,

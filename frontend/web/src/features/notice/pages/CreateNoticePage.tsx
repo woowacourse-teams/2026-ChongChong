@@ -9,7 +9,7 @@ import { PrevButton } from '../../../shared/widgets/navigation/PrevButton';
 import useIntegerParams from '../../../shared/hooks/useIntegerParams';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import noticeQueries from '../queries';
-import { NoticeFormValues } from '../types';
+import type { NoticeFormValues } from '../types';
 import { createNotice } from '../api';
 import { useMemo } from 'react';
 import { ValidationError } from '../../../shared/api/error';

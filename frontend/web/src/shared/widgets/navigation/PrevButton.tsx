@@ -1,4 +1,4 @@
-import { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import usePageNavigation from '../../hooks/usePageNavigation';
 import backIcon from '../../assets/left-arrow.svg';
 

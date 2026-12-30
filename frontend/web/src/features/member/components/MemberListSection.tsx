@@ -1,12 +1,12 @@
 import { Heading, Paragraph } from '../../../shared/ui/Typography';
-import { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import List from '../../../shared/ui/List';
 import ErrorContent from '../../../shared/ui/ErrorContent';
 import useIntegerParams from '../../../shared/hooks/useIntegerParams';
 import { memberQueries } from '../queries';
 import MemberRow from './MemberRow';
-import { Role } from '../../study/types';
+import type { Role } from '../../study/types';
 
 interface MemberListSectionFallback {
   message?: string;

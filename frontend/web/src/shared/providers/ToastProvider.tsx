@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 
-import { useState, useEffect, useContext, createContext, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import { useState, useEffect, useContext, createContext } from 'react';
 import { tokens } from '../../styles/global';
 
 interface ToastProviderProps {

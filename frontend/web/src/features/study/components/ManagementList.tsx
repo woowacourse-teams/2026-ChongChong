@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
-import { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import List from '../../../shared/ui/List';
 import { tokens, typography } from '../../../styles/global';
 import { useBooleanState } from 'react-simplikit';

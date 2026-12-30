@@ -1,5 +1,6 @@
 import useAutoResizeTextArea from '../../hooks/useAutoResizeTextArea';
-import TextAreaField, { TextAreaFieldProps } from './TextAreaField';
+import type { TextAreaFieldProps } from './TextAreaField';
+import TextAreaField from './TextAreaField';
 
 type AutoResizeTextAreaFieldProps = Omit<TextAreaFieldProps, 'ref'>;
 

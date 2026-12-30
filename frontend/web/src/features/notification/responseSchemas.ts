@@ -1,5 +1,5 @@
 import z from 'zod';
-import { NotificationListResponse } from './types';
+import type { NotificationListResponse } from './types';
 
 const notificationSchema = z.object({
   id: z.number(),

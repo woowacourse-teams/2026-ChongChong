@@ -1,4 +1,4 @@
-import { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import loadingImage from '../assets/icons/loading-running-rabbit.webp';
 
 const divStyle = {

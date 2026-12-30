@@ -1,6 +1,6 @@
 import z from 'zod';
 import { attachmentSchema } from '../../shared/modules/files/responseSchemas';
-import {
+import type {
   CreateNoticeResponse,
   Notice,
   NoticeListResponse,

@@ -11,7 +11,7 @@ import useIntegerParams from '../../../shared/hooks/useIntegerParams';
 import noticeQueries from '../queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
-import { UpdateNoticeValue } from '../types';
+import type { UpdateNoticeValue } from '../types';
 import { updateNotice } from '../api';
 import { Suspense, useMemo } from 'react';
 import { ValidationError } from '../../../shared/api/error';

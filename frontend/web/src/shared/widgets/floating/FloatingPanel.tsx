@@ -1,15 +1,6 @@
-import {
-  ComponentPropsWithRef,
-  CSSProperties,
-  ReactNode,
-  RefObject,
-  useCallback,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-} from 'react';
-import { CSSObject } from '@emotion/react';
+import type { ComponentPropsWithRef, CSSProperties, ReactNode, RefObject } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import type { CSSObject } from '@emotion/react';
 import { tokens } from '../../../styles/global';
 import { useBodyScrollLock } from 'react-simplikit';
 import { FLOATING_SIZE, floatingMotion, floatingPositionStyle } from './floatingStyles';

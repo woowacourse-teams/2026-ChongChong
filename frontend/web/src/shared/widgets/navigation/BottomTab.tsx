@@ -1,5 +1,5 @@
 import { Paragraph, Text } from '../../ui/Typography';
-import { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { URL_POLICY } from '../../policy/urlPolicy';
 import { Link, useParams, useLocation } from 'react-router';
 import usePageNavigation from '../../hooks/usePageNavigation';

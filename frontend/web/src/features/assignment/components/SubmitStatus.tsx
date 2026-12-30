@@ -1,7 +1,7 @@
 import { Heading, Text } from '../../../shared/ui/Typography';
 import type { CSSProperties } from 'react';
 import { tokens } from '../../../styles/global';
-import { AssignmentSubmitStatus } from '../types';
+import type { AssignmentSubmitStatus } from '../types';
 import { PostHogCaptureOnViewed } from '@posthog/react';
 
 interface Props {

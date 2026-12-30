@@ -1,5 +1,5 @@
-import { ComponentPropsWithRef, ReactNode } from 'react';
-import { CSSObject } from '@emotion/react';
+import type { ComponentPropsWithRef, ReactNode } from 'react';
+import type { CSSObject } from '@emotion/react';
 import { tokens } from '../../styles/global';
 
 interface FloatingProps extends Omit<ComponentPropsWithRef<'button'>, 'children'> {

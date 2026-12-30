@@ -1,5 +1,5 @@
 import { Heading, Paragraph, Text } from '../../../shared/ui/Typography';
-import { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { usePostHog } from '@posthog/react';
 import { tokens } from '../../../styles/global';

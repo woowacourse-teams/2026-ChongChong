@@ -1,11 +1,11 @@
 import { Text } from '../../../shared/ui/Typography';
-import { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { tokens, typography } from '../../../styles/global';
 import crownIcon from '../../../shared/assets/lead.svg';
 import ConfirmDialog from '../../../shared/ui/dialogs/ConfirmDialog';
 import { useBooleanState } from 'react-simplikit';
 import useKickStudyMember from '../hooks/useKickMember';
-import { Member } from '../types';
+import type { Member } from '../types';
 
 interface Props extends React.ComponentProps<'div'> {
   left?: React.ReactNode;

@@ -1,5 +1,5 @@
 import AssignmentList from './AssignmentList';
-import { CSSProperties } from 'react';
+import type { CSSProperties } from 'react';
 import EmptyContent from '../../../shared/ui/EmptyContent';
 import { useSuspenseInfiniteQuery } from '@tanstack/react-query';
 import assignmentQueries from '../queries';

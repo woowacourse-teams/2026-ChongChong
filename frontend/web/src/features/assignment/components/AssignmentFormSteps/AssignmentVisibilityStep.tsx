@@ -4,7 +4,7 @@ import { Field } from '../../../../shared/ui/inputs/Field';
 import { tokens } from '../../../../styles/global';
 import Button from '../../../../shared/ui/Button';
 import VisibilityOptionField from './VisibilityOptionField';
-import { CSSObject } from '@emotion/react';
+import type { CSSObject } from '@emotion/react';
 
 const visibilityOptions = [
   {

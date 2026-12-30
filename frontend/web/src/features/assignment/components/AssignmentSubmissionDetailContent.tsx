@@ -4,7 +4,7 @@ import { Heading } from '../../../shared/ui/Typography';
 import { usePostHog } from '@posthog/react';
 import AttachmentList from '../../../shared/widgets/attachments/AttachmentList';
 import type { CSSProperties } from 'react';
-import { CSSObject } from '@emotion/react';
+import type { CSSObject } from '@emotion/react';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import useIntegerParams from '../../../shared/hooks/useIntegerParams';
 import assignmentIcon from '../../../shared/assets/assign-green.webp';

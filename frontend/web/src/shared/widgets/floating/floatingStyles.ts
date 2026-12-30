@@ -1,4 +1,4 @@
-import { CSSObject } from '@emotion/react';
+import type { CSSObject } from '@emotion/react';
 import { tokens } from '../../../styles/global';
 
 export const FLOATING_SIZE = 56;

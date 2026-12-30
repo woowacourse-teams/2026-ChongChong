@@ -2,7 +2,7 @@ import userEvent from '@testing-library/user-event';
 import { Routes } from 'react-router';
 import { render, type RenderOptions } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { PropsWithChildren } from 'react';
+import type { PropsWithChildren } from 'react';
 import { BrowserRouter, MemoryRouter } from 'react-router';
 import { http, HttpResponse } from 'msw';
 import { ToastProvider } from '../shared/providers/ToastProvider';

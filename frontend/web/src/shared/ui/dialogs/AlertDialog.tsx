@@ -1,6 +1,7 @@
 import { tokens, typography } from '../../../styles/global';
-import { CSSProperties } from 'react';
-import Dialog, { DialogProps } from './Dialog';
+import type { CSSProperties } from 'react';
+import type { DialogProps } from './Dialog';
+import Dialog from './Dialog';
 
 interface AlertDialogProps extends Omit<DialogProps, 'actions' | 'role'> {
   onClose: () => void;

@@ -1,5 +1,5 @@
 import { Heading, Paragraph, Text } from '../Typography';
-import { CSSProperties, ReactNode, ComponentProps } from 'react';
+import type { CSSProperties, ReactNode, ComponentProps } from 'react';
 import { tokens, typography } from '../../../styles/global';
 
 type TitleSize = 'default' | 'large';

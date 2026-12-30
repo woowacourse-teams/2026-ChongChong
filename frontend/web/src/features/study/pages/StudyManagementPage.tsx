@@ -1,7 +1,8 @@
 import StudyAvatar from '../components/StudyAvatar';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
-import { CSSProperties, Suspense } from 'react';
+import type { CSSProperties } from 'react';
+import { Suspense } from 'react';
 import Page from '../../../shared/ui/Page';
 import TopHeader from '../../../shared/ui/TopHeader';
 import Main from '../../../shared/ui/Main';
