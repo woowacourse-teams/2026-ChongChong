@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../../../../test/e2e/fixtures/auth.fixture';
+import { uploadMixedImages } from '../../../../test/e2e/fixtures/imageUploads';
 
 const original = { title: '서버 공지 제목', content: '서버 공지 내용' };
 const draft = { title: '작성 중인 제목', content: '작성 중인 내용' };
@@ -100,6 +101,25 @@ test.describe('공지 생성 초안', () => {
   });
 
   test.describe('새로고침 이후', () => {
+    test('초안을 복원하면 업로드가 완료된 이미지만 표시한다', async ({
+      authenticatedPage: page,
+    }) => {
+      const { key } = await setup(page);
+      await uploadMixedImages(page);
+      const files = page.getByRole('list', { name: '첨부 파일' });
+      await expect(files.getByText('업로드 완료')).toBeVisible();
+      await expect(files.getByText('업로드한 파일을 찾을 수 없습니다.')).toBeVisible();
+      await expect(files.getByText('업로드 중...')).toBeVisible();
+      await expect.poll(() => readDraft(page, key)).toMatchObject({ attachments: [11] });
+
+      await page.reload();
+      await restoreDraft(page, '확인');
+
+      await expect(files.getByRole('listitem')).toHaveCount(1);
+      const preview = files.getByRole('img', { name: '저장된 이미지 1 미리보기' });
+      await expect(preview).toBeVisible();
+    });
+
     test('복원을 확인하면 작성하던 내용을 표시한다', async ({ authenticatedPage: page }) => {
       const { key } = await setup(page);
       await fillForm(page);
@@ -173,6 +193,25 @@ test.describe('공지 수정 초안', () => {
   });
 
   test.describe('새로고침 이후', () => {
+    test('초안을 복원하면 업로드가 완료된 이미지만 표시한다', async ({
+      authenticatedPage: page,
+    }) => {
+      const { key } = await setup(page);
+      await uploadMixedImages(page);
+      const files = page.getByRole('list', { name: '첨부 파일' });
+      await expect(files.getByText('업로드 완료')).toBeVisible();
+      await expect(files.getByText('업로드한 파일을 찾을 수 없습니다.')).toBeVisible();
+      await expect(files.getByText('업로드 중...')).toBeVisible();
+      await expect.poll(() => readDraft(page, key)).toMatchObject({ attachments: [11] });
+
+      await page.reload();
+      await restoreDraft(page, '확인');
+
+      await expect(files.getByRole('listitem')).toHaveCount(1);
+      const preview = files.getByRole('img', { name: '저장된 이미지 1 미리보기' });
+      await expect(preview).toBeVisible();
+    });
+
     test('복원을 확인하면 작성하던 내용을 표시한다', async ({ authenticatedPage: page }) => {
       const { key } = await setup(page);
       await fillForm(page);

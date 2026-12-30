@@ -2,6 +2,7 @@ import { screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { API_URL } from '../../../../../config';
 import { server } from '../../../../mocks/msw-node';
+import { testImageDraft } from '../../../../test/imageDraft';
 import { invalidInputResponse } from '../../../../mocks/errors';
 import { clearAccessToken, setAccessToken } from '../../../login/accessToken';
 import { memberTable } from '../../../member/mocks/db';
@@ -62,6 +63,10 @@ describe('과제 수정 폼 통합', () => {
   afterEach(() => {
     clearAccessToken();
     localStorage.clear();
+  });
+
+  describe('이미지 초안 저장과 복구', () => {
+    testImageDraft({ key, savedDraft, renderPage: () => renderPage().user });
   });
 
   describe('초안이 없으면', () => {

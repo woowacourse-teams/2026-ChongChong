@@ -4,6 +4,7 @@ import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
 import { API_URL } from '../../../../../config';
 import { server } from '../../../../mocks/msw-node';
+import { testImageDraft } from '../../../../test/imageDraft';
 import { createWrapper, login, logout } from '../../../../test/render';
 import { memberTable } from '../../../member/mocks/db';
 import { userTable } from '../../../user/mocks/db';
@@ -68,6 +69,22 @@ describe('공지 수정 폼', () => {
     afterEach(() => {
       logout();
       localStorage.clear();
+    });
+
+    describe('이미지 초안 저장과 복구', () => {
+      beforeEach(async () => {
+        await userTable.create({ id: 1, name: '리더', profileImage: null });
+        login('리더');
+      });
+
+      testImageDraft({
+        key,
+        savedDraft,
+        renderPage: () => {
+          renderEditPage();
+          return user;
+        },
+      });
     });
 
     describe('초안이 없으면', () => {

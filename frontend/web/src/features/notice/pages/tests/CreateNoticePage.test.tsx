@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { API_URL } from '../../../../../config';
 import { invalidInputResponse } from '../../../../mocks/errors';
 import { server } from '../../../../mocks/msw-node';
+import { testImageDraft } from '../../../../test/imageDraft';
 import { createTextWithLength, insertTextInMiddle } from '../../../../test/input';
 import { memberTable } from '../../../member/mocks/db';
 import { userTable } from '../../../user/mocks/db';
@@ -60,6 +61,22 @@ describe('공지 생성 폼', () => {
     afterEach(() => {
       logout();
       localStorage.clear();
+    });
+
+    describe('이미지 초안 저장과 복구', () => {
+      beforeEach(async () => {
+        await userTable.create({ id: 1, name: '리더', profileImage: null });
+        login('리더');
+      });
+
+      testImageDraft({
+        key,
+        savedDraft,
+        renderPage: () => {
+          renderCreatePage();
+          return user;
+        },
+      });
     });
 
     describe('초안이 없으면', () => {
