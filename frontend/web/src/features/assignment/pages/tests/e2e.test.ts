@@ -62,6 +62,12 @@ async function createAssignment(page: Page, studyId: number) {
   await openCreate(page, studyId);
   await fillForm(page, original);
   await goToVisibilityStep(page);
+  const assignmentId = await submitNewAssignment(page, studyId);
+  await page.waitForURL(`/studies/${studyId}/assignments/${assignmentId}`);
+  return assignmentId;
+}
+
+async function submitNewAssignment(page: Page, studyId: number) {
   const created = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === `/api/studies/${studyId}/assignments` &&
@@ -69,11 +75,7 @@ async function createAssignment(page: Page, studyId: number) {
   );
   await page.getByRole('button', { name: '과제 만들기' }).click();
   const response = await created;
-  expect(response.status()).toBe(201);
   const { assignmentId } = await response.json();
-  await expect(page).toHaveURL(`/studies/${studyId}/assignments/${assignmentId}`);
-  await expect(page.getByRole('heading', { name: original.title, exact: true })).toBeVisible();
-  await expect.poll(() => readDraft(page, 'assignment-create')).toBeNull();
   return assignmentId as number;
 }
 
@@ -154,6 +156,21 @@ test.describe('과제 생성 초안', () => {
       initial: { title: '', content: '', submissionMethod: '' },
     };
   }
+
+  test('과제 생성에 성공하면 초안을 삭제하고 과제 상세 페이지로 이동한다', async ({
+    authenticatedPage: page,
+  }) => {
+    const { studyId, key } = await setup(page);
+    await fillForm(page);
+    await goToVisibilityStep(page);
+    await expect.poll(() => readDraft(page, key)).toMatchObject(draft);
+
+    const assignmentId = await submitNewAssignment(page, studyId);
+
+    await expect(page).toHaveURL(`/studies/${studyId}/assignments/${assignmentId}`);
+    await expect(page.getByRole('heading', { name: draft.title, exact: true })).toBeVisible();
+    await expect.poll(() => readDraft(page, key)).toBeNull();
+  });
 
   test.describe('새로고침 이후', () => {
     test('초안 복원 하면 초안을 복원한다', async ({ authenticatedPage: page }) => {
@@ -306,6 +323,21 @@ test.describe('과제 수정 초안', () => {
     return { studyId, assignmentId, key: `assignment-${assignmentId}-edit`, initial: original };
   }
 
+  test('과제 수정에 성공하면 초안을 삭제하고 과제 상세 페이지로 이동한다', async ({
+    authenticatedPage: page,
+  }) => {
+    const { studyId, assignmentId, key } = await setup(page);
+    await fillForm(page);
+    await goToVisibilityStep(page);
+    await expect.poll(() => readDraft(page, key)).toMatchObject(draft);
+
+    await page.getByRole('button', { name: '과제 수정하기' }).click();
+
+    await expect(page).toHaveURL(`/studies/${studyId}/assignments/${assignmentId}`);
+    await expect(page.getByRole('heading', { name: draft.title, exact: true })).toBeVisible();
+    await expect.poll(() => readDraft(page, key)).toBeNull();
+  });
+
   test.describe('새로고침 이후', () => {
     test('복원을 확인하면 작성하던 내용을 표시한다', async ({ authenticatedPage: page }) => {
       const { key } = await setup(page);
@@ -451,74 +483,3 @@ test.describe('과제 수정 초안', () => {
     await expect(page.getByRole('radio', { name: '스터디원 모두', exact: true })).toBeChecked();
   });
 });
-
-// test('과제를 생성하고 수정하면 각각의 초안을 삭제한다', async ({ authenticatedPage: page }) => {
-//   const studyId = await createStudy(page);
-//   const assignmentId = await createAssignment(page, studyId);
-//   await openEdit(page);
-//   await fillForm(page);
-//   const key = `assignment-${assignmentId}-edit`;
-//   await expect.poll(() => readDraft(page, key)).toMatchObject(draft);
-//   await goToVisibilityStep(page);
-//   const updated = page.waitForResponse(
-//     (response) =>
-//       new URL(response.url()).pathname === `/api/studies/${studyId}/assignments/${assignmentId}` &&
-//       response.request().method() === 'PATCH',
-//   );
-//   await page.getByRole('button', { name: '과제 수정하기' }).click();
-//   expect((await updated).ok()).toBe(true);
-//   await expect(page).toHaveURL(`/studies/${studyId}/assignments/${assignmentId}`);
-//   await expect(page.getByRole('heading', { name: draft.title, exact: true })).toBeVisible();
-//   await expect.poll(() => readDraft(page, key)).toBeNull();
-// });
-
-// test('작성 초안과 과제별 수정 초안을 분리하고 취소한 키만 삭제한다', async ({
-//   authenticatedPage: page,
-// }) => {
-//   const studyId = await createStudy(page);
-//   const firstId = await createAssignment(page, studyId);
-//   const secondId = await createAssignment(page, studyId);
-//   await openCreate(page, studyId);
-//   await fillForm(page, {
-//     title: '새 과제 초안',
-//     content: '새 내용',
-//     submissionMethod: '링크 제출',
-//   });
-//   for (const id of [firstId, secondId]) {
-//     await page.goto(`/studies/${studyId}/assignments/${id}`);
-//     await openEdit(page);
-//     await expectForm(page, original);
-//     await expect(page.getByRole('alertdialog')).not.toBeVisible();
-//     await fillForm(page, {
-//       title: `수정 초안 ${id}`,
-//       content: '수정 내용',
-//       submissionMethod: '파일 제출',
-//     });
-//   }
-//   await page.goto(`/studies/${studyId}/assignments/${firstId}`);
-//   await openEdit(page);
-//   await page.getByRole('alertdialog').getByRole('button', { name: '취소' }).click();
-//   await expectForm(page, original);
-//   await expect.poll(() => readDraft(page, `assignment-${firstId}-edit`)).toBeNull();
-//   await expect
-//     .poll(() => readDraft(page, 'assignment-create'))
-//     .toMatchObject({ title: '새 과제 초안' });
-//   await expect
-//     .poll(() => readDraft(page, `assignment-${secondId}-edit`))
-//     .toMatchObject({ title: `수정 초안 ${secondId}` });
-//   await page.goto(`/studies/${studyId}/assignments/${secondId}`);
-//   await openEdit(page);
-//   await page.getByRole('alertdialog').getByRole('button', { name: '확인' }).click();
-//   await expectForm(page, {
-//     title: `수정 초안 ${secondId}`,
-//     content: '수정 내용',
-//     submissionMethod: '파일 제출',
-//   });
-//   await openCreate(page, studyId);
-//   await page.getByRole('alertdialog').getByRole('button', { name: '확인' }).click();
-//   await expectForm(page, {
-//     title: '새 과제 초안',
-//     content: '새 내용',
-//     submissionMethod: '링크 제출',
-//   });
-// });
