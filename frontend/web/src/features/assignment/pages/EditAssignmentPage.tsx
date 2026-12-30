@@ -1,6 +1,7 @@
 import { useStorageState } from 'react-simplikit';
 import DraftRestore from '../../../shared/modules/draft-form/DraftRestore';
 import { DraftFormRestoreConfirmDialog } from '../../../shared/modules/draft-form/DraftFormRestoreConfirmDialog';
+import { draftFormStorage } from '../../../shared/modules/draft-form/DraftFormStorageAdapter';
 import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
 import { deserializeAssignmentDraft, hasAssignmentDraftContent } from '../schema';
 import type { AssignmentFormInitialValues } from '../types';
@@ -42,6 +43,7 @@ function Content() {
 
   const storageKey = `assignment-${assignmentId}-edit`;
   const [draft, { setValue }] = useStorageState(storageKey, {
+    storage: draftFormStorage,
     serializer: JSON.stringify,
     deserializer: deserializeAssignmentDraft,
   });

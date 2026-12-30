@@ -6,6 +6,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { API_URL } from '../../../../../config';
 import { invalidInputResponse } from '../../../../mocks/errors';
 import { server } from '../../../../mocks/msw-node';
+import {
+  expectDraft as expectStoredDraft,
+  expectNoDraft,
+  readDraft,
+  saveCorruptedDraft,
+  saveDraft,
+} from '../../../../test/draft';
 import { testImageDraft } from '../../../../test/imageDraft';
 import { createTextWithLength, insertTextInMiddle } from '../../../../test/input';
 import { memberTable } from '../../../member/mocks/db';
@@ -19,7 +26,6 @@ describe('공지 생성 폼', () => {
   let user: ReturnType<typeof userEvent.setup>;
 
   beforeEach(() => {
-    localStorage.clear();
     user = userEvent.setup();
   });
 
@@ -42,7 +48,7 @@ describe('공지 생성 폼', () => {
     };
 
     async function expectDraft(expected: Partial<NoticeDraft>) {
-      await waitFor(() => expect(JSON.parse(localStorage.getItem(key)!)).toMatchObject(expected));
+      await expectStoredDraft(key, expected);
     }
 
     function expectEmptyForm() {
@@ -53,14 +59,13 @@ describe('공지 생성 폼', () => {
     }
 
     async function restoreDraft() {
-      localStorage.setItem(key, JSON.stringify(savedDraft));
+      saveDraft(key, savedDraft);
       renderCreatePage();
       await user.click(await screen.findByRole('button', { name: '확인' }));
     }
 
     afterEach(() => {
       logout();
-      localStorage.clear();
     });
 
     describe('이미지 초안 저장과 복구', () => {
@@ -92,7 +97,7 @@ describe('공지 생성 폼', () => {
 
       test('빈 초기값을 저장소에 저장하지 않는다', () => {
         renderCreatePage();
-        expect(localStorage.getItem(key)).toBeNull();
+        expect(readDraft(key)).toBeNull();
       });
     });
 
@@ -123,7 +128,7 @@ describe('공지 생성 폼', () => {
 
       await user.click(screen.getByRole('button', { name: '공지 올리기' }));
 
-      await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
+      await expectNoDraft(key);
     });
 
     test('복구한 제목과 내용을 모두 지우면 초안을 삭제한다', async () => {
@@ -132,7 +137,7 @@ describe('공지 생성 폼', () => {
       await user.clear(screen.getByRole('textbox', { name: '제목' }));
       await expectDraft({ title: '', content: savedDraft.content });
       await user.clear(screen.getByRole('textbox', { name: '내용' }));
-      await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
+      await expectNoDraft(key);
     });
 
     test('복구한 초안을 변경했다가 되돌리면 저장소에도 원래 값이 반영된다', async () => {
@@ -147,7 +152,7 @@ describe('공지 생성 폼', () => {
 
     describe('저장된 초안이 있으면', () => {
       beforeEach(() => {
-        localStorage.setItem(key, JSON.stringify(savedDraft));
+        saveDraft(key, savedDraft);
       });
 
       test('복구 여부를 선택하기 전까지 초안을 유지하고 입력 폼을 숨긴다', async () => {
@@ -169,18 +174,18 @@ describe('공지 생성 폼', () => {
 
     describe('초안을 복구하지 않으면', () => {
       beforeEach(() => {
-        localStorage.setItem(key, JSON.stringify(savedDraft));
+        saveDraft(key, savedDraft);
       });
 
       test('공지 생성 초안만 삭제한다', async () => {
         const editKey = 'notice-99-edit';
-        localStorage.setItem(editKey, JSON.stringify(savedDraft));
+        saveDraft(editKey, savedDraft);
         renderCreatePage();
         await expectDraft(savedDraft);
         await user.click(screen.getByRole('button', { name: '취소' }));
 
-        await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
-        expect(localStorage.getItem(editKey)).toBe(JSON.stringify(savedDraft));
+        await expectNoDraft(key);
+        expect(readDraft(editKey)).toEqual(savedDraft);
       });
 
       test('빈 상태로 시작한다', async () => {
@@ -199,16 +204,16 @@ describe('공지 생성 폼', () => {
     });
 
     test('비어있는 초안은 저장소에서 삭제된다', async () => {
-      localStorage.setItem(key, JSON.stringify(emptyDraft));
+      saveDraft(key, emptyDraft);
       renderCreatePage();
 
       expectEmptyForm();
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-      await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
+      await expectNoDraft(key);
     });
 
     test('잘못된 형식의 초안은 복구하지 않고 빈 폼을 표시한다', () => {
-      localStorage.setItem(key, '{broken json');
+      saveCorruptedDraft(key);
       renderCreatePage();
 
       expectEmptyForm();
@@ -349,7 +354,7 @@ describe('공지 생성 폼', () => {
     expect(toast).toHaveTextContent('공지 생성에 실패했습니다.');
     expect(toast).toBeVisible();
     expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('스터디 일정 안내');
-    expect(JSON.parse(localStorage.getItem('notice-create')!)).toMatchObject({
+    expect(readDraft('notice-create')).toMatchObject({
       title: '스터디 일정 안내',
       content: '이번 주는 토요일에 진행합니다.',
     });
@@ -400,6 +405,6 @@ describe('공지 생성 폼', () => {
 
     finishDetailLoad();
     expect(await screen.findByText('공지 상세')).toBeInTheDocument();
-    expect(localStorage.getItem('notice-create')).toBeNull();
+    expect(readDraft('notice-create')).toBeNull();
   });
 });

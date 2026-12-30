@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { Link, Route } from 'react-router';
 import { http, HttpResponse } from 'msw';
 import { API_URL } from '../../../../../../config';
@@ -89,8 +89,4 @@ export async function advanceToVisibility(user: UserEvent) {
   await screen.findByRole('checkbox', { name: '멤버' });
   await user.click(screen.getByRole('button', { name: '다음' }));
   await screen.findByRole('heading', { name: '제출물을 누구에게 보여줄까요?' });
-}
-
-export async function expectDraft(key: string, expected: object) {
-  await waitFor(() => expect(JSON.parse(localStorage.getItem(key)!)).toMatchObject(expected));
 }

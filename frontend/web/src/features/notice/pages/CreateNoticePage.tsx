@@ -17,6 +17,7 @@ import { ValidationError } from '../../../shared/api/error';
 import { useToast } from '../../../shared/providers/ToastProvider';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
 import { deserializeNoticeDraft, hasNoticeDraftContent } from '../schema';
+import { draftFormStorage } from '../../../shared/modules/draft-form/DraftFormStorageAdapter';
 import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
 import DraftRestore from '../../../shared/modules/draft-form/DraftRestore';
 import { DraftFormRestoreConfirmDialog } from '../../../shared/modules/draft-form/DraftFormRestoreConfirmDialog';
@@ -29,6 +30,7 @@ export default function CreateNoticePage() {
   const posthog = usePostHog();
   const storageKey = 'notice-create';
   const [draft, { setValue }] = useStorageState(storageKey, {
+    storage: draftFormStorage,
     serializer: JSON.stringify,
     deserializer: deserializeNoticeDraft,
   });

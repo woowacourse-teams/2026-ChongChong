@@ -38,12 +38,10 @@ describe('AssignmentContentStep Tests', () => {
       role: 'LEADER',
     });
     login('안톨리니');
-    localStorage.clear();
   });
 
   afterEach(() => {
     logout();
-    localStorage.clear();
   });
 
   test('입력값이 채워지지 않은 상태에서 다음 버튼을 클릭하면 다음 페이지로 이동되지 않는다', async () => {

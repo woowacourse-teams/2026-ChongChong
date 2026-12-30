@@ -1,10 +1,11 @@
 import { File } from 'node:buffer';
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { API_URL } from '../../config';
 import { server } from '../mocks/msw-node';
 import { fileTable } from '../shared/modules/files/mocks/db';
+import { expectDraft, saveDraft } from './draft';
 
 function image(name: string) {
   return new File(['image'], name, { type: 'image/png' });
@@ -55,9 +56,7 @@ export function testImageDraft({ key, savedDraft, renderPage }: ImageDraftOption
   });
 
   async function expectAttachments(ids: number[]) {
-    await waitFor(() =>
-      expect(JSON.parse(localStorage.getItem(key)!)).toMatchObject({ attachments: ids }),
-    );
+    await expectDraft(key, { attachments: ids });
   }
 
   async function uploadCompletedImage(user: UserEvent) {
@@ -132,7 +131,7 @@ export function testImageDraft({ key, savedDraft, renderPage }: ImageDraftOption
   });
 
   test('복구한 이미지의 미리보기 조회가 실패해도 초안을 갱신할 때 ID를 유지한다', async () => {
-    localStorage.setItem(key, JSON.stringify({ ...savedDraft, attachments: [11] }));
+    saveDraft(key, { ...savedDraft, attachments: [11] });
     server.use(
       http.get(`${API_URL}/files/11/image-url`, () => new HttpResponse(null, { status: 404 })),
     );
@@ -141,11 +140,9 @@ export function testImageDraft({ key, savedDraft, renderPage }: ImageDraftOption
     await screen.findByText(/저장된 이미지의 미리보기를 불러오지 못했어요/);
 
     await user.type(screen.getByRole('textbox', { name: '제목' }), '!');
-    await waitFor(() =>
-      expect(JSON.parse(localStorage.getItem(key)!)).toMatchObject({
-        title: savedDraft.title + '!',
-        attachments: [11],
-      }),
-    );
+    await expectDraft(key, {
+      title: savedDraft.title + '!',
+      attachments: [11],
+    });
   });
 }

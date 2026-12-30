@@ -20,6 +20,7 @@ import { useToast } from '../../../shared/providers/ToastProvider';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
 import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
 import Loading from '../../../shared/ui/Loading';
+import { draftFormStorage } from '../../../shared/modules/draft-form/DraftFormStorageAdapter';
 import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
 import { deserializeNoticeDraft, hasNoticeDraftContent } from '../schema';
 import DraftRestore from '../../../shared/modules/draft-form/DraftRestore';
@@ -52,6 +53,7 @@ function Content() {
   const posthog = usePostHog();
   const storageKey = `notice-${noticeId}-edit`;
   const [draft, { setValue }] = useStorageState(storageKey, {
+    storage: draftFormStorage,
     serializer: JSON.stringify,
     deserializer: deserializeNoticeDraft,
   });

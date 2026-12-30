@@ -45,11 +45,9 @@ describe('AssignmentVisibilityStep Tests', () => {
       role: 'LEADER',
     });
     login('안톨리니');
-    localStorage.clear();
   });
 
   afterEach(() => {
-    localStorage.clear();
     logout();
   });
 

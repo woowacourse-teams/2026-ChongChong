@@ -1,7 +1,14 @@
-import { screen, waitFor } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { API_URL } from '../../../../../config';
 import { server } from '../../../../mocks/msw-node';
+import {
+  expectDraft,
+  expectNoDraft,
+  readDraft,
+  saveCorruptedDraft,
+  saveDraft,
+} from '../../../../test/draft';
 import { testImageDraft } from '../../../../test/imageDraft';
 import { invalidInputResponse } from '../../../../mocks/errors';
 import { clearAccessToken, setAccessToken } from '../../../login/accessToken';
@@ -18,7 +25,6 @@ import {
   renderForm,
   restoreDraft,
   advanceToVisibility,
-  expectDraft,
 } from './utils/AssignmentFormTestUtils';
 
 const key = 'assignment-create';
@@ -28,7 +34,6 @@ function renderPage() {
 
 describe('과제 생성 폼 통합', () => {
   beforeEach(async () => {
-    localStorage.clear();
     mockFormRequests();
 
     const leader = { id: 1, name: '리더', profileImage: null };
@@ -47,7 +52,6 @@ describe('과제 생성 폼 통합', () => {
 
   afterEach(() => {
     clearAccessToken();
-    localStorage.clear();
   });
 
   describe('이미지 초안 저장과 복구', () => {
@@ -70,7 +74,7 @@ describe('과제 생성 폼 통합', () => {
 
     test('비어있는 상태를 바로 저장소에 저장하지 않는다', () => {
       renderPage();
-      expect(localStorage.getItem(key)).toBeNull();
+      expect(readDraft(key)).toBeNull();
     });
   });
 
@@ -91,7 +95,7 @@ describe('과제 생성 폼 통합', () => {
   });
 
   test('복구한 초안으로 과제 생성에 성공하면 초안을 삭제한다', async () => {
-    localStorage.setItem(key, JSON.stringify({ ...savedDraft }));
+    saveDraft(key, savedDraft);
     const { user } = renderPage();
     await user.click(await screen.findByRole('button', { name: '확인' }));
     await user.click(await screen.findByRole('button', { name: '다음' }));
@@ -101,9 +105,7 @@ describe('과제 생성 폼 통합', () => {
     await user.click(screen.getByRole('button', { name: '다음' }));
     await expectDraft(key, { title: savedDraft.title });
     await user.click(screen.getByRole('button', { name: '과제 만들기' }));
-    await waitFor(() => {
-      expect(localStorage.getItem(key)).toBeNull();
-    });
+    await expectNoDraft(key);
   });
 
   test('입력을 빈 초기값으로 되돌리면 초안을 삭제한다', async () => {
@@ -130,11 +132,11 @@ describe('과제 생성 폼 통합', () => {
     });
 
     await user.clear(submissionMethod);
-    await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
+    await expectNoDraft(key);
   });
 
   test('복원한 초안을 변경했다가 되돌리면 저장소에도 원래 값이 반영된다', async () => {
-    localStorage.setItem(key, JSON.stringify(savedDraft));
+    saveDraft(key, savedDraft);
     const { user } = renderPage();
     await user.click(await screen.findByRole('button', { name: '확인' }));
 
@@ -226,7 +228,7 @@ describe('과제 생성 폼 통합', () => {
 
   describe('초안을 복구하면', () => {
     beforeEach(() => {
-      localStorage.setItem(key, JSON.stringify(savedDraft));
+      saveDraft(key, savedDraft);
     });
 
     test('첫 단계부터 시작한다', async () => {
@@ -264,7 +266,7 @@ describe('과제 생성 폼 통합', () => {
 
   describe('초안을 복구하지 않으면', () => {
     beforeEach(() => {
-      localStorage.setItem(key, JSON.stringify(savedDraft));
+      saveDraft(key, savedDraft);
     });
 
     test('저장된 초안이 사라진다', async () => {
@@ -273,7 +275,7 @@ describe('과제 생성 폼 통합', () => {
       await expectDraft(key, savedDraft);
 
       await user.click(cancel);
-      await waitFor(() => expect(localStorage.getItem(key)).toBeNull());
+      await expectNoDraft(key);
     });
 
     test('첫 단계부터 빈 상태로 시작한다', async () => {
@@ -289,7 +291,7 @@ describe('과제 생성 폼 통합', () => {
 
   test('과제 생성에 실패해도 저장된 초안은 유지한다', async () => {
     server.use(http.post(`${API_URL}/studies/:studyId/assignments`, () => HttpResponse.error()));
-    localStorage.setItem(key, JSON.stringify(savedDraft));
+    saveDraft(key, savedDraft);
     const { user } = renderPage();
     await restoreDraft(user);
     await advanceToVisibility(user);
@@ -301,7 +303,7 @@ describe('과제 생성 폼 통합', () => {
   });
 
   test('잘못된 형식의 초안은 복원하지 않고 초기 폼을 표시한다', async () => {
-    localStorage.setItem(key, '{broken json');
+    saveCorruptedDraft(key);
     renderPage();
     expect(await screen.findByRole('textbox', { name: '제목' })).toBeVisible();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
@@ -313,7 +315,7 @@ describe('과제 생성 폼 통합', () => {
         invalidInputResponse([{ field: 'title', code: 'INVALID', reason: '제목을 확인해주세요.' }]),
       ),
     );
-    localStorage.setItem(key, JSON.stringify(savedDraft));
+    saveDraft(key, savedDraft);
     const { user } = renderPage();
     await restoreDraft(user);
     await advanceToVisibility(user);

@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../../../../test/e2e/fixtures/auth.fixture';
+import { readDraft } from '../../../../test/e2e/fixtures/draft';
 import { uploadMixedImages } from '../../../../test/e2e/fixtures/imageUploads';
 
 const original = {
@@ -23,13 +24,6 @@ async function expectForm(page: Page, values: typeof draft) {
   await expect(page.getByRole('textbox', { name: '내용', exact: true })).toHaveValue(
     values.content,
   );
-}
-
-async function readDraft(page: Page, key: string) {
-  return page.evaluate((storageKey) => {
-    const value = localStorage.getItem(storageKey);
-    return value === null ? null : JSON.parse(value);
-  }, key);
 }
 
 async function createStudy(page: Page) {

@@ -10,6 +10,7 @@ import { AssignmentFormInitialValues } from '../types';
 import DraftRestore from '../../../shared/modules/draft-form/DraftRestore';
 import { DraftFormRestoreConfirmDialog } from '../../../shared/modules/draft-form/DraftFormRestoreConfirmDialog';
 import { deserializeAssignmentDraft, hasAssignmentDraftContent } from '../schema';
+import { draftFormStorage } from '../../../shared/modules/draft-form/DraftFormStorageAdapter';
 import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
 
 const ASSIGNMENT_EMPTY_VALUES: AssignmentFormInitialValues = {
@@ -26,6 +27,7 @@ export default function CreateAssignmentPage() {
 
   const storageKey = 'assignment-create';
   const [draft, { setValue }] = useStorageState(storageKey, {
+    storage: draftFormStorage,
     serializer: JSON.stringify,
     deserializer: deserializeAssignmentDraft,
   });
