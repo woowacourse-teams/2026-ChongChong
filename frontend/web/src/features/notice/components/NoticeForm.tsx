@@ -62,6 +62,7 @@ export default function NoticeForm({
         id="notice-title"
         label="제목"
         value={title.value}
+        disabled={isSubmitting}
         autoFocus
         onChange={title.onChange}
         placeholder="제목을 입력해 주세요"
@@ -76,6 +77,7 @@ export default function NoticeForm({
         name="content"
         label="내용"
         value={content.value}
+        disabled={isSubmitting}
         onChange={content.onChange}
         placeholder="내용을 입력해주세요"
         errorText={fieldErrors.content}

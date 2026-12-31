@@ -317,7 +317,9 @@ describe('공지 수정 폼', () => {
     const toast = await screen.findByRole('status', {}, { timeout: 3000 });
     expect(toast).toHaveTextContent('공지 수정에 실패했습니다.');
     expect(toast).toBeVisible();
-    expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('수정한 공지');
+    expect(titleInput).toBeEnabled();
+    expect(screen.getByRole('textbox', { name: '내용' })).toBeEnabled();
+    expect(titleInput).toHaveValue('수정한 공지');
     expect(readDraft(key)).toMatchObject({
       title: '수정한 공지',
       content: '기존 내용',

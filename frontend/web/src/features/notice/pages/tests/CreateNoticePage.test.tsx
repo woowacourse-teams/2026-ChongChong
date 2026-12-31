@@ -348,6 +348,8 @@ describe('공지 생성 폼', () => {
     const toast = await screen.findByRole('status', {}, { timeout: 3000 });
     expect(toast).toHaveTextContent('공지 생성에 실패했습니다.');
     expect(toast).toBeVisible();
+    expect(screen.getByRole('textbox', { name: '제목' })).toBeEnabled();
+    expect(screen.getByRole('textbox', { name: '내용' })).toBeEnabled();
     expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('스터디 일정 안내');
     expect(readDraft(key)).toMatchObject({
       title: '스터디 일정 안내',
@@ -355,7 +357,7 @@ describe('공지 생성 폼', () => {
     });
   });
 
-  test('상세 페이지를 불러오는 동안 제출 버튼을 비활성화한다', async () => {
+  test('발행 후 상세 페이지를 불러오는 동안 입력과 재제출을 막고 초안을 다시 저장하지 않는다', async () => {
     const createRequest = jest.fn();
     server.use(
       http.post(`${API_URL}/studies/:studyId/notices`, () => {
@@ -388,13 +390,20 @@ describe('공지 생성 폼', () => {
       </QueryClientProvider>,
     );
 
-    await user.type(await screen.findByRole('textbox', { name: '제목' }), '공지 제목');
-    await user.type(await screen.findByRole('textbox', { name: '내용' }), '공지 내용');
+    const title = await screen.findByRole('textbox', { name: '제목' });
+    const content = screen.getByRole('textbox', { name: '내용' });
+    await user.type(title, '공지 제목');
+    await user.type(content, '공지 내용');
     const submitButton = screen.getByRole('button', { name: '공지 올리기' });
     await user.click(submitButton);
 
     await waitFor(() => expect(loadDetail).toHaveBeenCalled());
+    expect(readDraft(key)).toBeNull();
+    expect(title).toBeDisabled();
+    expect(content).toBeDisabled();
     expect(submitButton).toBeDisabled();
+    await user.type(title, '!');
+    await user.type(content, '!');
     await user.click(submitButton);
     expect(createRequest).toHaveBeenCalledTimes(1);
 
