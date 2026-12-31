@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../../../../test/e2e/fixtures/auth.fixture';
-import { readDraft } from '../../../../test/e2e/fixtures/draft';
+import { readDraft, waitForProfileId } from '../../../../test/e2e/fixtures/draft';
 import { uploadMixedImages } from '../../../../test/e2e/fixtures/imageUploads';
 
 const original = { title: '서버 공지 제목', content: '서버 공지 내용' };
@@ -76,9 +76,14 @@ async function restoreDraft(page: Page, action: '확인' | '취소') {
 test.describe('공지 생성 초안', () => {
   async function setup(page: Page) {
     const studyId = await createStudy(page);
+    const profileId = waitForProfileId(page);
     await page.goto(`/studies/${studyId}/notices`);
     await openCreate(page);
-    return { studyId, key: 'notice-create', initial: { title: '', content: '' } };
+    return {
+      studyId,
+      key: `${await profileId}-${studyId}-notice-create`,
+      initial: { title: '', content: '' },
+    };
   }
 
   test.describe('사용자와 스터디별 초안 분리', () => {
@@ -223,9 +228,15 @@ test.describe('공지 생성 초안', () => {
 test.describe('공지 수정 초안', () => {
   async function setup(page: Page) {
     const studyId = await createStudy(page);
+    const profileId = waitForProfileId(page);
     const noticeId = await createNotice(page, studyId);
     await openEdit(page);
-    return { studyId, noticeId, key: `notice-${noticeId}-edit`, initial: original };
+    return {
+      studyId,
+      noticeId,
+      key: `${await profileId}-${studyId}-notice-${noticeId}-edit`,
+      initial: original,
+    };
   }
 
   test.describe('사용자와 스터디별 초안 분리', () => {

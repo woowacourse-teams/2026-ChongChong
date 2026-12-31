@@ -28,16 +28,20 @@ function renderEditPage() {
   );
 }
 
+const leader = { id: 1, name: '리더', profileImage: null };
+
+beforeEach(async () => {
+  await userTable.create(leader);
+  login(leader.name);
+});
+
+afterEach(logout);
+
 describe('공지 수정 폼', () => {
   const key = '1-20-notice-10-edit';
-  const leader = { id: 1, name: '리더', profileImage: null };
   let user: ReturnType<typeof userEvent.setup>;
 
-  afterEach(logout);
-
-  beforeEach(async () => {
-    await userTable.create(leader);
-    login(leader.name);
+  beforeEach(() => {
     user = userEvent.setup();
     server.use(
       http.get(`${API_URL}/studies/:studyId/notices/:noticeId`, () =>

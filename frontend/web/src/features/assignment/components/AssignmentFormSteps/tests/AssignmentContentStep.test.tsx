@@ -11,13 +11,15 @@ import { studyTable } from '../../../../study/mocks/db';
 import { memberTable } from '../../../../member/mocks/db';
 import CreateAssignmentPage from '../../../pages/CreateAssignmentPage';
 
-function setupContentStep() {
-  return setup(<CreateAssignmentPage />, {
+async function setupContentStep() {
+  const result = setup(<CreateAssignmentPage />, {
     wrapper: createWrapper({
       initialEntries: ['/studies/1/assignments/create'],
       routes: (element) => <Route path="/studies/:studyId/assignments/create" element={element} />,
     }),
   });
+  await screen.findByRole('textbox', { name: '제목' });
+  return result;
 }
 
 describe('AssignmentContentStep Tests', () => {
@@ -45,7 +47,7 @@ describe('AssignmentContentStep Tests', () => {
   });
 
   test('입력값이 채워지지 않은 상태에서 다음 버튼을 클릭하면 다음 페이지로 이동되지 않는다', async () => {
-    const { user } = setupContentStep();
+    const { user } = await setupContentStep();
 
     await user.click(screen.getByRole('button', { name: '다음' }));
 
@@ -55,7 +57,7 @@ describe('AssignmentContentStep Tests', () => {
   test.each(['제목', '내용', '제출 방법'])(
     '필수 입력값인 %s이 채워지지 않으면 다음 버튼이 비활성화되어 있다',
     async (label) => {
-      const { user } = setupContentStep();
+      const { user } = await setupContentStep();
       await user.type(screen.getByRole('textbox', { name: '제목' }), '리액트 상태 관리');
       await user.type(
         screen.getByRole('textbox', { name: '내용' }),
@@ -71,7 +73,7 @@ describe('AssignmentContentStep Tests', () => {
   );
 
   test('필수 입력값이 채워지면 다음 버튼이 활성화 된다', async () => {
-    const { user } = setupContentStep();
+    const { user } = await setupContentStep();
 
     await user.type(screen.getByRole('textbox', { name: '제목' }), '리액트 상태 관리');
     await user.type(
@@ -84,7 +86,7 @@ describe('AssignmentContentStep Tests', () => {
   });
 
   test('유효한 입력일 때 다음 버튼을 클릭하면 다음 페이지로 이동한다', async () => {
-    const { user } = setupContentStep();
+    const { user } = await setupContentStep();
 
     await user.type(screen.getByRole('textbox', { name: '제목' }), '리액트 상태 관리');
     await user.type(
@@ -104,7 +106,7 @@ describe('AssignmentContentStep Tests', () => {
     });
 
     test('이미지를 업로드하면 이미지 이름과 사진이 보인다', async () => {
-      const { user } = setupContentStep();
+      const { user } = await setupContentStep();
       const file = new File(['diagram'], '상태관리.png', { type: 'image/png' });
 
       await user.upload(screen.getByLabelText('이미지 업로드'), file);
@@ -116,7 +118,7 @@ describe('AssignmentContentStep Tests', () => {
     });
 
     test('엑스 버튼을 누르면 업로드된 이미지를 제외할 수 있다', async () => {
-      const { user } = setupContentStep();
+      const { user } = await setupContentStep();
       await user.upload(
         screen.getByLabelText('이미지 업로드'),
         new File(['diagram'], '상태관리.png', { type: 'image/png' }),
@@ -130,7 +132,7 @@ describe('AssignmentContentStep Tests', () => {
     });
 
     test('업로드된 이미지를 클릭하면 사진을 크게 볼 수 있다', async () => {
-      const { user } = setupContentStep();
+      const { user } = await setupContentStep();
       await user.upload(
         screen.getByLabelText('이미지 업로드'),
         new File(['diagram'], '상태관리.png', { type: 'image/png' }),
@@ -144,7 +146,7 @@ describe('AssignmentContentStep Tests', () => {
     });
 
     test('이미지가 여러개 업로드된 상태일때 클릭하면 확대된 사진을 넘기며 볼 수 있다', async () => {
-      const { user } = setupContentStep();
+      const { user } = await setupContentStep();
       await user.upload(screen.getByLabelText('이미지 업로드'), [
         new File(['before'], '변경전.png', { type: 'image/png' }),
         new File(['after'], '변경후.png', { type: 'image/png' }),
@@ -176,7 +178,7 @@ describe('AssignmentContentStep Tests', () => {
           ),
         ),
       );
-      const { user } = setupContentStep();
+      const { user } = await setupContentStep();
 
       await user.upload(
         screen.getByLabelText('이미지 업로드'),
@@ -190,7 +192,7 @@ describe('AssignmentContentStep Tests', () => {
     });
 
     test('허용하지 않는 확장자 업로드 시도하면 에러 메시지가 렌더링 된다', async () => {
-      setupContentStep();
+      await setupContentStep();
       const user = userEvent.setup({ applyAccept: false });
 
       await user.upload(
@@ -204,7 +206,7 @@ describe('AssignmentContentStep Tests', () => {
     });
 
     test('이미지를 10장 초과 업로드 시도하면 에러 메시지가 렌더링 된다', async () => {
-      const { user } = setupContentStep();
+      const { user } = await setupContentStep();
       const files = Array.from(
         { length: 11 },
         (_, index) => new File(['image'], `과제${index}.png`, { type: 'image/png' }),
@@ -218,7 +220,7 @@ describe('AssignmentContentStep Tests', () => {
     });
 
     test('5MB가 넘는 이미지를 업로드 시도하면 에러 메시지가 렌더링 된다', async () => {
-      const { user } = setupContentStep();
+      const { user } = await setupContentStep();
       const file = new File([new Uint8Array(5 * 1024 * 1024 + 1)], '과제.png', {
         type: 'image/png',
       });

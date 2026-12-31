@@ -1,8 +1,14 @@
-import { useStorageState } from 'react-simplikit';
+import { Suspense } from 'react';
+import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
+import ErrorContent from '../../../shared/ui/ErrorContent';
+import Loading from '../../../shared/ui/Loading';
+import Main from '../../../shared/ui/Main';
 import Page from '../../../shared/ui/Page';
 import TopHeader from '../../../shared/ui/TopHeader';
-import Main from '../../../shared/ui/Main';
 import { PrevButton } from '../../../shared/widgets/navigation/PrevButton';
+import { useSuspenseQuery } from '@tanstack/react-query';
+import userQueries from '../../user/queries';
+import { useStorageState } from 'react-simplikit';
 import useIntegerParams from '../../../shared/hooks/useIntegerParams';
 import useCreateAssignment from '../hooks/useCreateAssignment';
 import AssignmentFormFunnel from '../components/AssignmentFormFunnel';
@@ -23,9 +29,26 @@ const ASSIGNMENT_EMPTY_VALUES: AssignmentFormInitialValues = {
 };
 
 export default function CreateAssignmentPage() {
-  const { studyId } = useIntegerParams(['studyId']);
+  return (
+    <Page>
+      <TopHeader left={<PrevButton />} middle={<TopHeader.Title>과제</TopHeader.Title>} />
+      <Main>
+        <ErrorBoundary
+          fallbackRender={({ error }) => <ErrorContent message={getErrorMessage(error)} />}
+        >
+          <Suspense fallback={<Loading />}>
+            <Form />
+          </Suspense>
+        </ErrorBoundary>
+      </Main>
+    </Page>
+  );
+}
 
-  const storageKey = 'assignment-create';
+function Form() {
+  const { studyId } = useIntegerParams(['studyId']);
+  const { data: user } = useSuspenseQuery(userQueries.profile());
+  const storageKey = `${user.userId}-${studyId}-assignment-create`;
   const [draft, { setValue }] = useStorageState(storageKey, {
     storage: draftFormStorage,
     serializer: JSON.stringify,
@@ -57,25 +80,20 @@ export default function CreateAssignmentPage() {
     : ASSIGNMENT_EMPTY_VALUES;
 
   return (
-    <Page>
-      <TopHeader left={<PrevButton />} middle={<TopHeader.Title>과제</TopHeader.Title>} />
-      <Main>
-        <DraftRestore
-          trigger={<DraftFormRestoreConfirmDialog discard={discard} restore={restore} />}
-          process={process}
-        >
-          <AssignmentFormFunnel
-            studyId={studyId}
-            mode="create"
-            key={storageKey}
-            onDraftChange={setValue}
-            initialValues={initialValues}
-            onSubmit={mutate}
-            isSubmitting={isPending}
-            fieldErrors={fieldErrors}
-          />
-        </DraftRestore>
-      </Main>
-    </Page>
+    <DraftRestore
+      trigger={<DraftFormRestoreConfirmDialog discard={discard} restore={restore} />}
+      process={process}
+    >
+      <AssignmentFormFunnel
+        key={storageKey}
+        studyId={studyId}
+        mode="create"
+        onDraftChange={setValue}
+        initialValues={initialValues}
+        onSubmit={mutate}
+        isSubmitting={isPending}
+        fieldErrors={fieldErrors}
+      />
+    </DraftRestore>
   );
 }

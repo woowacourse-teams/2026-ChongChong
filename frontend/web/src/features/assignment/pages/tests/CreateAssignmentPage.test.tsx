@@ -69,11 +69,13 @@ describe('과제 생성 폼 통합', () => {
 
     test('초안 복구 모달이 등장하지 않는다', async () => {
       renderPage();
+      await screen.findByRole('textbox', { name: '제목' });
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     });
 
-    test('비어있는 상태를 바로 저장소에 저장하지 않는다', () => {
+    test('비어있는 상태를 바로 저장소에 저장하지 않는다', async () => {
       renderPage();
+      await screen.findByRole('textbox', { name: '제목' });
       expect(readDraft(key)).toBeNull();
     });
   });

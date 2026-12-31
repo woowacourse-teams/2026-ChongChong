@@ -1,3 +1,13 @@
+import { Suspense } from 'react';
+import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
+import ErrorContent from '../../../shared/ui/ErrorContent';
+import Loading from '../../../shared/ui/Loading';
+import Main from '../../../shared/ui/Main';
+import Page from '../../../shared/ui/Page';
+import TopHeader from '../../../shared/ui/TopHeader';
+import { PrevButton } from '../../../shared/widgets/navigation/PrevButton';
+import { useSuspenseQueries } from '@tanstack/react-query';
+import userQueries from '../../user/queries';
 import { useStorageState } from 'react-simplikit';
 import DraftRestore from '../../../shared/modules/draft-form/DraftRestore';
 import { DraftFormRestoreConfirmDialog } from '../../../shared/modules/draft-form/DraftFormRestoreConfirmDialog';
@@ -5,22 +15,14 @@ import { draftFormStorage } from '../../../shared/modules/draft-form/DraftFormSt
 import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
 import { deserializeAssignmentDraft, hasAssignmentDraftContent } from '../schema';
 import type { AssignmentFormInitialValues } from '../types';
-import Page from '../../../shared/ui/Page';
-import TopHeader from '../../../shared/ui/TopHeader';
-import { PrevButton } from '../../../shared/widgets/navigation/PrevButton';
 import AssignmentFormFunnel from '../components/AssignmentFormFunnel';
-import Main from '../../../shared/ui/Main';
 import useIntegerParams from '../../../shared/hooks/useIntegerParams';
 import assignmentQueries from '../queries';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { Suspense } from 'react';
-import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
-import Loading from '../../../shared/ui/Loading';
-import ErrorContent from '../../../shared/ui/ErrorContent';
 import useEditAssignment from '../hooks/useEditAssignment';
 
 export default function EditAssignmentPage() {
   const { assignmentId } = useIntegerParams(['assignmentId']);
+
   return (
     <Page>
       <TopHeader left={<PrevButton />} middle={<TopHeader.Title>과제</TopHeader.Title>} />
@@ -29,7 +31,7 @@ export default function EditAssignmentPage() {
           fallbackRender={({ error }) => <ErrorContent message={getErrorMessage(error)} />}
         >
           <Suspense fallback={<Loading />}>
-            <Content key={assignmentId} />
+            <Form key={assignmentId} />
           </Suspense>
         </ErrorBoundary>
       </Main>
@@ -37,11 +39,13 @@ export default function EditAssignmentPage() {
   );
 }
 
-function Content() {
+function Form() {
   const { studyId, assignmentId } = useIntegerParams(['studyId', 'assignmentId']);
-  const { data: assignment } = useSuspenseQuery(assignmentQueries.detail(studyId, assignmentId));
+  const [{ data: user }, { data: assignment }] = useSuspenseQueries({
+    queries: [userQueries.profile(), assignmentQueries.detail(studyId, assignmentId)],
+  });
+  const storageKey = `${user.userId}-${studyId}-assignment-${assignmentId}-edit`;
 
-  const storageKey = `assignment-${assignmentId}-edit`;
   const [draft, { setValue }] = useStorageState(storageKey, {
     storage: draftFormStorage,
     serializer: JSON.stringify,
@@ -85,9 +89,9 @@ function Content() {
       process={process}
     >
       <AssignmentFormFunnel
+        key={storageKey}
         studyId={studyId}
         mode="edit"
-        key={storageKey}
         onDraftChange={setValue}
         onSubmit={handleEditAssignment}
         isSubmitting={isPending}

@@ -56,8 +56,8 @@ describe('공지 생성 폼', () => {
       await expectStoredDraft(key, expected);
     }
 
-    function expectEmptyForm() {
-      expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('');
+    async function expectEmptyForm() {
+      expect(await screen.findByRole('textbox', { name: '제목' })).toHaveValue('');
       expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue('');
       expect(screen.getByRole('list', { name: '첨부 파일' })).toBeEmptyDOMElement();
       expect(screen.queryByRole('list', { name: '등록한 리마인드 시각' })).not.toBeInTheDocument();
@@ -81,25 +81,27 @@ describe('공지 생성 폼', () => {
     });
 
     describe('초안이 없으면', () => {
-      test('모든 입력란과 첨부 파일 목록이 비어 있다', () => {
+      test('모든 입력란과 첨부 파일 목록이 비어 있다', async () => {
         renderCreatePage();
-        expectEmptyForm();
+        await expectEmptyForm();
       });
 
-      test('초안 복구 모달이 나타나지 않는다', () => {
+      test('초안 복구 모달이 나타나지 않는다', async () => {
         renderCreatePage();
+        await screen.findByRole('textbox', { name: '제목' });
         expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       });
 
-      test('빈 초기값을 저장소에 저장하지 않는다', () => {
+      test('빈 초기값을 저장소에 저장하지 않는다', async () => {
         renderCreatePage();
+        await screen.findByRole('textbox', { name: '제목' });
         expect(readDraft(key)).toBeNull();
       });
     });
 
     test('제목과 내용을 입력하거나 지울 때마다 저장소의 초안을 갱신한다', async () => {
       renderCreatePage();
-      const title = screen.getByRole('textbox', { name: '제목' });
+      const title = await screen.findByRole('textbox', { name: '제목' });
       const content = screen.getByRole('textbox', { name: '내용' });
 
       await user.type(title, '공');
@@ -135,7 +137,7 @@ describe('공지 생성 폼', () => {
 
     test('복구한 초안을 변경했다가 되돌리면 저장소에도 원래 값이 반영된다', async () => {
       await restoreDraft();
-      const title = screen.getByRole('textbox', { name: '제목' });
+      const title = await screen.findByRole('textbox', { name: '제목' });
 
       await user.type(title, '!');
       await expectDraft({ ...savedDraft, title: savedDraft.title + '!' });
@@ -157,7 +159,7 @@ describe('공지 생성 폼', () => {
 
       test('복구를 확인하면 저장한 제목과 내용을 표시한다', async () => {
         renderCreatePage();
-        await user.click(screen.getByRole('button', { name: '확인' }));
+        await user.click(await screen.findByRole('button', { name: '확인' }));
 
         expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue(savedDraft.title);
         expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue(savedDraft.content);
@@ -175,7 +177,7 @@ describe('공지 생성 폼', () => {
         saveDraft(editKey, savedDraft);
         renderCreatePage();
         await expectDraft(savedDraft);
-        await user.click(screen.getByRole('button', { name: '취소' }));
+        await user.click(await screen.findByRole('button', { name: '취소' }));
 
         await expectNoDraft(key);
         expect(readDraft(editKey)).toEqual(savedDraft);
@@ -183,14 +185,14 @@ describe('공지 생성 폼', () => {
 
       test('빈 상태로 시작한다', async () => {
         renderCreatePage();
-        await user.click(screen.getByRole('button', { name: '취소' }));
-        expectEmptyForm();
+        await user.click(await screen.findByRole('button', { name: '취소' }));
+        await expectEmptyForm();
       });
 
       test('새로 입력한 값만 초안에 저장한다', async () => {
         renderCreatePage();
-        await user.click(screen.getByRole('button', { name: '취소' }));
-        await user.type(screen.getByRole('textbox', { name: '제목' }), '새 제목');
+        await user.click(await screen.findByRole('button', { name: '취소' }));
+        await user.type(await screen.findByRole('textbox', { name: '제목' }), '새 제목');
 
         await expectDraft({ ...emptyDraft, title: '새 제목' });
       });
@@ -200,24 +202,24 @@ describe('공지 생성 폼', () => {
       saveDraft(key, emptyDraft);
       renderCreatePage();
 
-      expectEmptyForm();
+      await expectEmptyForm();
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
       await expectNoDraft(key);
     });
 
-    test('잘못된 형식의 초안은 복구하지 않고 빈 폼을 표시한다', () => {
+    test('잘못된 형식의 초안은 복구하지 않고 빈 폼을 표시한다', async () => {
       saveCorruptedDraft(key);
       renderCreatePage();
 
-      expectEmptyForm();
+      await expectEmptyForm();
       expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     });
   });
 
-  test('제목 빈 값에서 100자 제한을 초과한 값이 전달되면 빈 값을 유지한다', () => {
+  test('제목 빈 값에서 100자 제한을 초과한 값이 전달되면 빈 값을 유지한다', async () => {
     renderCreatePage();
 
-    const titleInput = screen.getByRole('textbox', { name: '제목' });
+    const titleInput = await screen.findByRole('textbox', { name: '제목' });
     fireEvent.change(titleInput, {
       target: { value: createTextWithLength(101) },
     });
@@ -225,10 +227,10 @@ describe('공지 생성 폼', () => {
     expect(titleInput).toHaveValue('');
   });
 
-  test('제목이 100자일 때 중간에 글자를 삽입해도 기존 값을 유지한다', () => {
+  test('제목이 100자일 때 중간에 글자를 삽입해도 기존 값을 유지한다', async () => {
     renderCreatePage();
 
-    const titleInput = screen.getByRole('textbox', { name: '제목' });
+    const titleInput = await screen.findByRole('textbox', { name: '제목' });
     const originalValue = createTextWithLength(100);
     fireEvent.change(titleInput, { target: { value: originalValue } });
     expect(titleInput).toHaveValue(originalValue);
@@ -238,10 +240,10 @@ describe('공지 생성 폼', () => {
     expect(titleInput).toHaveValue(originalValue);
   });
 
-  test('제목의 중간 삽입 결과가 100자 이하면 입력을 반영한다', () => {
+  test('제목의 중간 삽입 결과가 100자 이하면 입력을 반영한다', async () => {
     renderCreatePage();
 
-    const titleInput = screen.getByRole('textbox', { name: '제목' });
+    const titleInput = await screen.findByRole('textbox', { name: '제목' });
     const originalValue = createTextWithLength(99);
     fireEvent.change(titleInput, { target: { value: originalValue } });
     expect(titleInput).toHaveValue(originalValue);
@@ -251,10 +253,10 @@ describe('공지 생성 폼', () => {
     expect(titleInput).toHaveValue(insertedValue);
   });
 
-  test('내용 빈 값에서 10000자 제한을 초과한 값이 전달되면 빈 값을 유지한다', () => {
+  test('내용 빈 값에서 10000자 제한을 초과한 값이 전달되면 빈 값을 유지한다', async () => {
     renderCreatePage();
 
-    const contentInput = screen.getByRole('textbox', { name: '내용' });
+    const contentInput = await screen.findByRole('textbox', { name: '내용' });
     fireEvent.change(contentInput, {
       target: { value: createTextWithLength(10001) },
     });
@@ -262,10 +264,10 @@ describe('공지 생성 폼', () => {
     expect(contentInput).toHaveValue('');
   });
 
-  test('내용이 10000자일 때 중간에 글자를 삽입해도 기존 값을 유지한다', () => {
+  test('내용이 10000자일 때 중간에 글자를 삽입해도 기존 값을 유지한다', async () => {
     renderCreatePage();
 
-    const contentInput = screen.getByRole('textbox', { name: '내용' });
+    const contentInput = await screen.findByRole('textbox', { name: '내용' });
     const originalValue = createTextWithLength(10000);
     fireEvent.change(contentInput, { target: { value: originalValue } });
     expect(contentInput).toHaveValue(originalValue);
@@ -275,10 +277,10 @@ describe('공지 생성 폼', () => {
     expect(contentInput).toHaveValue(originalValue);
   });
 
-  test('내용의 중간 삽입 결과가 10000자 이하면 입력을 반영한다', () => {
+  test('내용의 중간 삽입 결과가 10000자 이하면 입력을 반영한다', async () => {
     renderCreatePage();
 
-    const contentInput = screen.getByRole('textbox', { name: '내용' });
+    const contentInput = await screen.findByRole('textbox', { name: '내용' });
     const originalValue = createTextWithLength(9999);
     fireEvent.change(contentInput, { target: { value: originalValue } });
     expect(contentInput).toHaveValue(originalValue);
@@ -300,8 +302,8 @@ describe('공지 생성 폼', () => {
 
     renderCreatePage();
 
-    await user.type(screen.getByRole('textbox', { name: '제목' }), '공지 제목');
-    await user.type(screen.getByRole('textbox', { name: '내용' }), '공지 내용');
+    await user.type(await screen.findByRole('textbox', { name: '제목' }), '공지 제목');
+    await user.type(await screen.findByRole('textbox', { name: '내용' }), '공지 내용');
     await user.click(screen.getByRole('button', { name: '공지 올리기' }));
 
     expect(await screen.findByText('제목이 이상해요')).toBeInTheDocument();
@@ -320,7 +322,7 @@ describe('공지 생성 폼', () => {
     );
     renderCreatePage();
 
-    await user.type(screen.getByRole('textbox', { name: '제목' }), '스터디 일정 안내');
+    await user.type(await screen.findByRole('textbox', { name: '제목' }), '스터디 일정 안내');
     await user.type(
       screen.getByRole('textbox', { name: '내용' }),
       '이번 주는 토요일에 진행합니다.',
@@ -336,7 +338,7 @@ describe('공지 생성 폼', () => {
     server.use(http.post(`${API_URL}/studies/:studyId/notices`, () => HttpResponse.error()));
     renderCreatePage();
 
-    await user.type(screen.getByRole('textbox', { name: '제목' }), '스터디 일정 안내');
+    await user.type(await screen.findByRole('textbox', { name: '제목' }), '스터디 일정 안내');
     await user.type(
       screen.getByRole('textbox', { name: '내용' }),
       '이번 주는 토요일에 진행합니다.',
@@ -386,8 +388,8 @@ describe('공지 생성 폼', () => {
       </QueryClientProvider>,
     );
 
-    await user.type(screen.getByRole('textbox', { name: '제목' }), '공지 제목');
-    await user.type(screen.getByRole('textbox', { name: '내용' }), '공지 내용');
+    await user.type(await screen.findByRole('textbox', { name: '제목' }), '공지 제목');
+    await user.type(await screen.findByRole('textbox', { name: '내용' }), '공지 내용');
     const submitButton = screen.getByRole('button', { name: '공지 올리기' });
     await user.click(submitButton);
 

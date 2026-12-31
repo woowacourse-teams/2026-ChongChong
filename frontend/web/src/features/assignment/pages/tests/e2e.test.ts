@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { test } from '../../../../test/e2e/fixtures/auth.fixture';
-import { readDraft } from '../../../../test/e2e/fixtures/draft';
+import { readDraft, waitForProfileId } from '../../../../test/e2e/fixtures/draft';
 import { uploadMixedImages } from '../../../../test/e2e/fixtures/imageUploads';
 
 const original = {
@@ -145,10 +145,11 @@ async function fillAllSteps(page: Page) {
 test.describe('과제 생성 초안', () => {
   async function setup(page: Page) {
     const studyId = await createStudy(page);
+    const profileId = waitForProfileId(page);
     await openCreate(page, studyId);
     return {
       studyId,
-      key: 'assignment-create',
+      key: `${await profileId}-${studyId}-assignment-create`,
       initial: { title: '', content: '', submissionMethod: '' },
     };
   }
@@ -389,9 +390,15 @@ test.describe('과제 생성 초안', () => {
 test.describe('과제 수정 초안', () => {
   async function setup(page: Page) {
     const studyId = await createStudy(page);
+    const profileId = waitForProfileId(page);
     const assignmentId = await createAssignment(page, studyId);
     await openEdit(page);
-    return { studyId, assignmentId, key: `assignment-${assignmentId}-edit`, initial: original };
+    return {
+      studyId,
+      assignmentId,
+      key: `${await profileId}-${studyId}-assignment-${assignmentId}-edit`,
+      initial: original,
+    };
   }
 
   test.describe('사용자와 스터디별 초안 분리', () => {

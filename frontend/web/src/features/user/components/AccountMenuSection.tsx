@@ -1,6 +1,6 @@
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { type CSSProperties } from 'react';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import usePageNavigation from '../../../shared/hooks/usePageNavigation';
 import { logout } from '../../login/api';
 import { clearLocalPushSubscription } from '../../notification/localPush';
@@ -38,6 +38,7 @@ const menuButtonStyle = {
 } satisfies CSSProperties;
 
 export default function AccountMenuSection() {
+  const queryClient = useQueryClient();
   const { move } = usePageNavigation();
   const toast = useToast();
   const [isOpen, { setTrue: openDialog, setFalse: closeDialog }] = useBooleanState();
@@ -52,7 +53,10 @@ export default function AccountMenuSection() {
       }
       await logout();
     },
-    onSuccess: () => posthog.reset(),
+    onSuccess: () => {
+      queryClient.clear();
+      posthog.reset();
+    },
   });
   const { mutate: withdraw, isPending: isWithdrawing } = useWithdrawAccount();
 

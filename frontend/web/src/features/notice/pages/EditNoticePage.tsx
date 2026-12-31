@@ -1,30 +1,30 @@
+import { Suspense, useMemo } from 'react';
+import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
+import ErrorContent from '../../../shared/ui/ErrorContent';
+import Loading from '../../../shared/ui/Loading';
+import Main from '../../../shared/ui/Main';
+import Page from '../../../shared/ui/Page';
+import TopHeader from '../../../shared/ui/TopHeader';
+import { PrevButton } from '../../../shared/widgets/navigation/PrevButton';
+import { useQueryClient, useMutation, useSuspenseQueries } from '@tanstack/react-query';
+import userQueries from '../../user/queries';
 import { useStorageState } from 'react-simplikit';
 import calendarQueries from '../../calendar/queries';
 import { URL_POLICY } from '../../../shared/policy/urlPolicy';
 import { usePostHog } from '@posthog/react';
-import TopHeader from '../../../shared/ui/TopHeader';
 import NoticeForm from '../components/NoticeForm';
-import Main from '../../../shared/ui/Main';
-import Page from '../../../shared/ui/Page';
-import { PrevButton } from '../../../shared/widgets/navigation/PrevButton';
 import usePageNavigation from '../../../shared/hooks/usePageNavigation';
 import useIntegerParams from '../../../shared/hooks/useIntegerParams';
 import noticeQueries from '../queries';
-import { useSuspenseQuery } from '@tanstack/react-query';
-import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { UpdateNoticeValue } from '../types';
 import { updateNotice } from '../api';
-import { Suspense, useMemo } from 'react';
 import { ValidationError } from '../../../shared/api/error';
 import { useToast } from '../../../shared/providers/ToastProvider';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
-import { ErrorBoundary, getErrorMessage } from 'react-error-boundary';
-import Loading from '../../../shared/ui/Loading';
 import { draftFormStorage } from '../../../shared/modules/draft-form/DraftFormStorageAdapter';
 import { useDraftForm } from '../../../shared/modules/draft-form/useDraftForm';
 import { deserializeNoticeDraft, hasNoticeDraftContent } from '../schema';
 import DraftRestore from '../../../shared/modules/draft-form/DraftRestore';
-import ErrorContent from '../../../shared/ui/ErrorContent';
 import { DraftFormRestoreConfirmDialog } from '../../../shared/modules/draft-form/DraftFormRestoreConfirmDialog';
 
 export default function EditNoticePage() {
@@ -36,7 +36,7 @@ export default function EditNoticePage() {
           fallbackRender={({ error }) => <ErrorContent message={getErrorMessage(error)} />}
         >
           <Suspense fallback={<Loading />}>
-            <Content />
+            <Form />
           </Suspense>
         </ErrorBoundary>
       </Main>
@@ -44,14 +44,16 @@ export default function EditNoticePage() {
   );
 }
 
-function Content() {
+function Form() {
   const { studyId, noticeId } = useIntegerParams(['studyId', 'noticeId']);
-  const { data: notice } = useSuspenseQuery(noticeQueries.detail(studyId, noticeId));
+  const [{ data: user }, { data: notice }] = useSuspenseQueries({
+    queries: [userQueries.profile(), noticeQueries.detail(studyId, noticeId)],
+  });
+  const storageKey = `${user.userId}-${studyId}-notice-${noticeId}-edit`;
   const { move } = usePageNavigation();
   const queryClient = useQueryClient();
   const toast = useToast();
   const posthog = usePostHog();
-  const storageKey = `notice-${noticeId}-edit`;
   const [draft, { setValue }] = useStorageState(storageKey, {
     storage: draftFormStorage,
     serializer: JSON.stringify,
