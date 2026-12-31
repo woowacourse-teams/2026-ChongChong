@@ -27,9 +27,9 @@ import {
   advanceToVisibility,
 } from './utils/AssignmentFormTestUtils';
 
-const key = 'assignment-create';
+const key = '1-10-assignment-create';
 function renderPage() {
-  return renderForm(<CreateAssignmentPage />, '/studies/1/assignments/create');
+  return renderForm(<CreateAssignmentPage />, '/studies/10/assignments/create');
 }
 
 describe('과제 생성 폼 통합', () => {
@@ -38,12 +38,12 @@ describe('과제 생성 폼 통합', () => {
 
     const leader = { id: 1, name: '리더', profileImage: null };
     await userTable.create(leader);
-    await memberTable.create({ ...leader, studyId: 1, userId: leader.id, role: 'LEADER' });
+    await memberTable.create({ ...leader, studyId: 10, userId: leader.id, role: 'LEADER' });
     await memberTable.create({
       id: 2,
       name: '멤버',
       profileImage: null,
-      studyId: 1,
+      studyId: 10,
       userId: 2,
       role: 'MEMBER',
     });

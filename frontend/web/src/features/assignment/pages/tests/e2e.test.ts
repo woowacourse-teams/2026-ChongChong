@@ -26,10 +26,11 @@ async function expectForm(page: Page, values: typeof draft) {
   );
 }
 
-async function createStudy(page: Page) {
+async function createStudy(page: Page, { isPublic = false } = {}) {
   await page.goto('/studies/new');
   await page.getByRole('textbox', { name: '스터디 이름' }).fill('과제 초안 테스트');
   await page.getByRole('textbox', { name: '스터디 설명' }).fill('과제 초안을 검증합니다');
+  if (isPublic) await page.getByRole('switch', { name: '스터디 공개 여부' }).click();
   const created = page.waitForResponse(
     (response) =>
       new URL(response.url()).pathname === '/api/studies' && response.request().method() === 'POST',
@@ -151,6 +152,62 @@ test.describe('과제 생성 초안', () => {
       initial: { title: '', content: '', submissionMethod: '' },
     };
   }
+
+  test.describe('사용자와 스터디별 초안 분리', () => {
+    async function expectEmptyForm(page: Page) {
+      await expectForm(page, { title: '', content: '', submissionMethod: '' });
+      await expect(page.getByRole('alertdialog')).not.toBeVisible();
+    }
+
+    test('같은 사용자가 다른 스터디에서 작성한 초안은 복원 여부 모달을 표시하지 않는다', async ({
+      authenticatedPage: page,
+    }) => {
+      await setup(page);
+      await fillForm(page);
+
+      const otherStudyId = await createStudy(page);
+      await openCreate(page, otherStudyId);
+
+      await expectEmptyForm(page);
+    });
+
+    test('다른 사용자가 같은 스터디에서 작성한 초안은 복원 여부 모달을 표시하지 않는다', async ({
+      page,
+      userA,
+      userB,
+      login,
+    }) => {
+      await login(userA);
+      const { studyId } = await setup(page);
+      await fillForm(page);
+
+      await login(userB);
+      // 스터디 리드는 한 명이므로 두 번째 계정은 생성 URL로 직접 진입한다.
+      await page.goto(`/studies/${studyId}/assignments/create`);
+
+      await expectEmptyForm(page);
+    });
+
+    test('다른 스터디에서 과제를 작성해도 기존 스터디의 초안은 유지된다', async ({
+      authenticatedPage: page,
+    }) => {
+      const { studyId } = await setup(page);
+      await fillForm(page);
+
+      const otherStudyId = await createStudy(page);
+      await openCreate(page, otherStudyId);
+      const dialog = page.getByRole('alertdialog');
+      await expect(
+        dialog.or(page.getByRole('textbox', { name: '제목', exact: true })),
+      ).toBeVisible();
+      if (await dialog.isVisible()) await restoreDraft(page, '취소');
+      await fillForm(page, { ...draft, title: '별도 과제' });
+
+      await openCreate(page, studyId);
+      await restoreDraft(page, '확인');
+      await expectForm(page, draft);
+    });
+  });
 
   test('과제 생성에 성공하면 초안을 삭제하고 과제 상세 페이지로 이동한다', async ({
     authenticatedPage: page,
@@ -336,6 +393,62 @@ test.describe('과제 수정 초안', () => {
     await openEdit(page);
     return { studyId, assignmentId, key: `assignment-${assignmentId}-edit`, initial: original };
   }
+
+  test.describe('사용자와 스터디별 초안 분리', () => {
+    async function expectOriginalForm(page: Page) {
+      await expectForm(page, original);
+      await expect(page.getByRole('alertdialog')).not.toBeVisible();
+    }
+
+    test('같은 사용자가 다른 스터디에서 작성한 수정 초안은 복원 여부 모달을 표시하지 않는다', async ({
+      authenticatedPage: page,
+    }) => {
+      await setup(page);
+      await fillForm(page);
+
+      await setup(page);
+
+      await expectOriginalForm(page);
+    });
+
+    test('다른 사용자가 같은 과제에 작성한 수정 초안은 복원 여부 모달을 표시하지 않는다', async ({
+      page,
+      userA,
+      userB,
+      login,
+    }) => {
+      await login(userA);
+      const studyId = await createStudy(page, { isPublic: true });
+      const assignmentId = await createAssignment(page, studyId);
+      await openEdit(page);
+      await fillForm(page);
+
+      await login(userB);
+      await page.goto(`/studies/join/confirm?studyId=${studyId}`);
+      await page.getByRole('button', { name: '스터디 참여하기', exact: true }).click();
+      await expect(page).toHaveURL(`/studies/${studyId}`);
+
+      // 스터디 리드는 한 명이므로 두 번째 계정은 수정 URL로 직접 진입한다.
+      await page.goto(`/studies/${studyId}/assignments/${assignmentId}/edit`);
+
+      await expectOriginalForm(page);
+    });
+
+    test('다른 스터디의 과제를 수정해도 기존 스터디의 수정 초안은 유지된다', async ({
+      authenticatedPage: page,
+    }) => {
+      const { studyId, assignmentId } = await setup(page);
+      await fillForm(page);
+
+      await setup(page);
+      await fillForm(page, { ...draft, title: '별도 수정 과제' });
+
+      await page.goto(`/studies/${studyId}/assignments/${assignmentId}`);
+      await openEdit(page);
+      await restoreDraft(page, '확인');
+      await expectForm(page, draft);
+    });
+  });
 
   test('과제 수정에 성공하면 초안을 삭제하고 과제 상세 페이지로 이동한다', async ({
     authenticatedPage: page,

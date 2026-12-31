@@ -23,9 +23,15 @@ import CreateNoticePage from '../CreateNoticePage';
 import { ToastProvider } from '../../../../shared/providers/ToastProvider';
 
 describe('공지 생성 폼', () => {
+  const key = '1-10-notice-create';
+  const leader = { id: 1, name: '리더', profileImage: null };
   let user: ReturnType<typeof userEvent.setup>;
 
-  beforeEach(() => {
+  afterEach(logout);
+
+  beforeEach(async () => {
+    await userTable.create(leader);
+    login(leader.name);
     user = userEvent.setup();
   });
 
@@ -34,12 +40,11 @@ describe('공지 생성 폼', () => {
       <Routes>
         <Route path="studies/:studyId/notices/create" element={<CreateNoticePage />} />
       </Routes>,
-      { wrapper: createWrapper({ initialEntries: ['/studies/1/notices/create'] }) },
+      { wrapper: createWrapper({ initialEntries: ['/studies/10/notices/create'] }) },
     );
   }
 
   describe('공지 생성 초안 복원', () => {
-    const key = 'notice-create';
     const emptyDraft = { title: '', content: '', attachments: [] };
     const savedDraft = {
       title: '스터디 일정 안내',
@@ -64,16 +69,7 @@ describe('공지 생성 폼', () => {
       await user.click(await screen.findByRole('button', { name: '확인' }));
     }
 
-    afterEach(() => {
-      logout();
-    });
-
     describe('이미지 초안 저장과 복구', () => {
-      beforeEach(async () => {
-        await userTable.create({ id: 1, name: '리더', profileImage: null });
-        login('리더');
-      });
-
       testImageDraft({
         key,
         savedDraft,
@@ -119,10 +115,7 @@ describe('공지 생성 폼', () => {
     });
 
     test('복구한 초안으로 공지 생성에 성공하면 초안을 삭제한다', async () => {
-      const leader = { id: 1, name: '리더', profileImage: null };
-      await userTable.create(leader);
-      await memberTable.create({ ...leader, studyId: 1, userId: leader.id, role: 'LEADER' });
-      login(leader.name);
+      await memberTable.create({ ...leader, studyId: 10, userId: leader.id, role: 'LEADER' });
       await restoreDraft();
       await expectDraft(savedDraft);
 
@@ -178,7 +171,7 @@ describe('공지 생성 폼', () => {
       });
 
       test('공지 생성 초안만 삭제한다', async () => {
-        const editKey = 'notice-99-edit';
+        const editKey = '1-10-notice-99-edit';
         saveDraft(editKey, savedDraft);
         renderCreatePage();
         await expectDraft(savedDraft);
@@ -354,7 +347,7 @@ describe('공지 생성 폼', () => {
     expect(toast).toHaveTextContent('공지 생성에 실패했습니다.');
     expect(toast).toBeVisible();
     expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('스터디 일정 안내');
-    expect(readDraft('notice-create')).toMatchObject({
+    expect(readDraft(key)).toMatchObject({
       title: '스터디 일정 안내',
       content: '이번 주는 토요일에 진행합니다.',
     });
@@ -382,7 +375,7 @@ describe('공지 생성 폼', () => {
         { path: '/studies/:studyId/notices/create', element: <CreateNoticePage /> },
         { path: '/studies/:studyId/notices/:noticeId', lazy: loadDetail },
       ],
-      { initialEntries: ['/studies/1/notices/create'] },
+      { initialEntries: ['/studies/10/notices/create'] },
     );
 
     render(
@@ -405,6 +398,6 @@ describe('공지 생성 폼', () => {
 
     finishDetailLoad();
     expect(await screen.findByText('공지 상세')).toBeInTheDocument();
-    expect(readDraft('notice-create')).toBeNull();
+    expect(readDraft(key)).toBeNull();
   });
 });

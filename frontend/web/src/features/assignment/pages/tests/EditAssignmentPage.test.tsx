@@ -29,9 +29,9 @@ import {
   advanceToVisibility,
 } from './utils/AssignmentFormTestUtils';
 
-const key = 'assignment-10-edit';
+const key = '1-20-assignment-10-edit';
 function renderPage() {
-  return renderForm(<EditAssignmentPage />, '/studies/1/assignments/10/edit');
+  return renderForm(<EditAssignmentPage />, '/studies/20/assignments/10/edit');
 }
 
 describe('과제 수정 폼 통합', () => {
@@ -40,18 +40,18 @@ describe('과제 수정 폼 통합', () => {
 
     const leader = { id: 1, name: '리더', profileImage: null };
     await userTable.create(leader);
-    await memberTable.create({ ...leader, studyId: 1, userId: leader.id, role: 'LEADER' });
+    await memberTable.create({ ...leader, studyId: 20, userId: leader.id, role: 'LEADER' });
     await memberTable.create({
       id: 2,
       name: '멤버',
       profileImage: null,
-      studyId: 1,
+      studyId: 20,
       userId: 2,
       role: 'MEMBER',
     });
     await assignmentTable.create({
       id: original.id,
-      studyId: 1,
+      studyId: 20,
       title: original.title,
       content: original.content,
       submissionMethod: original.submissionMethod,

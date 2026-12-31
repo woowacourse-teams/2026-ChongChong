@@ -1,22 +1,56 @@
-import { test as base, expect, type Page } from '@playwright/test';
+import { test as base, expect, type BrowserContext, type Page } from '@playwright/test';
 
-export const test = base.extend<{ authenticatedPage: Page }>({
-  authenticatedPage: async ({ page }, providePage) => {
-    const csrfResponse = await page.request.get('/api/auth/csrf');
-    const csrf = await csrfResponse.json();
-    const login = await page.request.post('/api/auth/e2e/session', {
-      headers: { [csrf.headerName]: csrf.token },
+interface TestUser {
+  cookies: Awaited<ReturnType<BrowserContext['cookies']>>;
+}
+
+interface AuthFixtures {
+  userA: TestUser;
+  userB: TestUser;
+  login: (user: TestUser) => Promise<void>;
+  authenticatedPage: Page;
+}
+
+export const test = base.extend<AuthFixtures>({
+  userA: createTestUser,
+  userB: createTestUser,
+  login: async ({ page }, provide) => {
+    const context = page.context();
+    let currentUser: TestUser | undefined;
+
+    await provide(async (user) => {
+      if (currentUser) currentUser.cookies = await context.cookies();
+      await context.clearCookies();
+      await context.addCookies(user.cookies);
+      currentUser = user;
     });
-    const { accessToken } = await login.json();
-    const headers = { Authorization: `Bearer ${accessToken}` };
-
-    try {
-      await providePage(page);
-    } finally {
-      await cleanupAccount(page, headers);
-    }
+  },
+  authenticatedPage: async ({ page, userA, login }, provide) => {
+    await login(userA);
+    await provide(page);
   },
 });
+
+async function createTestUser(
+  { page }: { page: Page },
+  provide: (user: TestUser) => Promise<void>,
+) {
+  const csrfResponse = await page.request.get('/api/auth/csrf');
+  const csrf = await csrfResponse.json();
+  const login = await page.request.post('/api/auth/e2e/session', {
+    headers: { [csrf.headerName]: csrf.token },
+  });
+  const { accessToken } = await login.json();
+  const headers = { Authorization: `Bearer ${accessToken}` };
+
+  try {
+    const cookies = await page.context().cookies();
+    await page.context().clearCookies();
+    await provide({ cookies });
+  } finally {
+    await cleanupAccount(page, headers);
+  }
+}
 
 async function cleanupAccount(page: Page, headers: { Authorization: string }) {
   await deleteLeadStudies(page, headers);

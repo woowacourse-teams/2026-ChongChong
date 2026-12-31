@@ -24,14 +24,20 @@ function renderEditPage() {
     <Routes>
       <Route path="studies/:studyId/notices/:noticeId/edit" element={<EditNoticePage />} />
     </Routes>,
-    { wrapper: createWrapper({ initialEntries: ['/studies/1/notices/10/edit'] }) },
+    { wrapper: createWrapper({ initialEntries: ['/studies/20/notices/10/edit'] }) },
   );
 }
 
 describe('공지 수정 폼', () => {
+  const key = '1-20-notice-10-edit';
+  const leader = { id: 1, name: '리더', profileImage: null };
   let user: ReturnType<typeof userEvent.setup>;
 
-  beforeEach(() => {
+  afterEach(logout);
+
+  beforeEach(async () => {
+    await userTable.create(leader);
+    login(leader.name);
     user = userEvent.setup();
     server.use(
       http.get(`${API_URL}/studies/:studyId/notices/:noticeId`, () =>
@@ -49,7 +55,6 @@ describe('공지 수정 폼', () => {
   });
 
   describe('공지 수정 초안 복원', () => {
-    const key = 'notice-10-edit';
     const original = { title: '기존 공지', content: '기존 내용' };
     const emptyDraft = { title: '', content: '', attachments: [] };
     const savedDraft = { title: '저장된 제목', content: '저장된 내용', attachments: [] };
@@ -71,16 +76,7 @@ describe('공지 수정 폼', () => {
       await user.click(await screen.findByRole('button', { name: '확인' }));
     }
 
-    afterEach(() => {
-      logout();
-    });
-
     describe('이미지 초안 저장과 복구', () => {
-      beforeEach(async () => {
-        await userTable.create({ id: 1, name: '리더', profileImage: null });
-        login('리더');
-      });
-
       testImageDraft({
         key,
         savedDraft,
@@ -126,16 +122,13 @@ describe('공지 수정 폼', () => {
     });
 
     test('공지 수정에 성공하면 초안을 삭제한다', async () => {
-      const leader = { id: 1, name: '리더', profileImage: null };
-      await userTable.create(leader);
-      await memberTable.create({ ...leader, studyId: 1, userId: leader.id, role: 'LEADER' });
+      await memberTable.create({ ...leader, studyId: 20, userId: leader.id, role: 'LEADER' });
       await noticeTable.create({
         ...original,
         id: 10,
-        studyId: 1,
+        studyId: 20,
         createdAt: '2026-09-02T00:00:00',
       });
-      login(leader.name);
       await restoreDraft();
       await expectDraft(savedDraft);
 
@@ -201,7 +194,7 @@ describe('공지 수정 폼', () => {
       });
 
       test('해당 공지의 수정 초안만 삭제한다', async () => {
-        const otherKey = 'notice-99-edit';
+        const otherKey = '1-20-notice-99-edit';
         saveDraft(otherKey, savedDraft);
         renderEditPage();
         const cancel = await screen.findByRole('button', { name: '취소' });
@@ -321,7 +314,7 @@ describe('공지 수정 폼', () => {
     expect(toast).toHaveTextContent('공지 수정에 실패했습니다.');
     expect(toast).toBeVisible();
     expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('수정한 공지');
-    expect(readDraft('notice-10-edit')).toMatchObject({
+    expect(readDraft(key)).toMatchObject({
       title: '수정한 공지',
       content: '기존 내용',
     });
