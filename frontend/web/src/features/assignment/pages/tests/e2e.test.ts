@@ -1,7 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from '../../../../test/e2e/fixtures/auth.fixture';
 import { readDraft, waitForProfileId } from '../../../../test/e2e/fixtures/draft';
-import { uploadMixedImages } from '../../../../test/e2e/fixtures/imageUploads';
+import { expectImageLoaded, uploadMixedImages } from '../../../../test/e2e/fixtures/imageUploads';
 
 const original = {
   title: '서버 과제 제목',
@@ -254,7 +254,7 @@ test.describe('과제 생성 초안', () => {
 
       await expect(files.getByRole('listitem')).toHaveCount(1);
       const preview = files.getByRole('img', { name: '저장된 이미지 1 미리보기' });
-      await expect(preview).toBeVisible();
+      await expectImageLoaded(preview);
     });
 
     test('초안 복원 하면 초안을 복원한다', async ({ authenticatedPage: page }) => {
@@ -501,7 +501,7 @@ test.describe('과제 수정 초안', () => {
 
       await expect(files.getByRole('listitem')).toHaveCount(1);
       const preview = files.getByRole('img', { name: '저장된 이미지 1 미리보기' });
-      await expect(preview).toBeVisible();
+      await expectImageLoaded(preview);
     });
 
     test('복원을 확인하면 작성하던 내용을 표시한다', async ({ authenticatedPage: page }) => {

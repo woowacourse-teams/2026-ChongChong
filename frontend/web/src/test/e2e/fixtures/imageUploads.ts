@@ -1,4 +1,4 @@
-import { type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { CLIENT_URL } from '../constants';
 
@@ -8,6 +8,15 @@ const files = new Map([
   ['진행중.png', 12],
   ['실패.png', 13],
 ]);
+
+export async function expectImageLoaded(image: Locator) {
+  await expect(image).toBeVisible();
+  await expect
+    .poll(() =>
+      image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth > 0),
+    )
+    .toBe(true);
+}
 
 export async function uploadMixedImages(page: Page) {
   const expiresAt = new Date(Date.now() + 600_000).toISOString();
