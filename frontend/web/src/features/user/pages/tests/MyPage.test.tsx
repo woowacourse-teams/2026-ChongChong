@@ -1,5 +1,4 @@
 import { QueryClient } from '@tanstack/react-query';
-import userQueries from '../../queries';
 import { File } from 'node:buffer';
 import profileIcon from '../../../../shared/assets/unknown-profile.svg';
 import { userTable } from '../../mocks/db';
