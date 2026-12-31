@@ -12,11 +12,12 @@ import { ValidationError } from '../../../shared/api/error';
 import StatusToast from '../../../shared/ui/toasts/StatusToast';
 
 interface Params {
+  onSuccess?: () => void;
   studyId: number;
   assignmentId: number;
 }
 
-export default function useEditAssignment({ studyId, assignmentId }: Params) {
+export default function useEditAssignment({ studyId, assignmentId, onSuccess }: Params) {
   const toast = useToast();
   const posthog = usePostHog();
   const queryClient = useQueryClient();
@@ -40,6 +41,7 @@ export default function useEditAssignment({ studyId, assignmentId }: Params) {
 
       queryClient.invalidateQueries({ queryKey: calendarQueries.months(studyId) });
 
+      onSuccess?.();
       completeFunnel(URL_POLICY.afterAssignmentEdit(studyId, assignmentId));
     },
 

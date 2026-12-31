@@ -8,6 +8,8 @@ describe('NoticeForm 테스트', () => {
     const onSubmit = jest.fn();
     render(
       <NoticeForm
+        mode="edit"
+        onDraftChange={jest.fn()}
         initialValues={{ title: '공지', content: '내용' }}
         submitLabel="수정하기"
         onSubmit={onSubmit}
@@ -35,6 +37,8 @@ describe('NoticeForm 테스트', () => {
     const user = userEvent.setup();
     render(
       <NoticeForm
+        mode="edit"
+        onDraftChange={jest.fn()}
         initialValues={{ title: '공지', content: '내용' }}
         submitLabel="수정하기"
         onSubmit={jest.fn()}
@@ -53,5 +57,35 @@ describe('NoticeForm 테스트', () => {
     expect(field.getByText(0, countOptions)).toBeVisible();
     await user.type(textbox, '치킨 먹을게요');
     expect(field.getByText(7, countOptions)).toBeVisible();
+  });
+});
+
+test('초기값은 알리지 않고 변경한 초안과 비워진 상태를 콜백으로 전달한다', async () => {
+  const user = userEvent.setup();
+  const onDraftChange = jest.fn();
+  render(
+    <NoticeForm
+      mode="create"
+      initialValues={{ title: '', content: '' }}
+      submitLabel="저장"
+      onSubmit={jest.fn()}
+      onDraftChange={onDraftChange}
+    />,
+  );
+  expect(onDraftChange).not.toHaveBeenCalled();
+  const title = screen.getByRole('textbox', { name: '제목' });
+  await user.type(title, '작성 중인 제목');
+  expect(onDraftChange).toHaveBeenLastCalledWith({
+    title: '작성 중인 제목',
+    content: '',
+    remindAts: undefined,
+    attachments: [],
+  });
+  await user.clear(title);
+  expect(onDraftChange).toHaveBeenLastCalledWith({
+    title: '',
+    content: '',
+    remindAts: undefined,
+    attachments: [],
   });
 });

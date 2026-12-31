@@ -11,10 +11,11 @@ import StatusToast from '../../../shared/ui/toasts/StatusToast';
 import assignmentQueries from '../queries';
 
 interface Params {
+  onSuccess?: () => void;
   studyId: number;
 }
 
-export default function useCreateAssignment({ studyId }: Params) {
+export default function useCreateAssignment({ studyId, onSuccess }: Params) {
   const queryClient = useQueryClient();
   const completeFunnel = useCompleteFunnel();
   const toast = useToast();
@@ -32,6 +33,7 @@ export default function useCreateAssignment({ studyId }: Params) {
         attachment_count: body.attachmentFileIds?.length ?? 0,
       });
 
+      onSuccess?.();
       completeFunnel(URL_POLICY.afterAssignmentCreate(studyId, assignmentId));
     },
     onError: (error) => {

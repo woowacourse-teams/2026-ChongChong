@@ -1,29 +1,44 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Attachment, AttachmentItem } from './types';
 import { usePostHog } from '@posthog/react';
-import { AttachmentUploadError, uploadAttachment } from './api';
+import { AttachmentUploadError, getFileImageUrl, uploadAttachment } from './api';
 import { getFileContentType, validateAttachments } from './validation';
 
 interface Options {
   initialAttachments?: Attachment[];
+  initialFileIds?: number[];
   kind: 'image' | 'file';
   contentType: 'notice' | 'assignment' | 'submission';
   mode: 'create' | 'edit';
 }
 
-export function useAttachments({ initialAttachments = [], kind, contentType, mode }: Options) {
+export function useAttachments({
+  initialAttachments = [],
+  initialFileIds,
+  kind,
+  contentType,
+  mode,
+}: Options) {
   const posthog = usePostHog();
   const context = { content_type: contentType, mode, attachment_kind: kind };
+  const [restoredFileIds] = useState(() => initialFileIds ?? []);
   const [items, setItems] = useState<AttachmentItem[]>(() =>
-    [...initialAttachments]
-      .sort((a, b) => a.sortOrder - b.sortOrder)
-      .map((file) => ({
-        id: `existing-${file.fileId}`,
-        name: file.originalFileName,
-        imageUrl: file.imageUrl ?? undefined,
-        fileId: file.fileId,
-        status: 'completed',
-      })),
+    initialFileIds
+      ? initialFileIds.map((fileId, index) => ({
+          id: `existing-${fileId}`,
+          name: `저장된 ${kind === 'image' ? '이미지' : '파일'} ${index + 1}`,
+          fileId,
+          status: 'completed',
+        }))
+      : [...initialAttachments]
+          .sort((a, b) => a.sortOrder - b.sortOrder)
+          .map((file) => ({
+            id: `existing-${file.fileId}`,
+            name: file.originalFileName,
+            imageUrl: file.imageUrl ?? undefined,
+            fileId: file.fileId,
+            status: 'completed',
+          })),
   );
   const [error, setError] = useState<string>();
   // 연속 선택과 비동기 응답에도 가장 최근 목록을 기준으로 개수와 삭제를 처리한다.
@@ -37,6 +52,34 @@ export function useAttachments({ initialAttachments = [], kind, contentType, mod
       mounted.current = false;
     };
   }, []);
+
+  useEffect(() => {
+    if (kind !== 'image' || !restoredFileIds.length) return;
+    let cancelled = false;
+
+    restoredFileIds.forEach((fileId) => {
+      void getFileImageUrl(fileId).then(
+        ({ imageUrl }) => {
+          if (cancelled) return;
+          // 조회 도중 삭제한 파일을 다시 추가하거나 새로 업로드한 파일을 덮어쓰지 않는다.
+          currentItems.current = currentItems.current.map((item) =>
+            item.id === `existing-${fileId}` ? { ...item, imageUrl } : item,
+          );
+          setItems(currentItems.current);
+        },
+        () => {
+          if (cancelled || !currentItems.current.some((item) => item.id === `existing-${fileId}`))
+            return;
+          // 미리보기 조회 실패는 업로드 실패가 아니므로 완료된 ID는 보존한다.
+          setError('저장된 이미지의 미리보기를 불러오지 못했어요. 새로고침해 다시 시도해주세요.');
+        },
+      );
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [kind, restoredFileIds]);
 
   function updateItems(next: AttachmentItem[]) {
     currentItems.current = next;

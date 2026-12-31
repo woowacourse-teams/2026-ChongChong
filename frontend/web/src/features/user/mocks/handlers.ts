@@ -42,7 +42,7 @@ export const handlers = [
     }
     const profileImageUrl = `${MOCK_UPLOAD_ORIGIN}/images/${file.id}`;
     await saveProfileImage(user.id, profileImageUrl);
-    return HttpResponse.json({ name: user.name, profileImageUrl });
+    return HttpResponse.json({ userId: user.id, name: user.name, profileImageUrl });
   }),
   http.delete(`${API_URL}${USER_URLS.profileImage}`, async ({ request }) => {
     const user = findUserFromHeader(request.headers);
@@ -58,6 +58,7 @@ export const handlers = [
     }
 
     return HttpResponse.json({
+      userId: user.id,
       name: user.name,
       profileImageUrl: user.profileImage,
     });
@@ -86,6 +87,7 @@ export const handlers = [
     });
 
     return HttpResponse.json({
+      userId: user.id,
       name,
       profileImageUrl: user.profileImage,
     });

@@ -54,7 +54,9 @@ describe('AssignmentSubmittersStep Tests', () => {
     login('안톨리니');
   });
 
-  afterEach(logout);
+  afterEach(() => {
+    logout();
+  });
 
   test('제출 인원을 선택하지 않으면 다음 버튼이 비활성화되어 있다', async () => {
     const { user } = await setupSubmittersStep();

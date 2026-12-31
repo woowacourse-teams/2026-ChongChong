@@ -47,7 +47,9 @@ describe('AssignmentVisibilityStep Tests', () => {
     login('안톨리니');
   });
 
-  afterEach(logout);
+  afterEach(() => {
+    logout();
+  });
 
   describe('공개 범위 선택', () => {
     test('각 공개 범위의 이름과 설명이 표시된다', async () => {

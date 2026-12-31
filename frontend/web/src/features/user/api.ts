@@ -5,6 +5,7 @@ import { handleError } from '../../shared/api/error';
 import z from 'zod';
 
 const profileSchema = z.object({
+  userId: z.number().int().positive(),
   name: z.string(),
   profileImageUrl: z.string().nullable(),
 });

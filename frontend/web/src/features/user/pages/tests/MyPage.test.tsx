@@ -1,3 +1,4 @@
+import { QueryClient } from '@tanstack/react-query';
 import { File } from 'node:buffer';
 import profileIcon from '../../../../shared/assets/unknown-profile.svg';
 import { userTable } from '../../mocks/db';
@@ -13,14 +14,14 @@ import { server } from '../../../../mocks/msw-node';
 import { USER_URLS } from '../../urls';
 import MyPage from '../MyPage';
 
-function renderMyPage() {
+function renderMyPage(queryClient?: QueryClient) {
   const user = userEvent.setup({ applyAccept: false });
   render(
     <Routes>
       <Route path="/studies/mypage" element={<MyPage />} />
       <Route path="/login" element={<h1>로그인 페이지</h1>} />
     </Routes>,
-    { wrapper: createWrapper({ initialEntries: ['/studies/mypage'] }) },
+    { wrapper: createWrapper({ initialEntries: ['/studies/mypage'], queryClient }) },
   );
 
   return { user };
@@ -33,7 +34,11 @@ describe('프로필', () => {
   test('로그인한 사용자의 이름과 프로필 이미지를 표시한다', async () => {
     server.use(
       http.get(`${API_URL}${USER_URLS.me}`, () =>
-        HttpResponse.json({ name: '이든', profileImageUrl: 'https://example.com/profile.webp' }),
+        HttpResponse.json({
+          userId: 1,
+          name: '이든',
+          profileImageUrl: 'https://example.com/profile.webp',
+        }),
       ),
     );
     renderMyPage();
@@ -50,11 +55,15 @@ describe('프로필', () => {
   test('프로필 이름을 수정하고 저장된 이름을 표시한다', async () => {
     const updateRequest = jest.fn(async ({ request }: { request: Request }) => {
       const body = await request.json();
-      return HttpResponse.json({ name: (body as { name: string }).name, profileImageUrl: null });
+      return HttpResponse.json({
+        userId: 1,
+        name: (body as { name: string }).name,
+        profileImageUrl: null,
+      });
     });
     server.use(
       http.get(`${API_URL}${USER_URLS.me}`, () =>
-        HttpResponse.json({ name: '이든', profileImageUrl: null }),
+        HttpResponse.json({ userId: 1, name: '이든', profileImageUrl: null }),
       ),
       http.patch(`${API_URL}${USER_URLS.me}`, updateRequest),
     );
@@ -77,7 +86,7 @@ describe('프로필', () => {
   test('프로필 이미지가 없으면 기본 이미지를 표시한다', async () => {
     server.use(
       http.get(`${API_URL}${USER_URLS.me}`, () =>
-        HttpResponse.json({ name: '이든', profileImageUrl: null }),
+        HttpResponse.json({ userId: 1, name: '이든', profileImageUrl: null }),
       ),
     );
     renderMyPage();

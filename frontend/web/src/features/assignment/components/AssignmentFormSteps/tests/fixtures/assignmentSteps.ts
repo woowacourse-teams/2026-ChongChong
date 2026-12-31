@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 
 export async function completeContentStep(user: UserEvent) {
-  await user.type(screen.getByRole('textbox', { name: '제목' }), '리액트 상태 관리');
+  await user.type(await screen.findByRole('textbox', { name: '제목' }), '리액트 상태 관리');
   await user.type(
     screen.getByRole('textbox', { name: '내용' }),
     'Context 사용 경험을 정리해주세요.',

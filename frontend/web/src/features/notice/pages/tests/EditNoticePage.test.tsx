@@ -4,19 +4,41 @@ import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
 import { API_URL } from '../../../../../config';
 import { server } from '../../../../mocks/msw-node';
-import { createWrapper } from '../../../../test/render';
+import {
+  expectDraft as expectStoredDraft,
+  expectNoDraft,
+  readDraft,
+  saveCorruptedDraft,
+  saveDraft,
+} from '../../../../test/draft';
+import { testImageDraft } from '../../../../test/imageDraft';
+import { createWrapper, login, logout } from '../../../../test/render';
+import { memberTable } from '../../../member/mocks/db';
+import { userTable } from '../../../user/mocks/db';
+import { noticeTable } from '../../mocks/db';
+import type { NoticeDraft } from '../../schema';
 import EditNoticePage from '../EditNoticePage';
 
 function renderEditPage() {
-  render(
+  return render(
     <Routes>
       <Route path="studies/:studyId/notices/:noticeId/edit" element={<EditNoticePage />} />
     </Routes>,
-    { wrapper: createWrapper({ initialEntries: ['/studies/1/notices/10/edit'] }) },
+    { wrapper: createWrapper({ initialEntries: ['/studies/20/notices/10/edit'] }) },
   );
 }
 
+const leader = { id: 1, name: '리더', profileImage: null };
+
+beforeEach(async () => {
+  await userTable.create(leader);
+  login(leader.name);
+});
+
+afterEach(logout);
+
 describe('공지 수정 폼', () => {
+  const key = '1-20-notice-10-edit';
   let user: ReturnType<typeof userEvent.setup>;
 
   beforeEach(() => {
@@ -34,6 +56,190 @@ describe('공지 수정 폼', () => {
         }),
       ),
     );
+  });
+
+  describe('공지 수정 초안 복원', () => {
+    const original = { title: '기존 공지', content: '기존 내용' };
+    const emptyDraft = { title: '', content: '', attachments: [] };
+    const savedDraft = { title: '저장된 제목', content: '저장된 내용', attachments: [] };
+
+    async function expectDraft(expected: Partial<NoticeDraft>) {
+      await expectStoredDraft(key, expected);
+    }
+
+    async function expectOriginalForm() {
+      expect(await screen.findByRole('textbox', { name: '제목' })).toHaveValue(original.title);
+      expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue(original.content);
+      expect(screen.getByRole('list', { name: '첨부 파일' })).toBeEmptyDOMElement();
+      expect(screen.queryByRole('list', { name: '등록한 리마인드 시각' })).not.toBeInTheDocument();
+    }
+
+    async function restoreDraft() {
+      saveDraft(key, savedDraft);
+      renderEditPage();
+      await user.click(await screen.findByRole('button', { name: '확인' }));
+    }
+
+    describe('이미지 초안 저장과 복구', () => {
+      testImageDraft({
+        key,
+        savedDraft,
+        renderPage: () => {
+          renderEditPage();
+          return user;
+        },
+      });
+    });
+
+    describe('초안이 없으면', () => {
+      test('기존 공지 정보를 표시한다', async () => {
+        renderEditPage();
+        await expectOriginalForm();
+      });
+
+      test('초안 복구 모달이 나타나지 않는다', async () => {
+        renderEditPage();
+        await screen.findByRole('textbox', { name: '제목' });
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      });
+
+      test('기존 공지 정보를 바로 저장소에 저장하지 않는다', async () => {
+        renderEditPage();
+        await screen.findByRole('textbox', { name: '제목' });
+        expect(readDraft(key)).toBeNull();
+      });
+    });
+
+    test('제목과 내용을 수정할 때마다 저장소의 초안을 갱신한다', async () => {
+      renderEditPage();
+      const title = await screen.findByRole('textbox', { name: '제목' });
+      const content = screen.getByRole('textbox', { name: '내용' });
+
+      await user.clear(title);
+      await expectDraft({ title: '', content: original.content });
+      await user.type(title, '수정 공지');
+      await expectDraft({ title: '수정 공지', content: original.content });
+      await user.clear(content);
+      await expectDraft({ title: '수정 공지', content: '' });
+      await user.type(content, '새 내용');
+      await expectDraft({ title: '수정 공지', content: '새 내용' });
+    });
+
+    test('공지 수정에 성공하면 초안을 삭제한다', async () => {
+      await memberTable.create({ ...leader, studyId: 20, userId: leader.id, role: 'LEADER' });
+      await noticeTable.create({
+        ...original,
+        id: 10,
+        studyId: 20,
+        createdAt: '2026-09-02T00:00:00',
+      });
+      await restoreDraft();
+      await expectDraft(savedDraft);
+
+      await user.click(screen.getByRole('button', { name: '수정하기' }));
+
+      await expectNoDraft(key);
+    });
+
+    test('입력을 서버 초기값으로 되돌리면 저장소에도 초기값이 반영된다', async () => {
+      renderEditPage();
+      const title = await screen.findByRole('textbox', { name: '제목' });
+
+      await user.type(title, '!');
+      await expectDraft({ ...original, title: original.title + '!' });
+      await user.keyboard('{Backspace}');
+      await expectDraft(original);
+    });
+
+    test('복구한 초안을 변경했다가 되돌리면 저장소에도 원래 값이 반영된다', async () => {
+      await restoreDraft();
+      const title = screen.getByRole('textbox', { name: '제목' });
+
+      await user.type(title, '!');
+      await expectDraft({ ...savedDraft, title: savedDraft.title + '!' });
+      await user.keyboard('{Backspace}');
+      await expectDraft(savedDraft);
+    });
+
+    test('복구한 초안을 빈 초안으로 만들면 저장소에서 초안을 제거한다', async () => {
+      await restoreDraft();
+
+      await user.clear(screen.getByRole('textbox', { name: '제목' }));
+      await expectDraft({ title: '', content: savedDraft.content });
+      await user.clear(screen.getByRole('textbox', { name: '내용' }));
+      await expectNoDraft(key);
+    });
+
+    describe('저장된 초안이 있으면', () => {
+      beforeEach(() => {
+        saveDraft(key, savedDraft);
+      });
+
+      test('복구 여부를 선택하기 전까지 초안을 유지하고 입력 폼을 숨긴다', async () => {
+        renderEditPage();
+        expect(await screen.findByRole('alertdialog')).toBeVisible();
+        expect(screen.queryByRole('textbox', { name: '제목' })).not.toBeInTheDocument();
+        await expectDraft(savedDraft);
+      });
+
+      test('복구를 확인하면 저장한 제목과 내용을 표시한다', async () => {
+        renderEditPage();
+        await user.click(await screen.findByRole('button', { name: '확인' }));
+
+        expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue(savedDraft.title);
+        expect(screen.getByRole('textbox', { name: '내용' })).toHaveValue(savedDraft.content);
+        expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      });
+    });
+
+    describe('초안을 복구하지 않으면', () => {
+      beforeEach(() => {
+        saveDraft(key, savedDraft);
+      });
+
+      test('해당 공지의 수정 초안만 삭제한다', async () => {
+        const otherKey = '1-20-notice-99-edit';
+        saveDraft(otherKey, savedDraft);
+        renderEditPage();
+        const cancel = await screen.findByRole('button', { name: '취소' });
+        await expectDraft(savedDraft);
+
+        await user.click(cancel);
+        await expectNoDraft(key);
+        expect(readDraft(otherKey)).toEqual(savedDraft);
+      });
+
+      test('기존 공지 정보를 표시한다', async () => {
+        renderEditPage();
+        await user.click(await screen.findByRole('button', { name: '취소' }));
+        await expectOriginalForm();
+      });
+
+      test('기존 공지에 새로 입력한 값을 반영해 초안을 저장한다', async () => {
+        renderEditPage();
+        await user.click(await screen.findByRole('button', { name: '취소' }));
+        await user.type(screen.getByRole('textbox', { name: '제목' }), ' 수정');
+
+        await expectDraft({ ...original, title: original.title + ' 수정' });
+      });
+    });
+
+    test('빈 초안으로 만들면 저장소에서 초안을 제거된다', async () => {
+      saveDraft(key, emptyDraft);
+      renderEditPage();
+
+      await expectOriginalForm();
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+      await expectNoDraft(key);
+    });
+
+    test('잘못된 형식의 초안은 복구하지 않고 기존 공지 정보를 표시한다', async () => {
+      saveCorruptedDraft(key);
+      renderEditPage();
+
+      await expectOriginalForm();
+      expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    });
   });
 
   test.each([0, 1, 2])(
@@ -111,7 +317,13 @@ describe('공지 수정 폼', () => {
     const toast = await screen.findByRole('status', {}, { timeout: 3000 });
     expect(toast).toHaveTextContent('공지 수정에 실패했습니다.');
     expect(toast).toBeVisible();
-    expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('수정한 공지');
+    expect(titleInput).toBeEnabled();
+    expect(screen.getByRole('textbox', { name: '내용' })).toBeEnabled();
+    expect(titleInput).toHaveValue('수정한 공지');
+    expect(readDraft(key)).toMatchObject({
+      title: '수정한 공지',
+      content: '기존 내용',
+    });
   });
 });
 
