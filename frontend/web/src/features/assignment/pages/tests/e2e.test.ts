@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 import { test } from '../../../../test/e2e/fixtures/auth.fixture';
 import { readDraft, waitForProfileId } from '../../../../test/e2e/fixtures/draft';
 import { uploadMixedImages } from '../../../../test/e2e/fixtures/imageUploads';
@@ -98,12 +98,24 @@ async function goBackToFirstStep(page: Page) {
   await goPreviousStep(page, '어떤 과제를 함께 할까요?');
 }
 
+async function getNextMonthDateLabel(dialog: Locator, day: number) {
+  const selectedDate = await dialog
+    .getByRole('button', { pressed: true })
+    .getAttribute('aria-label');
+  if (!selectedDate) throw new Error('선택된 날짜를 확인할 수 없습니다.');
+
+  const [year, month] = selectedDate.split(' ').map((part) => Number.parseInt(part, 10));
+  const nextMonth = new Date(year, month, 1);
+  return `${nextMonth.getFullYear()}년 ${nextMonth.getMonth() + 1}월 ${day}일`;
+}
+
 async function selectFutureDate(page: Page, triggerId: string, day: number) {
   await page.locator(`#${triggerId}`).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toBeVisible();
+  const dateLabel = await getNextMonthDateLabel(dialog, day);
   await dialog.getByRole('button', { name: '다음 달', exact: true }).click();
-  await dialog.getByRole('button', { name: new RegExp(`년 \\d+월 ${day}일$`) }).click();
+  await dialog.getByRole('button', { name: dateLabel, exact: true }).click();
   await dialog.getByRole('button', { name: '다음', exact: true }).click();
   await dialog.getByRole('button', { name: '완료', exact: true }).click();
   await expect(dialog).not.toBeVisible();
